@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '@/integrations/supabase/client'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Logo } from '@/components/ui/logo'
 import { BrandButton } from '@/components/ui/brand-button'
 import { Sparkles, ShieldCheck } from 'lucide-react'
@@ -14,7 +13,6 @@ const SignUp = () => {
   const [searchParams] = useSearchParams()
   const inviteToken = searchParams.get('invite')
   const partnerSlug = searchParams.get('partner') || (typeof window !== 'undefined' ? localStorage.getItem('nl_partner_slug') : null)
-  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const invitationHandled = useRef(false)
 
@@ -52,15 +50,6 @@ const SignUp = () => {
   if (user) return <Navigate to="/main-feed" replace />
 
   const handleGoogleSignUp = async () => {
-    if (!acceptedTerms) {
-      toast({
-        title: 'Please accept the terms',
-        description: 'You must agree to the Terms & Conditions and Privacy Policy before creating an account.',
-        variant: 'destructive'
-      })
-      return
-    }
-
     setIsLoading(true)
     localStorage.setItem('nl_pending_signup_consent', JSON.stringify({
       acceptedAt: new Date().toISOString(),
@@ -114,24 +103,10 @@ const SignUp = () => {
               <span>Secure sign-up with your Google account</span>
             </div>
 
-            <div className="rounded-lg border border-border p-4">
-              <Checkbox
-                id="terms"
-                checked={acceptedTerms}
-                onCheckedChange={(checked) => setAcceptedTerms(!!checked)}
-              />
-              <label htmlFor="terms" className="ml-3 inline text-sm text-text-secondary leading-relaxed">
-                I agree to the{' '}
-                <Link to="/terms-conditions" className="text-primary underline font-medium">Terms & Conditions</Link>
-                {' '}and{' '}
-                <Link to="/privacy-policy" className="text-primary underline font-medium">Privacy Policy</Link>.
-              </label>
-            </div>
-
             <BrandButton
               className="w-full py-6 text-base font-semibold"
               onClick={handleGoogleSignUp}
-              disabled={isLoading || !acceptedTerms}
+              disabled={isLoading}
               type="button"
             >
               {isLoading ? (
@@ -153,7 +128,7 @@ const SignUp = () => {
             </BrandButton>
 
             <p className="text-xs text-center text-muted-foreground">
-              No password or email confirmation form needed. Google securely verifies the account.
+              By continuing, you agree to our Terms & Conditions and Privacy Policy. No password or separate email confirmation form needed.
             </p>
           </section>
 
