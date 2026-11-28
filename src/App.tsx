@@ -87,6 +87,7 @@ const ForgotPassword = lazy(lazyWithRetry(() => import("./pages/ForgotPassword")
 const ResetPassword = lazy(lazyWithRetry(() => import("./pages/ResetPassword")));
 const Onboarding = lazy(lazyWithRetry(() => import("./pages/Onboarding")));
 const DebugPage = lazy(lazyWithRetry(() => import("./pages/Debug")));
+const McpTest = lazy(lazyWithRetry(() => import("./pages/McpTest")));
 
 // Core pages
 const Index = lazy(lazyWithRetry(() => import("./pages/Index")));
@@ -295,6 +296,7 @@ const App = () => (
                 <Route path="/forgot-password" element={<ForgotPassword />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/fundraising/*" element={<Navigate to="/feed" replace />} />
+                <Route path="/mcp-test" element={<McpTest />} />
                 <Route path="/faq" element={<FAQ />} />
                 <Route path="/help" element={<HelpCenter />} />
                 <Route path="/terms-conditions" element={<TermsConditions />} />
