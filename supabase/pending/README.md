@@ -3,6 +3,31 @@
 Files here are intentionally outside `supabase/migrations/` so `supabase db push`
 does not apply them until you decide to.
 
+## Daily sign-in and signup abuse findings
+
+Daily sign-in was previously client-authoritative: the browser inserted its own
+`daily_signins` row, chose reward/streak values, and directly updated profile
+wallet columns in a separate request. A unique (user_id, signin_date) constraint
+stopped duplicate rows but did not make the reward credit atomic. The new
+`20261128030000_secure_daily_signin_claim.sql` migration moves date/streak/reward
+calculation, profile credit, and ledger entry into one authenticated, row-locked
+RPC. It removes browser INSERT/UPDATE/DELETE access to daily_signins. Historical
+sign-in records are preserved.
+
+Signup duplicate controls need additional work:
+- Supabase Auth's unique email identity prevents creating a second account with
+  the exact same email; profiles.user_id is also UNIQUE.
+- Phone numbers are not protected by a unique normalized-phone constraint. Do
+  not add one until existing duplicate/invalid phone records are audited and
+  reconciled.
+- The current IP gate is not a reliable security boundary: the browser fetches
+  its own public IP and passes it to an RPC, and both IP-check/log RPCs are
+  executable by anon/authenticated callers. A caller can bypass or spoof this.
+- Signup throttling in localStorage is client-side only and can be cleared or
+  bypassed. Configure Supabase Auth CAPTCHA and server-side rate limits, and
+  replace the client-supplied IP check with an Edge Function that derives the
+  connecting IP from trusted gateway headers before enforcing limits.
+
 ## Retired games (staged migration)
 
 The Guess Number, Nigerian Trivia, and Naija Predictor screens, routes, and mini-app
