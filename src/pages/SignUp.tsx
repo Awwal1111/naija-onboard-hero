@@ -317,7 +317,6 @@ const SignUp = () => {
                     id="password"
                     type={showPassword ? "text" : "password"}
                     name="password"
-                    autoComplete="new-password"
                     value={formData.password}
                     onChange={handleInputChange}
                     placeholder="At least 8 characters"
