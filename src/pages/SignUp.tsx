@@ -138,7 +138,7 @@ const SignUp = () => {
 
     setIsLoading(true)
     
-    const { error, needsEmailConfirmation } = await signUp(
+    const signupResult = await signUp(
       formData.email || '',
       formData.password || '',
       formData.fullName || 'User',
@@ -151,8 +151,9 @@ const SignUp = () => {
         marketingUpdates: formData.marketingUpdates
       }
     )
+    const { error } = signupResult
 
-    if (needsEmailConfirmation) {
+    if ('needsEmailConfirmation' in signupResult && signupResult.needsEmailConfirmation) {
       setEmailConfirmationSent(true)
       setIsLoading(false)
       return
