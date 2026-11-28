@@ -3,6 +3,17 @@
 Files here are intentionally outside `supabase/migrations/` so `supabase db push`
 does not apply them until you decide to.
 
+## Retired games (staged migration)
+
+The Guess Number, Nigerian Trivia, and Naija Predictor screens, routes, and mini-app
+entries have been removed from this branch. Legacy URLs redirect to the Earn page.
+The migration `20261128020000_retire_legacy_games.sql` blocks browser access to
+predictor/trivia tables and prevents new `guess_number` sessions, while preserving
+all historical rows. It does not drop the shared `game_sessions` table because
+other game/session types may still depend on it.
+
+This migration is staged with the PR and has NOT been applied to production.
+
 ## lock_down_increment_wallet_balance.sql
 `increment_wallet_balance(target_user_id, amount_to_add)` is SECURITY DEFINER, has
 no caller check and default PUBLIC execute. The Guess Number, Nigerian Trivia, and
