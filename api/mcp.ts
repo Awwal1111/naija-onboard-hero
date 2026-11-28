@@ -7,6 +7,7 @@ export const config = {
 const UPSTREAM_MCP_URL =
   "https://jxybqmquymxkvxxpiuhv.supabase.co/functions/v1/chatgpt-naijalancers";
 const MAX_REQUEST_BYTES = 1024 * 1024;
+const SUPABASE_PUBLISHABLE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const FORWARDED_REQUEST_HEADERS = [
   "accept",
   "content-type",
@@ -45,6 +46,7 @@ export default async function handler(req: any, res: any) {
   }
 
   const headers = new Headers();
+  if (SUPABASE_PUBLISHABLE_KEY) headers.set("apikey", SUPABASE_PUBLISHABLE_KEY);
   for (const name of FORWARDED_REQUEST_HEADERS) {
     const value = req.headers[name];
     if (typeof value === "string") headers.set(name, value);
