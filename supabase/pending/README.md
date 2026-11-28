@@ -5,17 +5,15 @@ does not apply them until you decide to.
 
 ## lock_down_increment_wallet_balance.sql
 `increment_wallet_balance(target_user_id, amount_to_add)` is SECURITY DEFINER, has
-no caller check and default PUBLIC execute, and the browser calls it directly from:
+no caller check and default PUBLIC execute. The Guess Number, Nigerian Trivia, and
+Naija Predictor browser implementations have now been removed from the application
+in the wallet-hardening branch. The digital-product purchase flow remains a separate
+caller that must be migrated and tested before this function can be restricted.
 
-- src/components/NaijaPredictor.tsx
-- src/components/NigerianTrivia.tsx
-- src/pages/GuessNumberGame.tsx
-- src/pages/ProductDetail.tsx
-
-Any user can therefore credit any amount to any account from the browser console.
-Applying this migration closes that hole but BREAKS those four features until their
-balance logic (stakes, winnings, purchases) is moved into Edge Functions that use
-the service role. Move the logic first, then apply the migration.
+The RPC remains dangerous while any untrusted browser caller can invoke it. Do not
+apply the lock-down migration until every remaining caller (including ProductDetail
+and any other active reward/purchase flow) has been migrated to a dedicated,
+validated server-side operation.
 
 
 ## guard_profile_sensitive_fields.sql
@@ -46,11 +44,12 @@ profile guard until the remaining browser-side balance writers are migrated and
 tested.
 
 ## increment_wallet_balance
-This function remains a critical open issue: it is SECURITY DEFINER, has no caller
-authorization, and is used by browser game flows. Do not apply
-`lock_down_increment_wallet_balance.sql` until the browser callers are moved to
-dedicated server-side game/reward functions. The referral Edge Function already
-uses the service role and can continue after that migration.
+This function remains a critical open issue: it is SECURITY DEFINER and has no caller
+authorization. The three game implementations have been retired from the app, but
+that alone does not make the RPC safe or close direct API access. Do not apply
+`lock_down_increment_wallet_balance.sql` until all remaining browser callers (such
+as the digital-product purchase flow) are moved to dedicated validated operations.
+The referral Edge Function already uses the service role and can continue after that migration.
 
 
 ## Wallet ledger INSERT policy
