@@ -112,15 +112,13 @@ export const useAuth = () => {
       }
 
       if (data.user && !data.session) {
-        const signInResult = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-        if (signInResult.error) {
-          toast({ title: "Account created", description: "Please check your email to confirm your account, then try logging in." })
-        } else {
-          toast({ title: "Account created", description: "Welcome! Your account has been created successfully." })
-          logIPActivity(signInResult.data.user.id, 'signup')
-          setTimeout(() => checkProfileAndRedirect(signInResult.data.user, true), 100)
-        }
-        return { error: signInResult.error }
+        // Email confirmation is enabled: do not immediately attempt password sign-in.
+        // That always fails with "Email not confirmed" and incorrectly reports signup as failed.
+        toast({
+          title: "Check your email",
+          description: `We sent a confirmation link to ${email.trim()}. Confirm your email, then log in.`,
+        })
+        return { error: null, needsEmailConfirmation: true }
       }
 
       toast({ title: "Account created", description: "Welcome! Your account has been created successfully." })
