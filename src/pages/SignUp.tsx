@@ -4,11 +4,9 @@ import { supabase } from '@/integrations/supabase/client'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Logo } from '@/components/ui/logo'
 import { BrandButton } from '@/components/ui/brand-button'
-import { Eye, EyeOff, User, Mail, Lock, Sparkles, Shield, Users, Wallet } from 'lucide-react'
+import { Eye, EyeOff, User, Mail, Lock, Sparkles } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/use-toast'
-import { validatePasswordStrength } from '@/lib/security'
-import { Progress } from '@/components/ui/progress'
 import { useMiniPayContext } from '@/components/MiniPayAuthWrapper'
 
 const SignUp = () => {
@@ -26,7 +24,6 @@ const SignUp = () => {
     fullName: '',
     email: '',
     password: '',
-    confirmPassword: '',
     acceptedTerms: false,
     telegramNotifications: false,
     marketingUpdates: false
@@ -34,11 +31,7 @@ const SignUp = () => {
   const [invitationRole, setInvitationRole] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
-  const [passwordValidation, setPasswordValidation] = useState<{
-    isValid: boolean;
-    errors: string[];
-    strength: 'weak' | 'medium' | 'strong';
-  } | null>(null)
+  const [emailConfirmationSent, setEmailConfirmationSent] = useState(false)
 
   useEffect(() => {
     if (inviteToken) {
@@ -103,39 +96,6 @@ const SignUp = () => {
   }
   
 
-  const generateStrongPassword = () => {
-    const chars = 'abcdefghijklmnopqrstuvwxyz';
-    const numbers = '0123456789';
-    const special = '@#$%&*!';
-    const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    
-    // Format: @Capital + lowercase letters + numbers (like @Awwal2886)
-    const randomSpecial = special[Math.floor(Math.random() * special.length)];
-    const randomUpper = upper[Math.floor(Math.random() * upper.length)];
-    const randomChars = Array.from({ length: 5 }, () => 
-      chars[Math.floor(Math.random() * chars.length)]
-    ).join('');
-    const randomNumbers = Array.from({ length: 4 }, () => 
-      numbers[Math.floor(Math.random() * numbers.length)]
-    ).join('');
-    
-    const suggestedPassword = `${randomSpecial}${randomUpper}${randomChars}${randomNumbers}`;
-    
-    setFormData(prev => ({
-      ...prev,
-      password: suggestedPassword,
-      confirmPassword: suggestedPassword
-    }));
-    
-    const validation = validatePasswordStrength(suggestedPassword);
-    setPasswordValidation(validation);
-    
-    toast({
-      title: "Password Generated",
-      description: "A strong password has been created for you. Make sure to save it!",
-    });
-  };
-
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
     setFormData(prev => ({
@@ -143,11 +103,6 @@ const SignUp = () => {
       [name]: value
     }))
     
-    // Validate password strength in real-time
-    if (name === 'password') {
-      const validation = validatePasswordStrength(value)
-      setPasswordValidation(validation)
-    }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -172,21 +127,10 @@ const SignUp = () => {
       return
     }
 
-    const passwordCheck = validatePasswordStrength(formData.password)
-    setPasswordValidation(passwordCheck)
-    if (!passwordCheck.isValid) {
+    if (formData.password.length < 8) {
       toast({
-        title: "Choose a stronger password",
-        description: passwordCheck.errors.join(" "),
-        variant: "destructive"
-      })
-      return
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      toast({
-        title: "Passwords Don't Match",
-        description: "Please make sure both passwords are the same",
+        title: "Password too short",
+        description: "Use at least 8 characters for your password.",
         variant: "destructive"
       })
       return
@@ -194,9 +138,9 @@ const SignUp = () => {
 
     setIsLoading(true)
     
-    const { error } = await signUp(
-      formData.email || '', 
-      formData.password || '', 
+    const { error, needsEmailConfirmation } = await signUp(
+      formData.email || '',
+      formData.password || '',
       formData.fullName || 'User',
       partnerSlug,
       {
@@ -207,7 +151,13 @@ const SignUp = () => {
         marketingUpdates: formData.marketingUpdates
       }
     )
-    
+
+    if (needsEmailConfirmation) {
+      setEmailConfirmationSent(true)
+      setIsLoading(false)
+      return
+    }
+
     if (!error && inviteToken) {
       // Accept invitation after successful signup
       try {
@@ -238,6 +188,20 @@ const SignUp = () => {
       if (partnerSlug) localStorage.removeItem('nl_partner_slug')
       navigate('/onboarding')
     }
+  }
+
+  const handleResendConfirmation = async () => {
+    setIsLoading(true)
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: formData.email.trim(),
+    })
+    setIsLoading(false)
+    if (error) {
+      toast({ title: "Couldn't resend the email", description: error.message, variant: "destructive" })
+      return
+    }
+    toast({ title: "Confirmation email sent", description: "Check your inbox and spam folder." })
   }
 
   const handleGoogleSignUp = async () => {
@@ -276,29 +240,28 @@ const SignUp = () => {
               </h1>
             </div>
             <p className="text-text-secondary text-sm">
-              Create your account and start your journey today
+              Find work or hire skilled people. It's free to join.
             </p>
-          </div>
-
-          {/* Trust Indicators */}
-          <div className="grid grid-cols-3 gap-3 mb-8">
-            <div className="flex flex-col items-center gap-1 p-3 rounded-lg bg-accent/50">
-              <Users className="h-5 w-5 text-primary" />
-              <span className="text-xs text-text-secondary">10K+ Users</span>
-            </div>
-            <div className="flex flex-col items-center gap-1 p-3 rounded-lg bg-accent/50">
-              <Shield className="h-5 w-5 text-primary" />
-              <span className="text-xs text-text-secondary">Secure</span>
-            </div>
-            <div className="flex flex-col items-center gap-1 p-3 rounded-lg bg-accent/50">
-              <Sparkles className="h-5 w-5 text-primary" />
-              <span className="text-xs text-text-secondary">Free</span>
-            </div>
           </div>
 
           {/* Form Card */}
           <div className="bg-card border border-border rounded-2xl p-8 shadow-lg">
-
+            {emailConfirmationSent ? (
+              <div className="space-y-4 text-center py-4">
+                <Mail className="h-10 w-10 text-primary mx-auto" />
+                <h2 className="text-xl font-semibold text-text-primary">Check your email</h2>
+                <p className="text-sm text-text-secondary">
+                  We sent a confirmation link to <strong>{formData.email}</strong>. Open it to activate your account, then log in.
+                </p>
+                <BrandButton className="w-full" onClick={handleResendConfirmation} disabled={isLoading} type="button">
+                  {isLoading ? "Sending..." : "Resend confirmation email"}
+                </BrandButton>
+                <p className="text-sm text-text-secondary">
+                  Already confirmed? <Link to="/login" className="text-primary font-semibold underline">Log in</Link>
+                </p>
+              </div>
+            ) : (
+              <>
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
                 <label htmlFor="fullName" className="block text-sm font-medium mb-2 text-text-primary">
@@ -347,13 +310,6 @@ const SignUp = () => {
                   <label htmlFor="password" className="block text-sm font-medium text-text-primary">
                     Password
                   </label>
-                  <button
-                    type="button"
-                    onClick={generateStrongPassword}
-                    className="text-xs text-primary hover:text-primary/80 font-medium transition-colors"
-                  >
-                    Suggest Strong Password
-                  </button>
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-text-secondary" />
@@ -364,7 +320,9 @@ const SignUp = () => {
                     autoComplete="new-password"
                     value={formData.password}
                     onChange={handleInputChange}
-                    placeholder="Create a strong password"
+                    placeholder="At least 8 characters"
+                    minLength={8}
+                    autoComplete="new-password"
                     className="w-full pl-10 pr-12 py-3 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                     required
                   />
@@ -377,62 +335,7 @@ const SignUp = () => {
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
                 </div>
-                
-                {/* Password Strength Indicator */}
-                {passwordValidation && formData.password && (
-                  <div className="mt-2 space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-text-secondary">Password Strength</span>
-                      <span className={
-                        passwordValidation.strength === 'strong' ? 'text-green-500' :
-                        passwordValidation.strength === 'medium' ? 'text-yellow-500' : 
-                        'text-red-500'
-                      }>
-                        {passwordValidation.strength.toUpperCase()}
-                      </span>
-                    </div>
-                    <Progress 
-                      value={
-                        passwordValidation.strength === 'strong' ? 100 :
-                        passwordValidation.strength === 'medium' ? 66 : 33
-                      } 
-                      className="h-2"
-                    />
-                    {passwordValidation.errors.length > 0 && (
-                      <ul className="text-xs text-red-500 space-y-1 mt-2">
-                        {passwordValidation.errors.map((error, i) => (
-                          <li key={i}>• {error}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="confirmPassword" className="block text-sm font-medium mb-2 text-text-primary">
-                  Confirm Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-text-secondary" />
-                  <input
-                    id="confirmPassword"
-                    type={showPassword ? "text" : "password"}
-                    name="confirmPassword"
-                    value={formData.confirmPassword}
-                    onChange={handleInputChange}
-                    placeholder="Re-enter your password"
-                    className="w-full pl-10 pr-12 py-3 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary transition-colors"
-                  >
-                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                  </button>
-                </div>
+                <p className="mt-2 text-xs text-muted-foreground">Use 8 or more characters. You can show your password to check it.</p>
               </div>
 
               {/* Terms & Conditions Checkbox */}
@@ -455,16 +358,19 @@ const SignUp = () => {
                 </label>
               </div>
 
-              <div className="space-y-3 rounded-lg border border-border p-4">
-                <label className="flex items-start gap-3 text-sm text-text-secondary">
-                  <Checkbox checked={formData.telegramNotifications} onCheckedChange={(checked) => setFormData(prev => ({ ...prev, telegramNotifications: !!checked }))} className="mt-1" />
-                  <span><strong className="text-text-primary">Enable Telegram notifications (optional)</strong><br />If you later connect the NaijaLancers bot, we may send account, order, message and payment alerts through Telegram. You can switch this off anytime in Settings. Connecting Telegram is still required before any Telegram message can be delivered.</span>
-                </label>
-                <label className="flex items-start gap-3 text-sm text-text-secondary">
-                  <Checkbox checked={formData.marketingUpdates} onCheckedChange={(checked) => setFormData(prev => ({ ...prev, marketingUpdates: !!checked }))} className="mt-1" />
-                  <span><strong className="text-text-primary">Product news and promotional updates (optional)</strong><br />Receive occasional announcements and offers. You can unsubscribe at any time.</span>
-                </label>
-              </div>
+              <details className="rounded-lg border border-border px-4 py-3">
+                <summary className="cursor-pointer text-sm font-medium text-text-secondary">Optional notification preferences</summary>
+                <div className="mt-3 space-y-3">
+                  <label className="flex items-start gap-3 text-sm text-text-secondary">
+                    <Checkbox checked={formData.telegramNotifications} onCheckedChange={(checked) => setFormData(prev => ({ ...prev, telegramNotifications: !!checked }))} className="mt-1" />
+                    <span><strong className="text-text-primary">Telegram notifications</strong><br />Receive account, order, message and payment alerts after connecting the NaijaLancers bot. You can change this anytime in Settings.</span>
+                  </label>
+                  <label className="flex items-start gap-3 text-sm text-text-secondary">
+                    <Checkbox checked={formData.marketingUpdates} onCheckedChange={(checked) => setFormData(prev => ({ ...prev, marketingUpdates: !!checked }))} className="mt-1" />
+                    <span><strong className="text-text-primary">Product news and offers</strong><br />Receive occasional announcements. You can unsubscribe anytime.</span>
+                  </label>
+                </div>
+              </details>
 
               <BrandButton 
                 type="submit" 
@@ -510,6 +416,8 @@ const SignUp = () => {
                 Continue with Google
               </BrandButton>
             </div>
+              </>
+            )}
           </div>
 
           {/* Login Link */}
