@@ -1,12 +1,17 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/integrations/supabase/client'
 import { toast } from 'sonner'
 
-// Streak rewards: Day 1 = 5 NC, Day 2 = 10 NC, etc up to Day 7 = 35 NC, then resets
-const getStreakReward = (streakDay: number): number => {
-  const day = Math.min(streakDay, 7) // Cap at 7 days
-  return day * 5 // 5, 10, 15, 20, 25, 30, 35 NC
+// Streak rewards: Day 1 = 5 NC, rising to 35 NC on Day 7.
+const getStreakReward = (streakDay: number): number => Math.min(Math.max(streakDay, 1), 7) * 5
+
+type ClaimResult = {
+  success?: boolean
+  already_claimed?: boolean
+  streak?: number
+  reward?: number
+  error?: string
 }
 
 export const useDailySignin = () => {
@@ -17,20 +22,19 @@ export const useDailySignin = () => {
   const [currentStreak, setCurrentStreak] = useState(0)
   const [nextReward, setNextReward] = useState(5)
 
-  useEffect(() => {
-    if (user) {
-      checkTodaySignin()
+  const checkTodaySignin = useCallback(async () => {
+    if (!user) {
+      setHasSignedInToday(false)
+      setCurrentStreak(0)
+      setNextReward(5)
+      setLoading(false)
+      return
     }
-  }, [user])
-
-  const checkTodaySignin = async () => {
-    if (!user) return
 
     try {
       setLoading(true)
-      const today = new Date().toISOString().split('T')[0]
-
-      // Check today's signin
+      // Use UTC to match the database claim date.
+      const today = new Date().toISOString().slice(0, 10)
       const { data: todaySignin, error: todayError } = await supabase
         .from('daily_signins')
         .select('id, streak_count')
@@ -38,127 +42,74 @@ export const useDailySignin = () => {
         .eq('signin_date', today)
         .maybeSingle()
 
-      if (todayError) {
-        console.error('Error checking daily signin:', todayError)
-        return
-      }
+      if (todayError) throw todayError
 
       if (todaySignin) {
+        const streak = todaySignin.streak_count || 1
         setHasSignedInToday(true)
-        setCurrentStreak(todaySignin.streak_count || 1)
-        setNextReward(getStreakReward((todaySignin.streak_count || 1) + 1))
+        setCurrentStreak(streak)
+        setNextReward(getStreakReward(streak < 7 ? streak + 1 : 1))
         return
       }
 
-      // Get current streak from profile
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('current_streak, last_signin_date')
         .eq('user_id', user.id)
         .single()
 
-      if (profile) {
-        const yesterday = new Date()
-        yesterday.setDate(yesterday.getDate() - 1)
-        const yesterdayStr = yesterday.toISOString().split('T')[0]
+      if (profileError) throw profileError
 
-        // Check if streak continues (signed in yesterday)
-        if (profile.last_signin_date === yesterdayStr) {
-          setCurrentStreak(profile.current_streak || 0)
-          setNextReward(getStreakReward((profile.current_streak || 0) + 1))
-        } else {
-          // Streak broken, start fresh
-          setCurrentStreak(0)
-          setNextReward(5)
-        }
-      }
+      const yesterday = new Date()
+      yesterday.setUTCDate(yesterday.getUTCDate() - 1)
+      const yesterdayStr = yesterday.toISOString().slice(0, 10)
+      const streakContinues = profile?.last_signin_date === yesterdayStr
+      const streak = streakContinues ? (profile?.current_streak || 0) : 0
 
       setHasSignedInToday(false)
+      setCurrentStreak(streak)
+      setNextReward(getStreakReward(streak > 0 && streak < 7 ? streak + 1 : 1))
     } catch (error) {
       console.error('Error checking daily signin:', error)
     } finally {
       setLoading(false)
     }
-  }
+  }, [user])
+
+  useEffect(() => {
+    void checkTodaySignin()
+  }, [checkTodaySignin])
 
   const claimDailyBonus = async () => {
     if (!user || hasSignedInToday || claiming) return
 
     try {
       setClaiming(true)
-      const today = new Date().toISOString().split('T')[0]
-      const yesterday = new Date()
-      yesterday.setDate(yesterday.getDate() - 1)
-      const yesterdayStr = yesterday.toISOString().split('T')[0]
+      // The database determines date, streak, reward, and wallet credit.
+      const { data, error } = await supabase.rpc('claim_daily_signin')
+      if (error) throw error
 
-      // Get current profile data
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('wallet_balance, balance_non_withdrawable, current_streak, last_signin_date')
-        .eq('user_id', user.id)
-        .single()
-
-      if (profileError) throw profileError
-
-      // Calculate new streak
-      let newStreak = 1
-      if (profile.last_signin_date === yesterdayStr) {
-        // Continuing streak
-        newStreak = (profile.current_streak || 0) + 1
-        if (newStreak > 7) newStreak = 1 // Reset after 7 days
+      const result = data as ClaimResult
+      if (!result?.success) {
+        throw new Error(result?.error || 'Could not claim daily sign-in reward')
       }
 
-      const rewardAmount = getStreakReward(newStreak)
-
-      // Insert signin record
-      const { error: signinError } = await supabase
-        .from('daily_signins')
-        .insert({
-          user_id: user.id,
-          signin_date: today,
-          reward_amount: rewardAmount,
-          streak_count: newStreak,
-          streak_bonus: newStreak > 1 ? rewardAmount - 5 : 0
-        })
-
-      if (signinError) {
-        if (signinError.message.includes('duplicate key')) {
-          toast.error('You have already signed in today!')
-          setHasSignedInToday(true)
-          return
-        }
-        throw signinError
-      }
-
-      // Update profile with new balance and streak
-      const newTotalBalance = (profile.wallet_balance || 0) + rewardAmount
-      const newNonWithdrawable = (profile.balance_non_withdrawable || 0) + rewardAmount
-
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({
-          wallet_balance: newTotalBalance,
-          balance_non_withdrawable: newNonWithdrawable,
-          current_streak: newStreak,
-          last_signin_date: today
-        })
-        .eq('user_id', user.id)
-
-      if (updateError) {
-        console.error('Error updating profile:', updateError)
-        toast.error('Sign-in recorded but balance update failed')
-      } else {
-        const streakEmoji = newStreak >= 7 ? '🔥' : newStreak >= 3 ? '⚡' : '✨'
-        toast.success(`${streakEmoji} Day ${newStreak} streak! You earned ${rewardAmount} NC!`)
-      }
-
+      const streak = result.streak || 1
+      const reward = result.reward || getStreakReward(streak)
       setHasSignedInToday(true)
-      setCurrentStreak(newStreak)
-      setNextReward(getStreakReward(newStreak < 7 ? newStreak + 1 : 1))
+      setCurrentStreak(streak)
+      setNextReward(getStreakReward(streak < 7 ? streak + 1 : 1))
 
+      if (result.already_claimed) {
+        toast.info('You have already claimed today’s sign-in reward.')
+      } else {
+        const streakEmoji = streak >= 7 ? '🔥' : streak >= 3 ? '⚡' : '✨'
+        toast.success(`${streakEmoji} Day ${streak} streak! You earned ${reward} NC!`)
+      }
     } catch (error) {
-      console.error('Error claiming daily bonus:', error)
-      toast.error('Failed to claim daily bonus. Please try again.')
+      console.error('Error claiming daily signin:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to claim daily bonus. Please try again.')
+      await checkTodaySignin()
     } finally {
       setClaiming(false)
     }
