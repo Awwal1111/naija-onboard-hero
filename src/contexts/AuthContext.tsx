@@ -206,6 +206,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     if (!user?.id || typeof window === 'undefined') return
+    const inviteToken = localStorage.getItem('nl_pending_admin_invitation')
+    if (!inviteToken) return
+
+    let cancelled = false
+    supabase.rpc('accept_admin_invitation', { p_token: inviteToken })
+      .then(({ data, error }) => {
+        if (cancelled) return
+        if (error || !data?.success) {
+          console.warn('[AuthProvider] Pending admin invitation could not be accepted:', error?.message || data?.error)
+          return
+        }
+        localStorage.removeItem('nl_pending_admin_invitation')
+      })
+      .catch((error) => {
+        if (!cancelled) console.warn('[AuthProvider] Pending admin invitation failed:', error)
+      })
+
+    return () => { cancelled = true }
+  }, [user?.id])
+
+  useEffect(() => {
+    if (!user?.id || typeof window === 'undefined') return
     const partnerSlug = localStorage.getItem('nl_partner_slug')
     if (!partnerSlug) return
     supabase.rpc('attach_institutional_partner_attribution', { p_slug: partnerSlug })
