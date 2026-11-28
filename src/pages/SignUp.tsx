@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '@/integrations/supabase/client'
 import { Logo } from '@/components/ui/logo'
@@ -14,31 +14,6 @@ const SignUp = () => {
   const inviteToken = searchParams.get('invite')
   const partnerSlug = searchParams.get('partner') || (typeof window !== 'undefined' ? localStorage.getItem('nl_partner_slug') : null)
   const [isLoading, setIsLoading] = useState(false)
-  const invitationHandled = useRef(false)
-
-  // Google OAuth returns to this page so invitation links can be accepted
-  // only after Supabase has established the authenticated Google session.
-  useEffect(() => {
-    if (!user || !inviteToken || invitationHandled.current) return
-    invitationHandled.current = true
-    supabase.rpc('accept_admin_invitation', { p_token: inviteToken })
-      .then(({ data, error }) => {
-        if (error || !data?.success) {
-          toast({
-            title: 'Invitation could not be accepted',
-            description: data?.error || error?.message || 'Please contact the person who invited you.',
-            variant: 'destructive'
-          })
-          return
-        }
-        toast({ title: 'Invitation accepted', description: `You have been assigned the ${data.role} role.` })
-      })
-      .catch((error) => {
-        console.error('[SignUp] Invitation acceptance failed:', error)
-        toast({ title: 'Invitation could not be accepted', description: 'Please contact the person who invited you.', variant: 'destructive' })
-      })
-  }, [user, inviteToken, toast])
-
   if (authLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -60,8 +35,8 @@ const SignUp = () => {
     }))
     if (partnerSlug) localStorage.setItem('nl_partner_slug', partnerSlug)
 
-    const redirectUrl = `${window.location.origin}/signup${inviteToken ? `?invite=${encodeURIComponent(inviteToken)}` : ''}`
-    const { error } = await signInWithGoogle(redirectUrl)
+    if (inviteToken) localStorage.setItem('nl_pending_admin_invitation', inviteToken)
+    const { error } = await signInWithGoogle()
     if (error) {
       localStorage.removeItem('nl_pending_signup_consent')
       setIsLoading(false)
