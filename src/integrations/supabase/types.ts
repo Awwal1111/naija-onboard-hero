@@ -8384,7 +8384,7 @@ export type Database = {
         }[]
       }
       check_ip_signup_limit: { Args: { check_ip: string }; Returns: Json }
-      claim_daily_signin: { Args: Record<PropertyKey, never>; Returns: Json }
+      claim_daily_signin: { Args: never; Returns: Json }
       check_is_admin: {
         Args: never
         Returns: {
