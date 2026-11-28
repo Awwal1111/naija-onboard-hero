@@ -34,7 +34,7 @@ async function sendRpc(method: string, id: number | string | null, params: Recor
     "Content-Type": "application/json",
   };
   if (sessionId) headers["Mcp-Session-Id"] = sessionId;
-  if (method !== "initialize" && sessionId) headers["Mcp-Protocol-Version"] = "2025-03-26";
+  if (method !== "initialize") headers["Mcp-Protocol-Version"] = "2025-03-26";
   const body: Record<string, unknown> = { jsonrpc: "2.0", method };
   if (id !== null) body.id = id;
   if (params) body.params = params;
@@ -73,8 +73,10 @@ export default function McpTest() {
     setStartedAt(new Date().toLocaleString());
     setTests(initialTests);
     let sessionId: string | undefined;
+    let activeTest = "connect";
     try {
       update("connect", "running", "Sending a protocol-compliant POST request…");
+      activeTest = "initialize";
       const init = await sendRpc("initialize", 1, {
         protocolVersion: "2025-03-26",
         capabilities: {},
@@ -89,6 +91,7 @@ export default function McpTest() {
 
       await sendRpc("notifications/initialized", null, undefined, sessionId);
 
+      activeTest = "tools";
       update("tools", "running", "Requesting tools/list…");
       const toolsResult = await sendRpc("tools/list", 2, {}, sessionId);
       const toolNames: string[] = (toolsResult.payload?.result?.tools || []).map((tool: any) => String(tool.name));
@@ -103,6 +106,7 @@ export default function McpTest() {
         { id: "jobs", name: "search_jobs", args: { query: "developer", limit: 2 }, label: "Job search" },
       ];
       for (const call of calls) {
+        activeTest = call.id;
         update(call.id, "running", `Calling ${call.name}…`);
         try {
           const result = await sendRpc("tools/call", call.id, { name: call.name, arguments: call.args }, sessionId);
@@ -120,9 +124,7 @@ export default function McpTest() {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unexpected connection error";
-      const pending = tests.filter((test) => test.status === "pending" || test.status === "running");
-      const firstPending = pending[0]?.id || "connect";
-      update(firstPending, "error", message);
+      update(activeTest, "error", message);
     } finally {
       setRunning(false);
       setFinished(true);
