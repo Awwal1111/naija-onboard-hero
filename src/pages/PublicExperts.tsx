@@ -34,7 +34,6 @@ const PublicExperts = () => {
     queryKey: ['public-experts'],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_public_experts' as any);
-      
       if (error) throw error;
       return (data || []) as Expert[];
     },
@@ -61,8 +60,8 @@ const PublicExperts = () => {
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "name": "Verified Experts on NaijaLancers",
-    "description": "Browse verified professionals available for hire",
+    "name": "Freelance Experts on NaijaLancers",
+    "description": "Browse public professional profiles and discover Nigerian freelancers available for projects.",
     "numberOfItems": filteredExperts.length,
     "itemListElement": filteredExperts.slice(0, 10).map((expert, index) => ({
       "@type": "ListItem",
@@ -71,6 +70,7 @@ const PublicExperts = () => {
         "@type": "Person",
         "name": expert.full_name,
         "jobTitle": expert.profession,
+        "image": expert.profile_picture_url || undefined,
         "url": `https://naijalancers.name.ng/p/expert/${expert.username || expert.user_id}`
       }
     }))
@@ -79,133 +79,151 @@ const PublicExperts = () => {
   return (
     <>
       <Helmet>
-        <title>Hire Verified Experts & Professionals | NaijaLancers</title>
-        <meta name="description" content="Connect with verified Nigerian experts in design, development, marketing, consulting and more. Browse profiles, ratings and hire top talent for your projects." />
+        <title>Find and Hire Freelance Experts in Nigeria | NaijaLancers</title>
+        <meta name="description" content="Discover Nigerian freelance experts in design, development, writing, marketing and more. Compare professional profiles, skills and reviews on NaijaLancers." />
         <link rel="canonical" href="https://naijalancers.name.ng/p/experts" />
-        
-        <meta property="og:title" content="Find & Hire Verified Experts | NaijaLancers" />
-        <meta property="og:description" content="Connect with top professionals. Browse verified experts in design, development, marketing and more." />
+        <meta property="og:title" content="Find and Hire Freelance Experts in Nigeria | NaijaLancers" />
+        <meta property="og:description" content="Discover professional profiles and connect with Nigerian freelancers for your projects." />
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://naijalancers.name.ng/p/experts" />
         <meta property="og:site_name" content="NaijaLancers" />
-        
         <meta name="twitter:card" content="summary" />
-        <meta name="twitter:title" content="Hire Verified Experts | NaijaLancers" />
-        <meta name="twitter:description" content="Connect with top Nigerian professionals" />
-        
+        <meta name="twitter:title" content="Find Freelance Experts in Nigeria | NaijaLancers" />
+        <meta name="twitter:description" content="Browse Nigerian professionals by skill and experience." />
         <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
       </Helmet>
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <nav className="sticky top-0 bg-background/95 backdrop-blur-md border-b border-border z-50 shadow-sm">
-        <div className="flex items-center justify-between px-4 py-3">
-          <Link to="/" className="flex items-center gap-2">
-            <ArrowLeft className="h-5 w-5" />
-            <Logo />
-          </Link>
-          <div className="flex items-center gap-2">
-            <BrandButton variant="ghost" asChild size="sm">
-              <Link to="/login">Log In</Link>
-            </BrandButton>
-            <BrandButton asChild size="sm">
-              <Link to="/signup">Sign Up</Link>
-            </BrandButton>
-          </div>
-        </div>
-      </nav>
-
-      <div className="container mx-auto px-4 py-6 max-w-6xl">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold mb-2">Verified Experts</h1>
-          <p className="text-muted-foreground">Connect with top professionals in various fields</p>
-        </div>
-
-        {/* Category Filter */}
-        <CategoryChips 
-          selected={selectedCategory} 
-          onSelect={setSelectedCategory}
-          expertCounts={expertCounts}
-        />
-
-        {/* CTA Banner */}
-        <Card className="mb-6 bg-primary/5 border-primary/20">
-          <CardContent className="p-4 flex items-center justify-between flex-wrap gap-4">
+      <div className="min-h-screen bg-background">
+        <nav className="sticky top-0 bg-background/95 backdrop-blur-md border-b border-border z-50 shadow-sm">
+          <div className="flex items-center justify-between px-4 py-3">
+            <Link to="/" className="flex items-center gap-2">
+              <ArrowLeft className="h-5 w-5" />
+              <Logo />
+            </Link>
             <div className="flex items-center gap-2">
-              <Lock className="h-5 w-5 text-primary" />
-              <span className="text-sm">Sign up to hire experts and join live classes</span>
+              <BrandButton variant="ghost" asChild size="sm">
+                <Link to="/login">Log In</Link>
+              </BrandButton>
+              <BrandButton asChild size="sm">
+                <Link to="/signup">Sign Up</Link>
+              </BrandButton>
             </div>
-            <BrandButton asChild size="sm">
-              <Link to="/signup">Create Free Account</Link>
-            </BrandButton>
-          </CardContent>
-        </Card>
-
-        {/* Expert Grid */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[...Array(6)].map((_, i) => (
-              <Skeleton key={i} className="h-48 rounded-xl" />
-            ))}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredExperts.map((expert) => (
-              <Link key={expert.user_id} to={`/p/expert/${expert.username || expert.user_id}`}>
-                <Card className="overflow-hidden hover:shadow-lg transition-shadow h-full">
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-4">
-                      <Avatar className="h-16 w-16">
-                        <AvatarImage src={expert.profile_picture_url || undefined} />
-                        <AvatarFallback className="text-lg">
-                          {expert.full_name?.charAt(0) || 'E'}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <h3 className="font-semibold truncate">{expert.full_name}</h3>
-                          {expert.expert_verified_at && <CheckCircle className="h-4 w-4 text-primary shrink-0" /> }
-                        </div>
-                        <p className="text-sm text-muted-foreground truncate">{expert.profession}</p>
-                        {expert.skill_category && <Badge variant="outline" className="mt-1 text-xs">{expert.skill_category}</Badge>}
-                        {expert.years_experience != null && <p className="text-xs text-muted-foreground mt-1">{expert.years_experience} years experience</p>}
-                        {expert.state_name && (
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
-                            <MapPin className="h-3 w-3" />
-                            <span>{expert.state_name}</span>
+        </nav>
+
+        <main className="container mx-auto px-4 py-6 max-w-6xl">
+          <header className="mb-6 max-w-3xl">
+            <h1 className="text-2xl font-bold mb-2">Find and Hire Freelance Experts in Nigeria</h1>
+            <p className="text-muted-foreground">
+              Explore public profiles of Nigerian professionals across different fields. Review each
+              expert's skills, experience, location and available profile information to find people
+              whose expertise matches your project. You can also
+              <Link to="/p/gigs" className="text-primary hover:underline mx-1">browse freelance services</Link>
+              when you already know the task you need completed.
+            </p>
+          </header>
+
+          <CategoryChips
+            selected={selectedCategory}
+            onSelect={setSelectedCategory}
+            expertCounts={expertCounts}
+          />
+
+          <Card className="mb-6 mt-4 bg-primary/5 border-primary/20">
+            <CardContent className="p-4 flex items-center justify-between flex-wrap gap-4">
+              <div className="flex items-center gap-2">
+                <Lock className="h-5 w-5 text-primary" />
+                <span className="text-sm">Create a free account to contact experts and discuss your project.</span>
+              </div>
+              <BrandButton asChild size="sm">
+                <Link to="/signup">Create Free Account</Link>
+              </BrandButton>
+            </CardContent>
+          </Card>
+
+          {isLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[...Array(6)].map((_, i) => (
+                <Skeleton key={i} className="h-48 rounded-xl" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredExperts.map((expert) => (
+                <Link key={expert.user_id} to={`/p/expert/${expert.username || expert.user_id}`}>
+                  <Card className="overflow-hidden hover:shadow-lg transition-shadow h-full">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-4">
+                        <Avatar className="h-16 w-16">
+                          <AvatarImage
+                            src={expert.profile_picture_url || undefined}
+                            alt={expert.full_name ? `Profile photo of ${expert.full_name}` : 'Freelance expert profile photo'}
+                          />
+                          <AvatarFallback className="text-lg">
+                            {expert.full_name?.charAt(0) || 'E'}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <h2 className="font-semibold truncate">{expert.full_name}</h2>
+                            {expert.expert_verified_at && <CheckCircle className="h-4 w-4 text-primary shrink-0" />}
                           </div>
-                        )}
+                          <p className="text-sm text-muted-foreground truncate">{expert.profession}</p>
+                          {expert.skill_category && <Badge variant="outline" className="mt-1 text-xs">{expert.skill_category}</Badge>}
+                          {expert.years_experience != null && <p className="text-xs text-muted-foreground mt-1">{expert.years_experience} years experience</p>}
+                          {expert.state_name && (
+                            <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
+                              <MapPin className="h-3 w-3" />
+                              <span>{expert.state_name}</span>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                    
-                    <p className="text-sm text-muted-foreground line-clamp-2 mt-3">
-                      {expert.bio || 'Verified expert on NaijaLancers'}
-                    </p>
 
-                    <div className="flex items-center gap-4 mt-4 pt-4 border-t">
-                      <div className="flex items-center gap-1">
-                        <Star className="h-4 w-4 fill-amber-500 text-amber-500" />
-                        <span className="text-sm font-medium">
-                          {Number(expert.rating_count || 0) > 0 ? expert.average_rating?.toFixed(1) : 'New'}
-                        </span>
+                      <p className="text-sm text-muted-foreground line-clamp-2 mt-3">
+                        {expert.bio || 'Freelance expert on NaijaLancers'}
+                      </p>
+
+                      <div className="flex items-center gap-4 mt-4 pt-4 border-t">
+                        <div className="flex items-center gap-1">
+                          <Star className="h-4 w-4 fill-amber-500 text-amber-500" />
+                          <span className="text-sm font-medium">
+                            {Number(expert.rating_count || 0) > 0 ? expert.average_rating?.toFixed(1) : 'New'}
+                          </span>
+                        </div>
+                        <Badge variant="secondary" className="text-xs">
+                          {Number(expert.rating_count || 0) > 0 ? `${expert.rating_count} reviews` : 'No reviews yet'}
+                        </Badge>
                       </div>
-                      <Badge variant="secondary" className="text-xs">
-                        {Number(expert.rating_count || 0) > 0 ? `${expert.rating_count} reviews` : 'No reviews yet'}
-                      </Badge>
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        )}
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
 
-        {filteredExperts.length === 0 && !isLoading && (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">No experts found in this category</p>
-          </div>
-        )}
+          {filteredExperts.length === 0 && !isLoading && (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">No experts found in this category</p>
+            </div>
+          )}
+
+          <section className="mt-12 border-t border-border pt-8">
+            <h2 className="text-xl font-semibold mb-3">Discover professional talent for your project</h2>
+            <p className="text-muted-foreground mb-4">
+              NaijaLancers helps clients discover independent professionals and helps freelancers
+              present their skills to potential customers. Use the category filters to narrow the
+              directory, then open a profile to review the information shared by that professional.
+              Before hiring, discuss the project scope, expected deliverables, timing and budget so
+              both sides understand the work.
+            </p>
+            <div className="flex flex-wrap gap-4 text-sm">
+              <Link to="/p/gigs" className="text-primary hover:underline">Browse freelance services</Link>
+              <Link to="/p/jobs" className="text-primary hover:underline">Explore freelance jobs</Link>
+              <Link to="/blog/how-to-hire-trusted-freelancers-in-nigeria" className="text-primary hover:underline">Read the hiring guide</Link>
+            </div>
+          </section>
+        </main>
       </div>
-    </div>
     </>
   );
 };
