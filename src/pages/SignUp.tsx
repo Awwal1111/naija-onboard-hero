@@ -39,6 +39,7 @@ const SignUp = () => {
     const { error } = await signInWithGoogle()
     if (error) {
       localStorage.removeItem('nl_pending_signup_consent')
+      localStorage.removeItem('nl_pending_admin_invitation')
       setIsLoading(false)
     }
     // On success, OAuth navigates away to Google. Do not reset the loading state.
