@@ -36,42 +36,39 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
       return
     }
 
-    // Validate URL
-    try { new URL(form.app_url) } catch {
-      toast.error('Please enter a valid app URL')
+    // Mini-apps must use HTTPS; HTTP origins are not accepted by the host SDK.
+    try {
+      const appUrl = new URL(form.app_url)
+      if (appUrl.protocol !== 'https:') throw new Error('HTTPS required')
+    } catch {
+      toast.error('Please enter a valid HTTPS app URL')
       return
     }
 
     setSubmitting(true)
     try {
-      // Validate webhook URL if provided
-      let webhook_secret: string | null = null
-      if (form.webhook_url) {
-        if (!/^https:\/\//i.test(form.webhook_url)) {
-          toast.error('Webhook URL must start with https://')
-          setSubmitting(false)
-          return
-        }
-        webhook_secret = Array.from(crypto.getRandomValues(new Uint8Array(32)))
-          .map(b => b.toString(16).padStart(2, '0')).join('')
-      }
-
-      const { error } = await supabase.from('mini_apps').insert({
+      const { data: app, error } = await supabase.from('mini_apps').insert({
         developer_id: user.id,
         app_name: form.app_name,
         app_description: form.app_description,
         app_url: form.app_url,
         app_icon_url: form.app_icon_url || null,
         category: form.category,
-        webhook_url: form.webhook_url || null,
-        webhook_secret,
-      } as any)
+        webhook_url: null,
+      }).select('id').single()
 
-      if (error) throw error
+      if (error || !app) throw error || new Error('Could not submit mini app')
 
-      if (webhook_secret) {
-        setGeneratedSecret(webhook_secret)
-        toast.success('App submitted! Save your webhook secret below — it will not be shown again.')
+      if (form.webhook_url.trim()) {
+        const { data: webhookData, error: webhookError } = await supabase.functions.invoke('miniapp-save-webhook', {
+          body: { appId: app.id, webhookUrl: form.webhook_url.trim(), rotateSecret: true },
+        })
+        if (webhookError) {
+          toast.error('App submitted, but webhook setup failed. You can configure it later in My Apps.')
+        } else {
+          setGeneratedSecret((webhookData as any)?.webhook_secret || null)
+          toast.success('App submitted! Copy your webhook secret below and store it securely.')
+        }
       } else {
         toast.success('Mini App submitted for review! Admin will approve it shortly.')
       }
