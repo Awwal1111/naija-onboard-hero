@@ -56,6 +56,15 @@ DECLARE
   v_profile public.profiles%ROWTYPE;
   v_reward CONSTANT NUMERIC := 50;
 BEGIN
+  -- Lock the referee profile first, matching create_pending_referral() and
+  -- the profile trigger's lock order to avoid referral/profile deadlocks.
+  SELECT * INTO v_profile
+  FROM public.profiles
+  WHERE user_id = p_referee_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN RETURN FALSE; END IF;
+
   SELECT * INTO v_referral
   FROM public.referrals
   WHERE referee_id = p_referee_id AND status = 'pending'
@@ -65,12 +74,7 @@ BEGIN
 
   IF NOT FOUND THEN RETURN FALSE; END IF;
 
-  SELECT * INTO v_profile
-  FROM public.profiles
-  WHERE user_id = p_referee_id
-  FOR UPDATE;
-
-  IF NOT FOUND
+  IF
     OR NULLIF(BTRIM(v_profile.full_name), '') IS NULL
     OR NULLIF(BTRIM(v_profile.profession), '') IS NULL
     OR NULLIF(BTRIM(v_profile.phone_number), '') IS NULL
