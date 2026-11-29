@@ -238,7 +238,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       })
       if (cancelled) return
       if (error) {
-        console.warn('[AuthProvider] Pending referral could not be applied:', error.message)
+        if (/already been referred|cannot refer yourself|invalid referral code/i.test(data?.error || error.message || '')) {
+          localStorage.removeItem('nl_pending_referral_code')
+        }
+        console.warn('[AuthProvider] Pending referral could not be applied:', data?.error || error.message)
         return
       }
       if (data?.success || /already been referred|cannot refer yourself|invalid referral code/i.test(data?.error || '')) {
