@@ -1,12 +1,12 @@
-// Generic mini-app webhook delivery (NC charges, payouts, etc.)
-// Signs the payload with HMAC-SHA256 using the mini app's webhook_secret and
-// POSTs to the registered webhook_url. Best-effort, with one immediate retry.
+// Deliver a mini-app charge webhook only after verifying a completed ledger row.
+// The browser supplies a transaction reference, never the payment details to sign.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
 async function hmacSha256Hex(secret: string, message: string): Promise<string> {
@@ -21,8 +21,16 @@ async function hmacSha256Hex(secret: string, message: string): Promise<string> {
   return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
     const supabase = createClient(
@@ -30,67 +38,102 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    const auth = req.headers.get("authorization");
-    if (!auth) throw new Error("No authorization");
-    const { data: { user }, error: authErr } = await supabase.auth.getUser(auth.replace("Bearer ", ""));
-    if (authErr || !user) throw new Error("Unauthorized");
+    const auth = req.headers.get("authorization") || "";
+    const token = auth.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!token) return json({ error: "Unauthorized" }, 401);
 
-    const { miniAppId, event, data } = await req.json();
-    if (!miniAppId || !event) throw new Error("miniAppId and event required");
+    const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
+    if (authErr || !user) return json({ error: "Unauthorized" }, 401);
 
-    const { data: app } = await supabase
+    const body = await req.json();
+    const miniAppId = String(body?.miniAppId || "");
+    const event = String(body?.event || "");
+    const txRef = String(body?.data?.tx_ref || body?.data?.txRef || "");
+
+    if (!miniAppId || !txRef) return json({ error: "miniAppId and a completed transaction reference are required" }, 400);
+    if (event !== "charge.completed") return json({ error: "Unsupported webhook event" }, 400);
+
+    const { data: app, error: appErr } = await supabase
       .from("mini_apps")
-      .select("id, app_name, webhook_url, webhook_secret")
+      .select("id, app_name, status, webhook_url, webhook_secret")
       .eq("id", miniAppId)
+      .eq("status", "approved")
       .maybeSingle();
-
-    if (!app) throw new Error("Mini app not found");
+    if (appErr || !app) return json({ error: "Approved mini app not found" }, 404);
     if (!app.webhook_url || !app.webhook_secret) {
-      return new Response(JSON.stringify({ delivered: false, reason: "no_webhook_configured" }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      return json({ delivered: false, reason: "no_webhook_configured" });
+    }
+
+    // Only the authenticated payer can trigger a webhook for their own
+    // completed NC transaction. Amounts and identities are read from the ledger.
+    const { data: tx, error: txErr } = await supabase
+      .from("mini_app_transactions")
+      .select("id, mini_app_id, user_id, amount, description, tx_ref, status, developer_amount, commission_amount, created_at")
+      .eq("tx_ref", txRef)
+      .eq("mini_app_id", miniAppId)
+      .eq("user_id", user.id)
+      .eq("status", "completed")
+      .maybeSingle();
+    if (txErr || !tx) return json({ error: "No matching completed payment found for this user and app" }, 403);
+
+    let target: URL;
+    try {
+      target = new URL(app.webhook_url);
+    } catch {
+      return json({ error: "Developer webhook URL is invalid" }, 400);
+    }
+    if (target.protocol !== "https:") {
+      return json({ error: "Developer webhook must use HTTPS" }, 400);
     }
 
     const payload = {
       id: crypto.randomUUID(),
-      event,
+      event: "charge.completed",
       mini_app_id: app.id,
       created_at: new Date().toISOString(),
-      data: data || {},
+      data: {
+        transaction_id: tx.id,
+        request_id: tx.tx_ref,
+        tx_ref: tx.tx_ref,
+        user_id: tx.user_id,
+        currency: "NC",
+        amount: Number(tx.amount),
+        description: tx.description || "",
+        developer_amount: Number(tx.developer_amount || 0),
+        commission_amount: Number(tx.commission_amount || 0),
+        paid_at: tx.created_at,
+      },
     };
-    const body = JSON.stringify(payload);
-    const sig = await hmacSha256Hex(app.webhook_secret, body);
+    const serialized = JSON.stringify(payload);
+    const signature = await hmacSha256Hex(app.webhook_secret, serialized);
+    const webhookId = payload.id;
 
-    let lastErr: string | null = null;
-    let ok = false;
-    let status = 0;
-    for (let attempt = 0; attempt < 2 && !ok; attempt++) {
+    let lastError: string | null = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
       try {
-        const res = await fetch(app.webhook_url, {
+        const response = await fetch(target.toString(), {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-Naijalancers-Signature": `sha256=${sig}`,
+            "X-Naijalancers-Signature": `sha256=${signature}`,
             "X-Naijalancers-Event": event,
-            "X-Webhook-ID": payload.id,
+            "X-Webhook-ID": webhookId,
             "User-Agent": "NaijaLancers-MiniApp-Webhook/1.0",
           },
-          body,
+          body: serialized,
           signal: AbortSignal.timeout(8000),
         });
-        status = res.status;
-        ok = res.ok;
-        if (!ok) lastErr = `HTTP ${res.status}`;
-      } catch (e: any) {
-        lastErr = e?.message || "delivery failed";
+        if (response.ok) return json({ delivered: true, status: response.status, webhook_id: webhookId });
+        lastError = `HTTP ${response.status}`;
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : "Delivery failed";
       }
-      if (!ok && attempt === 0) await new Promise(r => setTimeout(r, 750));
+      if (attempt === 1) await new Promise((resolve) => setTimeout(resolve, 750));
     }
 
-    return new Response(JSON.stringify({ delivered: ok, status, error: ok ? null : lastErr, webhook_id: payload.id }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-  } catch (e: any) {
-    console.error("[miniapp-deliver-webhook]", e);
-    return new Response(JSON.stringify({ delivered: false, error: e?.message || "Failed" }),
-      { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    return json({ delivered: false, error: lastError, webhook_id: webhookId }, 502);
+  } catch (error) {
+    console.error("[miniapp-deliver-webhook]", error);
+    return json({ error: "Webhook delivery failed" }, 500);
   }
 });
