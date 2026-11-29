@@ -3,19 +3,53 @@
 Files here are intentionally outside `supabase/migrations/` so `supabase db push`
 does not apply them until you decide to.
 
+## Daily sign-in and signup abuse findings
+
+Daily sign-in was previously client-authoritative: the browser inserted its own
+`daily_signins` row, chose reward/streak values, and directly updated profile
+wallet columns in a separate request. A unique (user_id, signin_date) constraint
+stopped duplicate rows but did not make the reward credit atomic. The new
+`20261128030000_secure_daily_signin_claim.sql` migration moves date/streak/reward
+calculation, profile credit, and ledger entry into one authenticated, row-locked
+RPC. It removes browser INSERT/UPDATE/DELETE access to daily_signins. Historical
+sign-in records are preserved.
+
+Signup duplicate controls need additional work:
+- Supabase Auth's unique email identity prevents creating a second account with
+  the exact same email; profiles.user_id is also UNIQUE.
+- Phone numbers are not protected by a unique normalized-phone constraint. Do
+  not add one until existing duplicate/invalid phone records are audited and
+  reconciled.
+- The current IP gate is not a reliable security boundary: the browser fetches
+  its own public IP and passes it to an RPC, and both IP-check/log RPCs are
+  executable by anon/authenticated callers. A caller can bypass or spoof this.
+- Signup throttling in localStorage is client-side only and can be cleared or
+  bypassed. Configure Supabase Auth CAPTCHA and server-side rate limits, and
+  replace the client-supplied IP check with an Edge Function that derives the
+  connecting IP from trusted gateway headers before enforcing limits.
+
+## Retired games (staged migration)
+
+The Guess Number, Nigerian Trivia, and Naija Predictor screens, routes, and mini-app
+entries have been removed from this branch. Legacy URLs redirect to the Earn page.
+The migration `20261128020000_retire_legacy_games.sql` blocks browser access to
+predictor/trivia tables and prevents new `guess_number` sessions, while preserving
+all historical rows. It does not drop the shared `game_sessions` table because
+other game/session types may still depend on it.
+
+This migration is staged with the PR and has NOT been applied to production.
+
 ## lock_down_increment_wallet_balance.sql
 `increment_wallet_balance(target_user_id, amount_to_add)` is SECURITY DEFINER, has
-no caller check and default PUBLIC execute, and the browser calls it directly from:
+no caller check and default PUBLIC execute. The Guess Number, Nigerian Trivia, and
+Naija Predictor browser implementations have now been removed from the application
+in the wallet-hardening branch. The digital-product purchase flow remains a separate
+caller that must be migrated and tested before this function can be restricted.
 
-- src/components/NaijaPredictor.tsx
-- src/components/NigerianTrivia.tsx
-- src/pages/GuessNumberGame.tsx
-- src/pages/ProductDetail.tsx
-
-Any user can therefore credit any amount to any account from the browser console.
-Applying this migration closes that hole but BREAKS those four features until their
-balance logic (stakes, winnings, purchases) is moved into Edge Functions that use
-the service role. Move the logic first, then apply the migration.
+The RPC remains dangerous while any untrusted browser caller can invoke it. Do not
+apply the lock-down migration until every remaining caller (including ProductDetail
+and any other active reward/purchase flow) has been migrated to a dedicated,
+validated server-side operation.
 
 
 ## guard_profile_sensitive_fields.sql
@@ -46,11 +80,12 @@ profile guard until the remaining browser-side balance writers are migrated and
 tested.
 
 ## increment_wallet_balance
-This function remains a critical open issue: it is SECURITY DEFINER, has no caller
-authorization, and is used by browser game flows. Do not apply
-`lock_down_increment_wallet_balance.sql` until the browser callers are moved to
-dedicated server-side game/reward functions. The referral Edge Function already
-uses the service role and can continue after that migration.
+This function remains a critical open issue: it is SECURITY DEFINER and has no caller
+authorization. The three game implementations have been retired from the app, but
+that alone does not make the RPC safe or close direct API access. Do not apply
+`lock_down_increment_wallet_balance.sql` until all remaining browser callers (such
+as the digital-product purchase flow) are moved to dedicated validated operations.
+The referral Edge Function already uses the service role and can continue after that migration.
 
 
 ## Wallet ledger INSERT policy

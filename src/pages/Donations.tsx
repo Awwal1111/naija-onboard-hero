@@ -35,53 +35,21 @@ export default function Donations() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      const donationAmount = parseFloat(amount);
-      if (donationAmount <= 0) throw new Error("Invalid amount");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("wallet_balance")
-        .eq("user_id", user.id)
-        .single();
-
-      if (!profile || profile.wallet_balance < donationAmount) {
-        throw new Error("Insufficient balance");
+      const donationAmount = Number(amount);
+      if (!Number.isFinite(donationAmount) || donationAmount <= 0) {
+        throw new Error("Enter a valid donation amount");
       }
 
-      // Deduct from user wallet
-      await supabase
-        .from("profiles")
-        .update({ wallet_balance: profile.wallet_balance - donationAmount })
-        .eq("user_id", user.id);
+      const { data, error } = await supabase.rpc("donate_to_platform", {
+        p_amount: donationAmount,
+        p_message: message.trim() || null,
+      });
+      if (error) throw error;
 
-      // Add to admin wallet
-      const { data: adminWalletData } = await supabase
-        .from("admin_wallet")
-        .select("balance")
-        .single();
-
-      if (adminWalletData) {
-        await supabase
-          .from("admin_wallet")
-          .update({ balance: adminWalletData.balance + donationAmount })
-          .eq("id", 1);
+      const result = data as { success?: boolean; error?: string };
+      if (!result?.success) {
+        throw new Error(result?.error || "Donation could not be completed");
       }
-
-      // Record donation
-      await supabase.from("donations").insert({
-        user_id: user.id,
-        amount: donationAmount,
-        message: message || null,
-      });
-
-      // Create transaction record
-      await supabase.from("wallet_transactions").insert({
-        user_id: user.id,
-        kind: "donation",
-        amount: -donationAmount,
-        status: "completed",
-        reference: "Donation to platform",
-      });
     },
     onSuccess: () => {
       toast({ title: "Thank you for your donation! Your support means a lot." });

@@ -92,11 +92,9 @@ CORE FEATURES:
 2. Daily sign-in rewards (5 NC daily - check Activity Log)
 3. CPX Research surveys (external survey platform)
 5. Referral program (earn when referrals earn 1000 NC)
-6. Nigerian trivia games (test your knowledge)
 7. Spin wheel game (daily chances to win)
 8. Sell digital products or online courses
 9. Offer expert consulting services
-10. NaijaPredictor betting game
 
 🤝 PROFESSIONAL NETWORKING
 - Send/receive connection requests
