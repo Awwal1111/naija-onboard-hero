@@ -152,11 +152,8 @@ window.addEventListener('message', (event) => {
 });
 
 // 3. Charge the user
-//    currency: 'NC' (default, internal) or 'USDT' (on-chain Celo).
-//    USDT: NC is deducted from the user (PIN-verified). The platform master
-//    wallet sends the equivalent USDT to ANY external 0x address you pass in
-//    "to" — your treasury, a smart contract, a partner wallet, anything.
-//    The result includes user_id so you know which user paid.
+//    NC charges are supported. USDT mini-app charges are temporarily paused
+//    while the platform upgrades atomic accounting and on-chain reconciliation.
 function chargeUser(amount, description, chargeType, currency, toAddress) {
   const requestId = 'req_' + Math.random().toString(36).slice(2);
   window.parent.postMessage({
@@ -164,7 +161,7 @@ function chargeUser(amount, description, chargeType, currency, toAddress) {
     amount: amount,
     description: description,
     charge_type: chargeType, // 'one_time' | 'subscription' | 'tip' | 'purchase'
-    currency: currency || 'NC', // 'NC' | 'USDT'
+    currency: 'NC', // NC is the only supported mini-app charge currency for now
     to: toAddress,              // REQUIRED when currency === 'USDT'
     requestId: requestId
   }, '*');
@@ -210,7 +207,7 @@ function verifyPin(reason) {
 
 // Examples:
 chargeUser(500, 'Premium Access - 30 Days', 'subscription');                          // 500 NC
-chargeUser(1.5, 'Pro Plan', 'subscription', 'USDT', '0xYourTreasuryAddress');         // 1.5 USDT to your address
+// USDT mini-app charges are temporarily paused.
 getBalance();                                                                          // NC
 getBalance('USDT');                                                                    // on-chain USDT
 payoutUser(200, 'Savings withdrawal');                                                 // NC credit
@@ -241,8 +238,8 @@ notifyMainApp('Task completed', 'Your report is ready.', '/apps');
 const MINIAPP_SDK_EVENTS = [
   { direction: '← Parent sends', event: 'njl_identify', description: 'Sent automatically when your app loads. Contains user_id, full_name, email, profile_picture_url.' },
   { direction: '→ App sends', event: 'njl_ready', description: 'Send this when your app is ready to receive the identity payload.' },
-  { direction: '→ App sends', event: 'njl_charge', description: 'Request a payment. Fields: amount, description, charge_type, currency ("NC" default | "USDT"), to (REQUIRED for USDT — ANY external 0x destination address), requestId (REQUIRED, unique per charge — used for idempotency, safe to retry).' },
-  { direction: '← Parent sends', event: 'njl_charge_result', description: 'Payment result. Fields: success, currency, txRef, user_id, to, amount, error, requestId, duplicate (true if requestId was already processed). Also delivered to your registered webhook URL signed with HMAC-SHA256 (header X-Naijalancers-Signature: sha256=<hex>) — verify on your backend before granting value.' },
+  { direction: '→ App sends', event: 'njl_charge', description: 'Request an NC payment. Fields: amount, description, charge_type, requestId (REQUIRED, unique per charge — used for idempotency, safe to retry). USDT mini-app charges are temporarily paused.' },
+  { direction: '← Parent sends', event: 'njl_charge_result', description: 'Payment result. Fields: success, currency, txRef, user_id, amount, error, requestId, duplicate (true if requestId was already processed). Also delivered to your registered webhook URL signed with HMAC-SHA256 (header X-Naijalancers-Signature: sha256=<hex>) — verify on your backend before granting value.' },
   { direction: '→ App sends', event: 'njl_balance', description: 'Query user balance. Fields: currency ("NC" | "USDT"), requestId.' },
   { direction: '← Parent sends', event: 'njl_balance_result', description: 'Balance result. Fields: balance, currency, address (USDT only), requestId.' },
   { direction: '→ App sends', event: 'njl_payout', description: 'Pay a user. Fields: amount, description, currency ("NC" | "USDT"), requestId. NC payouts credit the user\'s internal balance. USDT payouts return the user\'s wallet address + profile — your contract handles the actual on-chain send.' },
