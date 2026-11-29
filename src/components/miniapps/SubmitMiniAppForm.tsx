@@ -46,6 +46,7 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
     }
 
     setSubmitting(true)
+    setGeneratedSecret(null)
     try {
       const { data: app, error } = await supabase.from('mini_apps').insert({
         developer_id: user.id,
