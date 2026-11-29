@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { BLOG_POSTS, getPostBySlug } from '@/content/blogPosts';
 
-const SITE = 'https://naijalancers.name.ng';
+const SITE = 'https://www.naijalancers.name.ng';
 
 export default function BlogPost() {
   const { slug } = useParams<{ slug: string }>();
