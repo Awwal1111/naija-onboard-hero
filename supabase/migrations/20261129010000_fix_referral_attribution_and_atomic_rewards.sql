@@ -4,6 +4,12 @@
 
 DROP TRIGGER IF EXISTS check_referral_reward_trigger ON public.profiles;
 
+-- These legacy SECURITY DEFINER routines are trigger helpers, not public RPCs.
+-- Keep the profile insert trigger working while removing direct API execution.
+REVOKE ALL ON FUNCTION public.assign_referral_code() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.generate_referral_code() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.check_referral_reward() FROM PUBLIC, anon, authenticated;
+
 DROP POLICY IF EXISTS "Users can create referrals they are part of" ON public.referrals;
 DROP POLICY IF EXISTS "Users can insert their own referrals" ON public.referrals;
 
