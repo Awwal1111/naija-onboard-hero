@@ -83,7 +83,7 @@ serve(async (req) => {
       return json({ error: "Developer webhook URL is invalid" }, 400);
     }
     const host = target.hostname.toLowerCase();
-    const isIpLiteral = /^\\d{1,3}(\\.\\d{1,3}){3}$/.test(host) || host.includes(":");
+    const isIpLiteral = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":");
     if (target.protocol !== "https:" ||
         isIpLiteral ||
         host === "localhost" ||
