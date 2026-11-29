@@ -71,7 +71,7 @@ const PublicExperts = () => {
         "name": expert.full_name,
         "jobTitle": expert.profession,
         "image": expert.profile_picture_url || undefined,
-        "url": `https://naijalancers.name.ng/p/expert/${expert.username || expert.user_id}`
+        "url": `https://www.naijalancers.name.ng/p/expert/${expert.username || expert.user_id}`
       }
     }))
   };
@@ -81,11 +81,11 @@ const PublicExperts = () => {
       <Helmet>
         <title>Find and Hire Freelance Experts in Nigeria | NaijaLancers</title>
         <meta name="description" content="Discover Nigerian freelance experts in design, development, writing, marketing and more. Compare professional profiles, skills and reviews on NaijaLancers." />
-        <link rel="canonical" href="https://naijalancers.name.ng/p/experts" />
+        <link rel="canonical" href="https://www.naijalancers.name.ng/p/experts" />
         <meta property="og:title" content="Find and Hire Freelance Experts in Nigeria | NaijaLancers" />
         <meta property="og:description" content="Discover professional profiles and connect with Nigerian freelancers for your projects." />
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://naijalancers.name.ng/p/experts" />
+        <meta property="og:url" content="https://www.naijalancers.name.ng/p/experts" />
         <meta property="og:site_name" content="NaijaLancers" />
         <meta name="twitter:card" content="summary" />
         <meta name="twitter:title" content="Find Freelance Experts in Nigeria | NaijaLancers" />
