@@ -262,7 +262,7 @@ export default function PublicGig() {
   const sellerUrl = `https://naijalancers.name.ng/p/expert/${sellerSlug}`;
   const canonicalUrl = `https://naijalancers.name.ng/p/gig/${gig.id}`;
   const metaTitle = `${gig.title.trim().slice(0, 42).trim()} | NaijaLancers`;
-  const metaDesc = `${gig.title} by ${sellerName}, ${sellerProfession}. Hire this Nigerian freelance service on NaijaLancers.`.replace(/\\s+/g, ' ').slice(0, 155);
+  const metaDesc = `${gig.title} by ${sellerName}, ${sellerProfession}. Hire this Nigerian freelance service on NaijaLancers.`.replace(/\s+/g, ' ').slice(0, 155);
 
   const structuredData = {
     '@context': 'https://schema.org',
