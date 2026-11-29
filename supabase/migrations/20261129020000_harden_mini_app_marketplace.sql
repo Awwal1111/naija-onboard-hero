@@ -135,12 +135,16 @@ BEGIN
   IF FOUND THEN
     IF v_existing.user_id = p_user_id
        AND v_existing.mini_app_id = p_mini_app_id
-       AND v_existing.status = 'completed' THEN
+       AND v_existing.status = 'completed'
+       AND v_existing.amount = p_amount THEN
       RETURN jsonb_build_object(
         'success', true, 'duplicate', true, 'tx_ref', v_existing.tx_ref,
         'developer_amount', v_existing.developer_amount,
         'commission_amount', v_existing.commission_amount
       );
+    END IF;
+    IF v_existing.user_id = p_user_id AND v_existing.mini_app_id = p_mini_app_id THEN
+      RETURN jsonb_build_object('success', false, 'error', 'This requestId was already used for a different payment amount');
     END IF;
     RETURN jsonb_build_object('success', false, 'error', 'Transaction reference already used');
   END IF;
