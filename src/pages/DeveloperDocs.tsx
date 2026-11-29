@@ -405,7 +405,7 @@ export default function DeveloperDocs() {
         <meta property="og:description" content="Escrow, Web3 wallets, NGN↔USDT ramps, video, AI, and push notifications." />
 
         <meta property="og:type" content="website" />
-        <link rel="canonical" href="https://naijalancers.name.ng/developers" />
+        <link rel="canonical" href="https://www.naijalancers.name.ng/developers" />
       </Helmet>
 
       {/* Header */}
