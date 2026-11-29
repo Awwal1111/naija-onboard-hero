@@ -100,7 +100,7 @@ export default function PublicExpert() {
   }
 
   const profileSlug = expert.username || expert.user_id;
-  const canonicalUrl = `https://naijalancers.name.ng/p/expert/${encodeURIComponent(profileSlug)}`;
+  const canonicalUrl = `https://www.naijalancers.name.ng/p/expert/${encodeURIComponent(profileSlug)}`;
   const profession = expert.profession?.trim() || 'Freelancer';
   const profileDescription = (expert.bio?.trim()
     ? expert.bio.trim()
@@ -142,7 +142,7 @@ export default function PublicExpert() {
         {/* OpenGraph tags */}
         <meta property="og:title" content={`${expert.full_name} - ${profession} | NaijaLancers`} />
         <meta property="og:description" content={profileDescription} />
-        <meta property="og:image" content={expert.profile_picture_url || 'https://naijalancers.name.ng/logo.png'} />
+        <meta property="og:image" content={expert.profile_picture_url || 'https://www.naijalancers.name.ng/logo.png'} />
         <meta property="og:type" content="profile" />
         <meta property="og:url" content={canonicalUrl} />
         <meta property="og:site_name" content="NaijaLancers" />
@@ -151,7 +151,7 @@ export default function PublicExpert() {
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={`${expert.full_name} - ${profession}`} />
         <meta name="twitter:description" content={profileDescription} />
-        <meta name="twitter:image" content={expert.profile_picture_url || 'https://naijalancers.name.ng/logo.png'} />
+        <meta name="twitter:image" content={expert.profile_picture_url || 'https://www.naijalancers.name.ng/logo.png'} />
         
         {/* Structured Data */}
         <script type="application/ld+json">
