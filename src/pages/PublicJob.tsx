@@ -80,7 +80,7 @@ export default function PublicJob() {
     } : undefined
   };
 
-  const canonicalUrl = `https://naijalancers.name.ng/p/job/${jobId}`;
+  const canonicalUrl = `https://www.naijalancers.name.ng/p/job/${jobId}`;
 
   return (
     <>
