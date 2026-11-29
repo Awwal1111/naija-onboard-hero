@@ -82,12 +82,19 @@ serve(async (req) => {
     } catch {
       return json({ error: "Developer webhook URL is invalid" }, 400);
     }
-    if (target.protocol !== "https:") {
-      return json({ error: "Developer webhook must use HTTPS" }, 400);
+    const host = target.hostname.toLowerCase();
+    const isIpLiteral = /^\\d{1,3}(\\.\\d{1,3}){3}$/.test(host) || host.includes(":");
+    if (target.protocol !== "https:" ||
+        isIpLiteral ||
+        host === "localhost" ||
+        host.endsWith(".localhost") ||
+        host.endsWith(".local")) {
+      return json({ error: "Developer webhook must use a public HTTPS hostname" }, 400);
     }
 
     const payload = {
-      id: crypto.randomUUID(),
+      // Stable ID lets developers safely deduplicate webhook retries.
+      id: tx.tx_ref,
       event: "charge.completed",
       mini_app_id: app.id,
       created_at: new Date().toISOString(),
