@@ -45,6 +45,14 @@ serve(async (req) => {
       { global: { headers: { Authorization: req.headers.get('Authorization')! } } }
     )
 
+    // Money writes (debit, refund, ledger row) use the service role: end users can no
+    // longer change balances or the ledger with their own token. The caller's identity
+    // is still established from their JWT via supabaseClient below.
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    )
+
     const { data: { user } } = await supabaseClient.auth.getUser()
     if (!user) {
       throw new Error('Unauthorized')
@@ -85,7 +93,7 @@ serve(async (req) => {
     }
 
     // Deduct from user's wallet
-    const { error: deductError } = await supabaseClient
+    const { error: deductError } = await supabaseAdmin
       .from('profiles')
       .update({
         wallet_balance: profile.balance_withdrawable - amount,
@@ -141,7 +149,7 @@ serve(async (req) => {
 
     if (!vtuResponse.ok || vtuData.code !== 'success') {
       // Refund user
-      await supabaseClient
+      await supabaseAdmin
         .from('profiles')
         .update({
           wallet_balance: profile.balance_withdrawable,
@@ -153,7 +161,7 @@ serve(async (req) => {
     }
 
     // Log transaction
-    const { error: txError } = await supabaseClient
+    const { error: txError } = await supabaseAdmin
       .from('wallet_transactions')
       .insert({
         user_id: user.id,

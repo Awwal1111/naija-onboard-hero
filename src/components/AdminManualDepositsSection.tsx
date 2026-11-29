@@ -118,53 +118,17 @@ export const AdminManualDepositsSection = () => {
 
     setProcessing(true)
     try {
-      // Get current balance
-      const { data: currentProfile } = await supabase
-        .from('profiles')
-        .select('wallet_balance, balance_withdrawable')
-        .eq('user_id', selectedDeposit.user_id)
-        .single()
+      // One transaction on the server: credit the wallet, mark the deposit approved,
+      // write the ledger. A deposit can be approved only once, and never without being paid.
+      const { data, error: approveError } = await supabase.rpc('admin_approve_manual_deposit' as any, {
+        p_deposit_id: selectedDeposit.id,
+        p_amount: amount,
+        p_notes: adminNotes || null,
+      })
+      if (approveError) throw approveError
 
-      if (!currentProfile) throw new Error('User not found')
-
-      // Update deposit status
-      const { error: updateError } = await supabase
-        .from('manual_deposits')
-        .update({
-          status: 'approved',
-          amount_approved: amount,
-          admin_notes: adminNotes,
-          reviewed_by: (await supabase.auth.getUser()).data.user?.id,
-          reviewed_at: new Date().toISOString()
-        })
-        .eq('id', selectedDeposit.id)
-
-      if (updateError) throw updateError
-
-      // Credit user wallet - deposits are WITHDRAWABLE
-      const newTotal = (currentProfile.wallet_balance || 0) + amount
-      const newWithdrawable = (currentProfile.balance_withdrawable || 0) + amount
-
-      const { error: walletError } = await supabase
-        .from('profiles')
-        .update({
-          wallet_balance: newTotal,
-          balance_withdrawable: newWithdrawable
-        })
-        .eq('user_id', selectedDeposit.user_id)
-
-      if (walletError) throw walletError
-
-      // Log transaction
-      await supabase
-        .from('wallet_transactions')
-        .insert({
-          user_id: selectedDeposit.user_id,
-          amount: amount,
-          kind: 'deposit',
-          status: 'completed',
-          reference: `Manual deposit via Telegram - Approved by admin`
-        })
+      const result = data as any
+      if (!result?.success) throw new Error(result?.error || 'Failed to approve deposit')
 
       toast.success(`Deposit approved! ₦${amount} NC credited`)
       setSelectedDeposit(null)

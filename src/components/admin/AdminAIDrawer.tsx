@@ -203,50 +203,12 @@ export const AdminAIDrawer = () => {
 
   const autoApproveSocialTasks = async () => {
     try {
-      const { data: pendingTasks, error } = await supabase
-        .from('social_tasks_progress')
-        .select('id, earner_id, task_id, screenshot_url, social_tasks(reward)')
-        .eq('status', 'pending')
-        .not('screenshot_url', 'is', null)
-        .limit(20);
-
+      // The server pays each eligible submission once and logs it, in one transaction.
+      const { data, error } = await supabase.rpc('admin_auto_approve_social_tasks' as any, { p_limit: 20 });
       if (error) throw error;
-
-      let approved = 0;
-      for (const task of (pendingTasks as any[]) || []) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('wallet_balance, balance_withdrawable')
-          .eq('user_id', task.earner_id)
-          .single();
-
-        if (profile) {
-          const reward = task.social_tasks?.reward || 0;
-          
-          await supabase
-            .from('social_tasks_progress')
-            .update({ status: 'completed' })
-            .eq('id', task.id);
-
-          await supabase
-            .from('profiles')
-            .update({ 
-              wallet_balance: (profile.wallet_balance || 0) + reward,
-              balance_withdrawable: (profile.balance_withdrawable || 0) + reward
-            })
-            .eq('user_id', task.earner_id);
-
-          await supabase.from('wallet_transactions').insert({
-            user_id: task.earner_id,
-            amount: reward,
-            kind: 'social_task_reward',
-            status: 'completed',
-            reference: 'AI Auto-approved social task'
-          });
-
-          approved++;
-        }
-      }
+      const result = data as any;
+      if (!result?.success) throw new Error(result?.error || 'Auto-approve failed');
+      const approved = Number(result.approved) || 0;
 
       toast.success(`✅ Auto-approved ${approved} submissions!`);
       fetchAlerts();

@@ -86,71 +86,24 @@ export const useDailySignin = () => {
 
     try {
       setClaiming(true)
-      const today = new Date().toISOString().split('T')[0]
-      const yesterday = new Date()
-      yesterday.setDate(yesterday.getDate() - 1)
-      const yesterdayStr = yesterday.toISOString().split('T')[0]
+      // The server works out the streak and the reward and pays it once per day.
+      const { data, error } = await supabase.rpc('claim_daily_signin' as any)
+      if (error) throw error
 
-      // Get current profile data
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('wallet_balance, balance_non_withdrawable, current_streak, last_signin_date')
-        .eq('user_id', user.id)
-        .single()
-
-      if (profileError) throw profileError
-
-      // Calculate new streak
-      let newStreak = 1
-      if (profile.last_signin_date === yesterdayStr) {
-        // Continuing streak
-        newStreak = (profile.current_streak || 0) + 1
-        if (newStreak > 7) newStreak = 1 // Reset after 7 days
-      }
-
-      const rewardAmount = getStreakReward(newStreak)
-
-      // Insert signin record
-      const { error: signinError } = await supabase
-        .from('daily_signins')
-        .insert({
-          user_id: user.id,
-          signin_date: today,
-          reward_amount: rewardAmount,
-          streak_count: newStreak,
-          streak_bonus: newStreak > 1 ? rewardAmount - 5 : 0
-        })
-
-      if (signinError) {
-        if (signinError.message.includes('duplicate key')) {
+      const result = data as any
+      if (!result?.success) {
+        if (result?.already_claimed) {
           toast.error('You have already signed in today!')
           setHasSignedInToday(true)
           return
         }
-        throw signinError
+        throw new Error(result?.error || 'Claim failed')
       }
 
-      // Update profile with new balance and streak
-      const newTotalBalance = (profile.wallet_balance || 0) + rewardAmount
-      const newNonWithdrawable = (profile.balance_non_withdrawable || 0) + rewardAmount
-
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({
-          wallet_balance: newTotalBalance,
-          balance_non_withdrawable: newNonWithdrawable,
-          current_streak: newStreak,
-          last_signin_date: today
-        })
-        .eq('user_id', user.id)
-
-      if (updateError) {
-        console.error('Error updating profile:', updateError)
-        toast.error('Sign-in recorded but balance update failed')
-      } else {
-        const streakEmoji = newStreak >= 7 ? '🔥' : newStreak >= 3 ? '⚡' : '✨'
-        toast.success(`${streakEmoji} Day ${newStreak} streak! You earned ${rewardAmount} NC!`)
-      }
+      const newStreak = Number(result.streak)
+      const rewardAmount = Number(result.reward)
+      const streakEmoji = newStreak >= 7 ? '🔥' : newStreak >= 3 ? '⚡' : '✨'
+      toast.success(`${streakEmoji} Day ${newStreak} streak! You earned ${rewardAmount} NC!`)
 
       setHasSignedInToday(true)
       setCurrentStreak(newStreak)

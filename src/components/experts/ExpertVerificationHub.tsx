@@ -66,16 +66,13 @@ export const ExpertVerificationHub: React.FC = () => {
   // Submit documents mutation
   const submitDocsMutation = useMutation({
     mutationFn: async (desc: string) => {
-      const { error } = await supabase
-        .from('profiles')
-        .update({
-          verification_status: 'submitted',
-          verification_description: desc,
-          verification_submitted_at: new Date().toISOString(),
-        })
-        .eq('user_id', user!.id);
-      
+      // Server sets the status; users can no longer write verification fields directly.
+      const { data, error } = await supabase.rpc('submit_expert_verification' as any, {
+        p_description: desc,
+      });
       if (error) throw error;
+      const result = data as any;
+      if (!result?.success) throw new Error(result?.error || 'Failed to submit');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['expert-verification-hub'] });
@@ -98,45 +95,14 @@ export const ExpertVerificationHub: React.FC = () => {
   // Pay verification fee mutation
   const payFeeMutation = useMutation({
     mutationFn: async () => {
-      const currentBalance = profile?.balance_withdrawable || profile?.wallet_balance || 0;
-      
-      if (currentBalance < VERIFICATION_FEE) {
-        throw new Error('Insufficient balance');
+      // Server checks the balance, charges the fee, marks it paid and writes the
+      // ledger, payment and platform-revenue rows in one transaction.
+      const { data, error } = await supabase.rpc('pay_expert_verification_fee' as any);
+      if (error) throw error;
+      const result = data as any;
+      if (!result?.success) {
+        throw new Error(result?.error === 'Insufficient balance' ? 'Insufficient balance' : (result?.error || 'Payment failed'));
       }
-
-      // Deduct from wallet
-      const { error: walletError } = await supabase
-        .from('profiles')
-        .update({
-          wallet_balance: (profile?.wallet_balance || 0) - VERIFICATION_FEE,
-          balance_withdrawable: (profile?.balance_withdrawable || 0) - VERIFICATION_FEE,
-          verification_payment_status: 'paid',
-        })
-        .eq('user_id', user!.id);
-      
-      if (walletError) throw walletError;
-
-      // Record transaction
-      await supabase
-        .from('wallet_transactions')
-        .insert({
-          user_id: user!.id,
-          kind: 'expert_verification_fee',
-          amount: -VERIFICATION_FEE,
-          status: 'completed',
-          reference: 'Expert Verification Fee Payment',
-        });
-
-      // Record payment
-      await supabase
-        .from('expert_verification_payments')
-        .insert({
-          user_id: user!.id,
-          amount: VERIFICATION_FEE,
-          status: 'completed',
-          payment_method: 'wallet',
-          completed_at: new Date().toISOString(),
-        });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['expert-verification-hub'] });

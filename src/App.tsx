@@ -135,12 +135,9 @@ const CopilotPage = lazy(lazyWithRetry(() => import("./pages/CopilotPage")));
 
 // Earn & Games
 const EnhancedEarn = lazy(lazyWithRetry(() => import("./pages/EnhancedEarn")));
-const GuessNumberGame = lazy(lazyWithRetry(() => import("./pages/GuessNumberGame").then(m => ({ default: m.GuessNumberGame }))));
 const Referrals = lazy(lazyWithRetry(() => import("./pages/Referrals").then(m => ({ default: m.Referrals }))));
 const ReferralTasks = lazy(lazyWithRetry(() => import("./pages/ReferralTasks")));
-const NigerianTrivia = lazy(lazyWithRetry(() => import("./components/NigerianTrivia")));
 const SpinWheelGame = lazy(lazyWithRetry(() => import("./components/SpinWheelGame")));
-const NaijaPredictor = lazy(lazyWithRetry(() => import("./components/NaijaPredictor")));
 
 // Commerce
 const DigitalProducts = lazy(lazyWithRetry(() => import("./pages/DigitalProducts")));
@@ -334,7 +331,8 @@ const App = () => (
                 <Route path="/expert-class/room/:classId" element={<ProtectedRoute><ClassRoom /></ProtectedRoute>} />
                 <Route path="/my-gigs" element={<ProtectedRoute><MyGigs /></ProtectedRoute>} />
                 <Route path="/edit-gig/:gigId" element={<ProtectedRoute><EditGig /></ProtectedRoute>} />
-                <Route path="/games/guess-number" element={<ProtectedRoute><GuessNumberGame /></ProtectedRoute>} />
+                {/* NC-staking games retired: the browser decided wins and credited itself. */}
+                <Route path="/games/guess-number" element={<Navigate to="/mini-apps" replace />} />
                 <Route path="/referrals" element={<ProtectedRoute><Referrals /></ProtectedRoute>} />
                 <Route path="/earn" element={<ProtectedRoute><EnhancedEarn /></ProtectedRoute>} />
                 <Route path="/wallet" element={<ProtectedRoute><EnhancedEarn /></ProtectedRoute>} />
@@ -352,10 +350,10 @@ const App = () => (
                 <Route path="/loan" element={<Navigate to="/mini-apps" replace />} />
                 <Route path="/donations" element={<ProtectedRoute><Donations /></ProtectedRoute>} />
                 <Route path="/jobs-enhanced" element={<ProtectedRoute><JobsEnhanced /></ProtectedRoute>} />
-                <Route path="/earn/guess-number" element={<ProtectedRoute><GuessNumberGame /></ProtectedRoute>} />
-                <Route path="/earn/trivia" element={<ProtectedRoute><NigerianTrivia /></ProtectedRoute>} />
+                <Route path="/earn/guess-number" element={<Navigate to="/mini-apps" replace />} />
+                <Route path="/earn/trivia" element={<Navigate to="/mini-apps" replace />} />
                 <Route path="/earn/spin-wheel" element={<ProtectedRoute><SpinWheelGame /></ProtectedRoute>} />
-                <Route path="/earn/predictor" element={<ProtectedRoute><NaijaPredictor /></ProtectedRoute>} />
+                <Route path="/earn/predictor" element={<Navigate to="/mini-apps" replace />} />
                 <Route path="/earn/articles" element={<Navigate to="/earn" replace />} />
                 <Route path="/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
                 <Route path="/chat/ai" element={<ProtectedRoute><AIChat /></ProtectedRoute>} />

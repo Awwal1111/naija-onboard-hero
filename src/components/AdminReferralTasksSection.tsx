@@ -133,49 +133,17 @@ export const AdminReferralTasksSection = () => {
 
   const handleApprove = async (submissionId: string, userId: string, reward: number, taskTitle?: string) => {
     try {
-      // Fetch proof URL so we can clean up storage after approval
-      const { data: subRow } = await supabase
-        .from('referral_submissions')
-        .select('proof_url')
-        .eq('id', submissionId)
-        .maybeSingle()
-
-      // Update submission status
-      const { error: updateError } = await supabase
-        .from('referral_submissions')
-        .update({ status: 'approved' })
-        .eq('id', submissionId)
-
-      if (updateError) throw updateError
-
-      // Credit user wallet - referral task rewards go to WITHDRAWABLE balance
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('wallet_balance, balance_withdrawable')
-        .eq('user_id', userId)
-        .single()
-
-      if (profile) {
-        const { error: walletError } = await supabase
-          .from('profiles')
-          .update({
-            wallet_balance: (profile.wallet_balance || 0) + reward,
-            balance_withdrawable: (profile.balance_withdrawable || 0) + reward
-          })
-          .eq('user_id', userId)
-
-        if (walletError) throw walletError
-      }
-
-      // Create transaction record
-      await supabase.from('wallet_transactions').insert({
-        user_id: userId,
-        amount: reward,
-        kind: 'referral_task_reward',
-        status: 'completed',
-        reference: `Referral task reward`,
-        metadata: { task_id: submissionId }
+      // The server checks admin rights, takes the reward from the task (the `reward`
+      // argument is display-only), pays once, and writes the ledger in one transaction.
+      const { data, error: approveError } = await supabase.rpc('approve_referral_task_submission' as any, {
+        p_submission_id: submissionId,
       })
+      if (approveError) throw approveError
+
+      const result = data as any
+      if (!result?.success) throw new Error(result?.error || 'Failed to approve submission')
+      const paid = result.reward
+      const proofUrl = result.proof_url as string | null
 
       // Notify user about approval
       await supabase.functions.invoke('send-notification', {
@@ -183,7 +151,7 @@ export const AdminReferralTasksSection = () => {
           userId,
           type: 'task_approved',
           title: '✅ Task Approved!',
-          message: `Your submission for "${taskTitle || 'task'}" has been approved! ${reward} NC has been credited to your wallet.`,
+          message: `Your submission for "${taskTitle || 'task'}" has been approved! ${paid} NC has been credited to your wallet.`,
           sendEmail: true,
           emailTemplate: 'general',
           metadata: {
@@ -193,9 +161,9 @@ export const AdminReferralTasksSection = () => {
         }
       })
 
-      toast.success(`Approved! ${reward} NC credited to user`)
+      toast.success(`Approved! ${paid} NC credited to user`)
       // Best-effort: free storage by removing the proof image
-      deleteSupabaseStorageFile(subRow?.proof_url)
+      deleteSupabaseStorageFile(proofUrl)
       fetchSubmissions()
     } catch (error) {
       console.error('Error approving submission:', error)

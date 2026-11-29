@@ -32,56 +32,19 @@ export default function Donations() {
 
   const donateMutation = useMutation({
     mutationFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
       const donationAmount = parseFloat(amount);
-      if (donationAmount <= 0) throw new Error("Invalid amount");
+      if (!(donationAmount > 0)) throw new Error("Invalid amount");
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("wallet_balance")
-        .eq("user_id", user.id)
-        .single();
-
-      if (!profile || profile.wallet_balance < donationAmount) {
-        throw new Error("Insufficient balance");
-      }
-
-      // Deduct from user wallet
-      await supabase
-        .from("profiles")
-        .update({ wallet_balance: profile.wallet_balance - donationAmount })
-        .eq("user_id", user.id);
-
-      // Add to admin wallet
-      const { data: adminWalletData } = await supabase
-        .from("admin_wallet")
-        .select("balance")
-        .single();
-
-      if (adminWalletData) {
-        await supabase
-          .from("admin_wallet")
-          .update({ balance: adminWalletData.balance + donationAmount })
-          .eq("id", 1);
-      }
-
-      // Record donation
-      await supabase.from("donations").insert({
-        user_id: user.id,
-        amount: donationAmount,
-        message: message || null,
+      // The server checks the balance, debits the donor, credits the platform and
+      // writes the donation and ledger rows in one transaction.
+      const { data, error } = await supabase.rpc("donate_to_platform" as any, {
+        p_amount: donationAmount,
+        p_message: message || null,
       });
+      if (error) throw error;
 
-      // Create transaction record
-      await supabase.from("wallet_transactions").insert({
-        user_id: user.id,
-        kind: "donation",
-        amount: -donationAmount,
-        status: "completed",
-        reference: "Donation to platform",
-      });
+      const result = data as any;
+      if (!result?.success) throw new Error(result?.error || "Donation failed");
     },
     onSuccess: () => {
       toast({ title: "Thank you for your donation! Your support means a lot." });

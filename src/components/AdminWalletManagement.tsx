@@ -108,41 +108,19 @@ export const AdminWalletManagement = () => {
       const amountNum = Number(amount)
       const finalAmount = type === 'remove' ? -amountNum : amountNum
 
-      // Get current balance first
-      const { data: currentProfile, error: fetchError } = await supabase
-        .from('profiles')
-        .select('wallet_balance, balance_withdrawable')
-        .eq('user_id', selectedUser.user_id)
-        .single()
+      // The server checks admin rights, applies the change to the locked row, refuses to
+      // go below zero, and writes the ledger entry in one transaction.
+      const { data, error: adjustError } = await supabase.rpc('admin_adjust_wallet' as any, {
+        p_user_id: selectedUser.user_id,
+        p_amount: finalAmount,
+        p_reason: reason || null,
+      })
+      if (adjustError) throw adjustError
 
-      if (fetchError) throw fetchError
-
-      // Update wallet balance
-      const newBalance = (currentProfile.wallet_balance || 0) + finalAmount
-      const newWithdrawable = Math.max(0, (currentProfile.balance_withdrawable || 0) + finalAmount)
-
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ 
-          wallet_balance: newBalance,
-          balance_withdrawable: newWithdrawable
-        })
-        .eq('user_id', selectedUser.user_id)
-
-      if (updateError) throw updateError
-
-      // Log transaction
-      const { error: txError } = await supabase
-        .from('wallet_transactions')
-        .insert({
-          user_id: selectedUser.user_id,
-          amount: finalAmount,
-          kind: type === 'add' ? 'admin_credit' : 'admin_debit',
-          status: 'completed',
-          reference: reason || `Admin ${type === 'add' ? 'added' : 'removed'} funds`
-        })
-
-      if (txError) throw txError
+      const result = data as any
+      if (!result?.success) throw new Error(result?.error || 'Failed to adjust wallet')
+      const newBalance = Number(result.wallet_balance)
+      const newWithdrawable = Number(result.balance_withdrawable)
 
       toast({
         title: "Success",

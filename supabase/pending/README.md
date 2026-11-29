@@ -3,62 +3,38 @@
 Files here are intentionally outside `supabase/migrations/` so `supabase db push`
 does not apply them until you decide to.
 
-## lock_down_increment_wallet_balance.sql
-`increment_wallet_balance(target_user_id, amount_to_add)` is SECURITY DEFINER, has
-no caller check and default PUBLIC execute, and the browser calls it directly from:
+## Wallet lockdown (`wallet_lockdown_after_frontend_deploy.sql`)
 
-- src/components/NaijaPredictor.tsx
-- src/components/NigerianTrivia.tsx
-- src/pages/GuessNumberGame.tsx
-- src/pages/ProductDetail.tsx
+Replaces the earlier staged `lock_down_increment_wallet_balance.sql` and
+`guard_profile_sensitive_fields.sql` (both removed; every field they covered is
+enforced by the production `guard_profile_privilege_fields` trigger plus this file).
 
-Any user can therefore credit any amount to any account from the browser console.
-Applying this migration closes that hole but BREAKS those four features until their
-balance logic (stakes, winnings, purchases) is moved into Edge Functions that use
-the service role. Move the logic first, then apply the migration.
+Every browser-side writer of wallet balances, the ledger, donations, daily
+sign-ins and verification state now goes through a SECURITY DEFINER RPC defined in
+`supabase/migrations/20261128230000_wallet_server_side_rpcs.sql`. This file then
+closes the direct paths:
 
+- balances cannot be changed from the browser at all (increase or decrease);
+- `verification_status`, `verification_payment_status`, `current_streak`,
+  `login_count` cannot be set by non-admins (a user could mark their own
+  verification fee as paid);
+- `increment_wallet_balance` is service-role only (used by `validate-referral`);
+- browser INSERT on `wallet_transactions`, `donations`, `daily_signins`,
+  `game_sessions`, `predictor_bets` is revoked (forged ledger history).
 
-## guard_profile_sensitive_fields.sql
-The live `profiles` table grants authenticated users UPDATE on their own entire row.
-That includes wallet balances, verification flags, premium/boost flags, partner_id,
-and computed reputation/earnings fields. This is unsafe.
+**Deployment order matters.**
+1. Apply `20261128230000_wallet_server_side_rpcs.sql` (additive, safe on its own).
+2. Deploy the matching frontend and the `buy-vtu-electricity` / `buy-vtu-cable-tv`
+   edge functions (they now debit and log with the service role).
+3. Only then apply this file. Browser tabs still running the old bundle will get
+   permission errors on wallet actions until refreshed.
 
-The staged trigger prevents direct browser writes to those fields, but it is NOT
-ready to apply yet. Existing browser-side flows still update balances directly and
-would fail after the trigger is enabled. Migrate these callers to trusted RPCs first:
+The NC-staking games (Guess Number, Nigerian Trivia, Naija Predictor) were retired
+rather than rebuilt: the browser decided the outcome and credited itself.
 
-- `src/hooks/useWallet.tsx`
-- `src/hooks/useTasks.tsx`
-- `src/hooks/useDailySignin.tsx`
-- `src/hooks/useWorkDiary.tsx`
-- `src/hooks/useReferralTasks.tsx`
-- `src/pages/Donations.tsx`
-- `src/pages/ExpertVerification.tsx`
-- `src/components/ExpertVerificationSection.tsx`
-- `src/components/experts/ExpertVerificationHub.tsx`
-- `src/components/ActionableAdminAI.tsx`
-- `src/components/admin/AdminAIDrawer.tsx`
-- `src/components/AdminReferralTasksSection.tsx`
-
-The digital-product purchase pages were moved to the atomic
-`purchase_digital_product` RPC in the security-audit branch. Do not apply the
-profile guard until the remaining browser-side balance writers are migrated and
-tested.
-
-## increment_wallet_balance
-This function remains a critical open issue: it is SECURITY DEFINER, has no caller
-authorization, and is used by browser game flows. Do not apply
-`lock_down_increment_wallet_balance.sql` until the browser callers are moved to
-dedicated server-side game/reward functions. The referral Edge Function already
-uses the service role and can continue after that migration.
-
-
-## Wallet ledger INSERT policy
-The security-audit branch removes client UPDATE and DELETE permissions from
-`wallet_transactions`, but direct authenticated INSERT is still enabled because
-several browser flows write their own transaction rows. This permits forged
-history entries (not direct balance changes). Migrate those writers to trusted
-RPCs, then revoke client INSERT as well.
+The migration + lockdown were exercised against a scratch Postgres 16 with the
+production table shapes and guard triggers (81 checks: RPC behaviour, before/after
+proof of the holes, post-lockdown access for users, admins and the service role).
 
 Mini-app NC payouts are no longer accepted from the user browser. Developers
 must issue NC rewards from their server using the Developer API.
@@ -97,12 +73,11 @@ Important compatibility requirement:
   cancellation, full completion, and each milestone release.
 
 ## Profile guard follow-up
-`security_permission_hotfixes.sql` now also protects verification payment and
-review fields, email confirmation, partner assignment, computed expert level,
-and profile aggregates. The current ExpertVerification page still writes
-verification status and payment fields directly, so migrate that page to
-trusted RPCs before applying the guard. Wallet balance fields remain excluded
-until all browser-side wallet writers listed above have been migrated.
+`security_permission_hotfixes.sql` also protects verification payment and review
+fields, email confirmation, partner assignment, computed expert level, and profile
+aggregates. The verification pages now use `submit_expert_verification` and
+`pay_expert_verification_fee`, so the user-facing blocker is gone. The wallet
+lockdown above covers the verification and balance fields independently.
 
 ## Production security hotfixes already applied
 
