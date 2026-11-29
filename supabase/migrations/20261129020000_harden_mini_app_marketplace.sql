@@ -84,6 +84,11 @@ REVOKE ALL ON TABLE public.mini_apps FROM authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.mini_apps TO authenticated;
 GRANT ALL ON TABLE public.mini_apps TO service_role;
 
+-- Ensure the single platform commission wallet exists before payments use it.
+INSERT INTO public.admin_wallet (id, balance)
+VALUES (1, 0)
+ON CONFLICT (id) DO NOTHING;
+
 -- Atomic, authenticated, idempotent NC mini-app payment. All wallet, fee,
 -- ledger, and transaction writes commit or roll back together.
 CREATE OR REPLACE FUNCTION public.process_mini_app_payment(
