@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '@/integrations/supabase/client'
 import { Logo } from '@/components/ui/logo'
@@ -13,7 +13,15 @@ const SignUp = () => {
   const [searchParams] = useSearchParams()
   const inviteToken = searchParams.get('invite')
   const partnerSlug = searchParams.get('partner') || (typeof window !== 'undefined' ? localStorage.getItem('nl_partner_slug') : null)
+  const referralCode = searchParams.get('ref')?.trim().toUpperCase() || null
   const [isLoading, setIsLoading] = useState(false)
+
+  // Preserve referral attribution through Google OAuth and the auth redirect.
+  useEffect(() => {
+    if (referralCode && referralCode.length <= 20) {
+      localStorage.setItem('nl_pending_referral_code', referralCode)
+    }
+  }, [referralCode])
   if (authLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -34,6 +42,7 @@ const SignUp = () => {
       marketingUpdates: false
     }))
     if (partnerSlug) localStorage.setItem('nl_partner_slug', partnerSlug)
+    if (referralCode && referralCode.length <= 20) localStorage.setItem('nl_pending_referral_code', referralCode)
 
     if (inviteToken) localStorage.setItem('nl_pending_admin_invitation', inviteToken)
     const { error } = await signInWithGoogle()
