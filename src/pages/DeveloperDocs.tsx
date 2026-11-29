@@ -154,7 +154,7 @@ window.addEventListener('message', (event) => {
 // 3. Charge the user
 //    NC charges are supported. USDT mini-app charges are temporarily paused
 //    while the platform upgrades atomic accounting and on-chain reconciliation.
-function chargeUser(amount, description, chargeType, currency, toAddress) {
+function chargeUser(amount, description, chargeType) {
   const requestId = 'req_' + Math.random().toString(36).slice(2);
   window.parent.postMessage({
     type: 'njl_charge',
@@ -162,7 +162,6 @@ function chargeUser(amount, description, chargeType, currency, toAddress) {
     description: description,
     charge_type: chargeType, // 'one_time' | 'subscription' | 'tip' | 'purchase'
     currency: 'NC', // NC is the only supported mini-app charge currency for now
-    to: toAddress,              // REQUIRED when currency === 'USDT'
     requestId: requestId
   }, '*');
 }
