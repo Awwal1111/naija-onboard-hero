@@ -133,7 +133,7 @@ const PublicGigs = () => {
   return (
     <>
       <Helmet>
-        <title>Hire Freelancers in Nigeria | Browse Services & Gigs - NaijaLancers</title>
+        <title>Hire Freelancers in Nigeria | NaijaLancers</title>
         <meta name="description" content="Find and hire Nigerian freelancers for graphic design, web development, writing, marketing, video editing and more. Compare services and explore freelance gigs on NaijaLancers." />
         <link rel="canonical" href="https://naijalancers.name.ng/p/gigs" />
         <meta property="og:title" content="Hire Freelancers in Nigeria | NaijaLancers" />
