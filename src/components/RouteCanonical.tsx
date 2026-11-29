@@ -1,7 +1,7 @@
 import { useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 
-const PRIMARY_DOMAIN = "https://naijalancers.name.ng";
+const PRIMARY_DOMAIN = "https://www.naijalancers.name.ng";
 
 /**
  * Per-route canonical + preview-domain noindex.
