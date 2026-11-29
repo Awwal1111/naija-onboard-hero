@@ -37,6 +37,7 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [showChargeDialog, setShowChargeDialog] = useState(false)
+  const [isProcessingCharge, setIsProcessingCharge] = useState(false)
   const [showPayoutDialog, setShowPayoutDialog] = useState(false)
   const [showPinDialog, setShowPinDialog] = useState(false)
   const [pinInput, setPinInput] = useState('')
@@ -52,6 +53,7 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
 
   // Track whether we already sent a result for the current pending request
   const resultSentRef = useRef<Record<string, boolean>>({})
+  const processingChargeRef = useRef(false)
 
   const allowedOrigin = useMemo(() => {
     try {
@@ -219,6 +221,18 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
       if (!normType) return
 
       const rid = getRid(data)
+      if (normType === 'njl_charge') {
+        const suppliedRequestId = getField(data, ['requestId', 'request_id'])
+        const requestId = typeof suppliedRequestId === 'string' ? suppliedRequestId.trim() : ''
+        if (requestId.length < 6 || requestId.length > 128) {
+          postToIframe(withIds(rid, {
+            type: 'njl_charge_result',
+            success: false,
+            error: 'A unique requestId between 6 and 128 characters is required for safe payment retries.'
+          }))
+          return
+        }
+      }
       const currency = getCurrency(data)
       console.log('[SDK] ← Received:', rawType, '→', normType, 'rid:', rid, 'currency:', currency, data)
 
@@ -519,22 +533,40 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
     if (!pendingCharge) return
     const { currency } = pendingCharge
 
-    // USDT charge requires PIN — open the PIN dialog and finalize from there.
+    // USDT is paused server-side and rejected before a confirmation dialog opens.
     if (currency === 'USDT') {
+      sendResult(pendingCharge.requestId, {
+        type: 'njl_charge_result',
+        success: false,
+        currency,
+        error: 'USDT mini-app payments are temporarily paused. Please use NC.'
+      })
+      setPendingCharge(null)
       setShowChargeDialog(false)
-      setChargePinInput('')
-      setShowChargePinDialog(true)
       return
     }
 
+    if (!user || processingChargeRef.current) return
     const rid = pendingCharge.requestId
-    // NC: existing internal flow
-    if (!user) return
+    processingChargeRef.current = true
+    setIsProcessingCharge(true)
+    // Allow a retry with the same requestId to replace a prior transient failure.
+    resultSentRef.current[rid] = false
+
     try {
-      const txRef = 'njl_tx_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+      // Stable reference: retries of the same app/user/request cannot debit twice.
+      const input = new TextEncoder().encode(`${user.id}:${app.id}:${rid}`)
+      const digest = await crypto.subtle.digest('SHA-256', input)
+      const suffix = Array.from(new Uint8Array(digest).slice(0, 16))
+        .map(byte => byte.toString(16).padStart(2, '0')).join('')
+      const txRef = 'njl_tx_' + suffix
+
       const { data, error } = await supabase.rpc('process_mini_app_payment', {
-        p_user_id: user.id, p_mini_app_id: app.id,
-        p_amount: pendingCharge.amount, p_description: pendingCharge.description, p_tx_ref: txRef,
+        p_user_id: user.id,
+        p_mini_app_id: app.id,
+        p_amount: pendingCharge.amount,
+        p_description: pendingCharge.description,
+        p_tx_ref: txRef,
       })
       const result = data as any
       if (error || !result?.success) {
@@ -542,33 +574,36 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
         toast.error(errMsg)
         sendResult(rid, { type: 'njl_charge_result', success: false, currency, error: errMsg })
       } else {
-        sendResult(rid, { type: 'njl_charge_result', success: true, currency, txRef: result.tx_ref, tx_ref: result.tx_ref, user_id: user.id })
-        toast.success(`₦${pendingCharge.amount}NC paid to ${app.app_name}`)
-        // Fire-and-forget signed webhook to developer's backend (NC charges).
-        // USDT charges already deliver from the miniapp-usdt-charge function.
+        sendResult(rid, {
+          type: 'njl_charge_result',
+          success: true,
+          currency,
+          txRef: result.tx_ref,
+          tx_ref: result.tx_ref,
+          user_id: user.id,
+          duplicate: Boolean(result.duplicate),
+        })
+        toast.success(result.duplicate
+          ? 'This payment was already processed.'
+          : `₦${pendingCharge.amount}NC paid to ${app.app_name}`)
+        // Webhook payload is reconstructed and verified server-side from the ledger.
         supabase.functions.invoke('miniapp-deliver-webhook', {
           body: {
             miniAppId: app.id,
             event: 'charge.completed',
-            data: {
-              request_id: rid,
-              tx_ref: result.tx_ref,
-              user_id: user.id,
-              currency: 'NC',
-              amount: pendingCharge.amount,
-              description: pendingCharge.description,
-              developer_amount: result.developer_amount,
-              commission_amount: result.commission_amount,
-            },
+            data: { tx_ref: result.tx_ref },
           },
         }).catch((err) => console.warn('[miniapp webhook]', err))
       }
     } catch {
-      sendResult(rid, { type: 'njl_charge_result', success: false, currency, error: 'Payment failed' })
-      toast.error('Payment failed')
+      sendResult(rid, { type: 'njl_charge_result', success: false, currency, error: 'Payment status could not be confirmed. Retry using the same requestId.' })
+      toast.error('Payment status could not be confirmed. Retry safely using the same requestId.')
+    } finally {
+      processingChargeRef.current = false
+      setIsProcessingCharge(false)
+      setPendingCharge(null)
+      setShowChargeDialog(false)
     }
-    setPendingCharge(null)
-    setShowChargeDialog(false)
   }
 
   // Final step of USDT charge — runs after user confirms PIN.
@@ -685,6 +720,7 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
 
         {/* Charge Dialog */}
         <Dialog open={showChargeDialog} onOpenChange={(open) => {
+          if (!open && isProcessingCharge) return
           if (!open && pendingCharge) {
             sendResult(pendingCharge.requestId, { type: 'njl_charge_result', success: false, error: 'User cancelled' })
             setPendingCharge(null)
@@ -713,13 +749,13 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
                 )}
               </div>
               <div className="flex gap-3">
-                <Button variant="outline" className="flex-1" onClick={() => {
+                <Button variant="outline" className="flex-1" disabled={isProcessingCharge} onClick={() => {
                   if (pendingCharge) sendResult(pendingCharge.requestId, { type: 'njl_charge_result', success: false, error: 'User cancelled' })
                   setPendingCharge(null)
                   setShowChargeDialog(false)
                 }}>Cancel</Button>
-                <Button className="flex-1" onClick={handleConfirmCharge}>
-                  Pay {pendingCharge ? formatAmount(pendingCharge.amount, pendingCharge.currency) : ''}
+                <Button className="flex-1" onClick={handleConfirmCharge} disabled={isProcessingCharge}>
+                  {isProcessingCharge ? 'Processing…' : `Pay ${pendingCharge ? formatAmount(pendingCharge.amount, pendingCharge.currency) : ''}`}
                 </Button>
               </div>
             </div>
