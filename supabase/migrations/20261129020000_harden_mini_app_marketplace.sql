@@ -51,7 +51,7 @@ USING (
   )
 );
 
-REVOKE ALL ON TABLE public.mini_app_transactions FROM anon, authenticated;
+REVOKE ALL ON TABLE public.mini_app_transactions FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.mini_app_transactions TO authenticated;
 GRANT ALL ON TABLE public.mini_app_transactions TO service_role;
 
@@ -78,7 +78,7 @@ WITH CHECK (
   AND app_url LIKE 'https://%'
 );
 
-REVOKE ALL ON TABLE public.mini_apps FROM anon;
+REVOKE ALL ON TABLE public.mini_apps FROM PUBLIC, anon;
 GRANT SELECT ON TABLE public.mini_apps TO anon;
 REVOKE ALL ON TABLE public.mini_apps FROM authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.mini_apps TO authenticated;
