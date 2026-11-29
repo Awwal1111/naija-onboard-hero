@@ -1,0 +1,141 @@
+-- Make personal referral attribution single-use and rewards atomic.
+-- The service-role-only functions are called by the validate-referral Edge Function;
+-- the profile trigger retries reward completion whenever a profile is saved.
+
+DROP TRIGGER IF EXISTS check_referral_reward_trigger ON public.profiles;
+
+DROP POLICY IF EXISTS "Users can create referrals they are part of" ON public.referrals;
+DROP POLICY IF EXISTS "Users can insert their own referrals" ON public.referrals;
+
+CREATE OR REPLACE FUNCTION public.create_pending_referral(
+  p_referrer_id UUID,
+  p_referee_id UUID
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_profile_id UUID;
+BEGIN
+  IF p_referrer_id IS NULL OR p_referee_id IS NULL OR p_referrer_id = p_referee_id THEN
+    RAISE EXCEPTION 'Cannot refer yourself';
+  END IF;
+
+  -- Serialize attempts for the same new account, including simultaneous requests.
+  SELECT user_id INTO v_profile_id
+  FROM public.profiles
+  WHERE user_id = p_referee_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Referee profile not found'; END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE user_id = p_referrer_id) THEN
+    RAISE EXCEPTION 'Referrer profile not found';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.referrals WHERE referee_id = p_referee_id) THEN
+    RAISE EXCEPTION 'User has already been referred';
+  END IF;
+
+  INSERT INTO public.referrals (referrer_id, referee_id, status, points_earned)
+  VALUES (p_referrer_id, p_referee_id, 'pending', 0);
+
+  RETURN TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_pending_referral_reward(p_referee_id UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_referral public.referrals%ROWTYPE;
+  v_profile public.profiles%ROWTYPE;
+  v_reward CONSTANT NUMERIC := 50;
+BEGIN
+  SELECT * INTO v_referral
+  FROM public.referrals
+  WHERE referee_id = p_referee_id AND status = 'pending'
+  ORDER BY created_at ASC
+  LIMIT 1
+  FOR UPDATE;
+
+  IF NOT FOUND THEN RETURN FALSE; END IF;
+
+  SELECT * INTO v_profile
+  FROM public.profiles
+  WHERE user_id = p_referee_id
+  FOR UPDATE;
+
+  IF NOT FOUND
+    OR NULLIF(BTRIM(v_profile.full_name), '') IS NULL
+    OR NULLIF(BTRIM(v_profile.profession), '') IS NULL
+    OR NULLIF(BTRIM(v_profile.phone_number), '') IS NULL
+    OR NULLIF(BTRIM(v_profile.bio), '') IS NULL
+    OR NULLIF(BTRIM(v_profile.state_name), '') IS NULL
+    OR NULLIF(BTRIM(v_profile.lga_name), '') IS NULL
+  THEN
+    RETURN FALSE;
+  END IF;
+
+  -- All reward effects commit or roll back together. The pending-row lock and
+  -- status transition make repeated calls safe and prevent duplicate credits.
+  UPDATE public.referrals
+  SET status = 'completed',
+      points_earned = 50,
+      completed_at = now()
+  WHERE id = v_referral.id AND status = 'pending';
+
+  IF NOT FOUND THEN RETURN FALSE; END IF;
+
+  UPDATE public.profiles
+  SET wallet_balance = COALESCE(wallet_balance, 0) + v_reward
+  WHERE user_id IN (v_referral.referee_id, v_referral.referrer_id);
+
+  IF (SELECT COUNT(*) FROM public.profiles
+      WHERE user_id IN (v_referral.referee_id, v_referral.referrer_id)) <> 2 THEN
+    RAISE EXCEPTION 'Referral reward account missing';
+  END IF;
+
+  INSERT INTO public.wallet_transactions (user_id, kind, amount, status, reference)
+  VALUES
+    (v_referral.referee_id, 'referral_reward', v_reward, 'completed', 'Referral reward - new user completed profile'),
+    (v_referral.referrer_id, 'referral_reward', v_reward, 'completed', 'Referral reward - invited user completed profile');
+
+  INSERT INTO public.notifications (user_id, title, message, type)
+  VALUES
+    (v_referral.referrer_id, '🎉 Referral Completed!', 'Your referral completed their profile! You earned ₦50 NC.', 'referral');
+
+  RETURN TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.try_complete_referral_after_profile_save()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  PERFORM public.complete_pending_referral_reward(NEW.user_id);
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS try_complete_referral_after_profile_save ON public.profiles;
+CREATE TRIGGER try_complete_referral_after_profile_save
+AFTER INSERT OR UPDATE ON public.profiles
+FOR EACH ROW
+EXECUTE FUNCTION public.try_complete_referral_after_profile_save();
+
+REVOKE ALL ON FUNCTION public.create_pending_referral(UUID, UUID) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.complete_pending_referral_reward(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_pending_referral(UUID, UUID) TO service_role;
+GRANT EXECUTE ON FUNCTION public.complete_pending_referral_reward(UUID) TO service_role;
+REVOKE ALL ON FUNCTION public.try_complete_referral_after_profile_save() FROM PUBLIC, anon, authenticated;
+
+COMMENT ON FUNCTION public.complete_pending_referral_reward(UUID) IS
+  'Atomically credits ₦50 NC to both parties once the referee completes the required profile fields.';
