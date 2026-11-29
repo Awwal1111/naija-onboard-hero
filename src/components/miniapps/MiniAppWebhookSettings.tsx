@@ -24,20 +24,18 @@ export function MiniAppWebhookSettings({ appId, appName, open, onOpenChange }: P
   useEffect(() => {
     if (!open) return
     setLoading(true)
-    supabase.from('mini_apps')
-      .select('webhook_url, webhook_secret')
-      .eq('id', appId)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (error) {
-          toast.error(error.message)
-          setLoading(false)
-          return
-        }
-        setWebhookUrl((data as any)?.webhook_url || '')
-        setSecret((data as any)?.webhook_secret || '')
+    supabase.functions.invoke('miniapp-save-webhook', {
+      body: { appId, action: 'get' },
+    }).then(({ data, error }) => {
+      if (error) {
+        toast.error(error.message)
         setLoading(false)
-      })
+        return
+      }
+      setWebhookUrl((data as any)?.webhook_url || '')
+      setSecret((data as any)?.webhook_secret || '')
+      setLoading(false)
+    })
   }, [open, appId])
 
   const save = async () => {

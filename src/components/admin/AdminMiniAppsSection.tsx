@@ -124,7 +124,7 @@ export const AdminMiniAppsSection = () => {
                 <p className="text-sm text-muted-foreground mt-1">{app.app_description}</p>
                 <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
                   <span>Category: {app.category}</span>
-                  <span>Opens: {app.install_count}</span>
+                  <span>Historical opens: {app.install_count}</span>
                   <a href={app.app_url} target="_blank" rel="noopener" className="text-primary flex items-center gap-1">
                     <ExternalLink className="h-3 w-3" /> Preview
                   </a>

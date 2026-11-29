@@ -37,6 +37,7 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [showChargeDialog, setShowChargeDialog] = useState(false)
+  const [isProcessingCharge, setIsProcessingCharge] = useState(false)
   const [showPayoutDialog, setShowPayoutDialog] = useState(false)
   const [showPinDialog, setShowPinDialog] = useState(false)
   const [pinInput, setPinInput] = useState('')
@@ -52,27 +53,27 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
 
   // Track whether we already sent a result for the current pending request
   const resultSentRef = useRef<Record<string, boolean>>({})
+  const processingChargeRef = useRef(false)
 
   const allowedOrigin = useMemo(() => {
-    try { return new URL(app.app_url).origin } catch { return '*' }
+    try {
+      const url = new URL(app.app_url)
+      return url.protocol === 'https:' ? url.origin : ''
+    } catch {
+      return ''
+    }
   }, [app.app_url])
 
-  // Post message to iframe.
-  // We use '*' as targetOrigin because:
-  //  - Mini apps may redirect to a sub-origin (auth flow, CDN, etc.) so the
-  //    iframe's actual origin can differ from app.app_url.origin, which would
-  //    cause postMessage to silently drop and produce the "payment timeout".
-  //  - The outgoing payload only carries success flag + opaque tx_ref + amount,
-  //    no secrets. Inbound messages are still validated by sender below.
+  // Only send identity and payment messages to the app's approved HTTPS origin.
   const postToIframe = useCallback((data: Record<string, unknown>) => {
     const win = iframeRef.current?.contentWindow
-    if (!win) {
-      console.warn('[SDK] No iframe contentWindow available')
-      return
+    if (!win || !allowedOrigin) return
+    try {
+      win.postMessage(data, allowedOrigin)
+    } catch (e) {
+      console.warn('[SDK] postMessage failed', e)
     }
-    console.log('[SDK] Sending:', data.type, data)
-    try { win.postMessage(data, '*') } catch (e) { console.warn('[SDK] postMessage failed', e) }
-  }, [])
+  }, [allowedOrigin])
 
   // Always include both requestId and request_id
   const withIds = useCallback((rid: string, payload: Record<string, unknown>) => ({
@@ -208,15 +209,10 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
   // Main message handler - attached BEFORE iframe loads to catch early njl_ready
   useEffect(() => {
     const handler = async (event: MessageEvent) => {
-      // Validate sender. Prefer window-identity match; fall back to origin
-      // match because sandboxed iframes that navigate, redirect, or embed
-      // nested frames can break strict source === contentWindow comparisons,
-      // which previously caused us to silently drop charge requests and the
-      // mini-app's SDK to time out waiting for njl_charge_result.
-      const isFromIframe = event.source === iframeRef.current?.contentWindow
-      const isFromAllowedOrigin =
-        allowedOrigin !== '*' && event.origin === allowedOrigin
-      if (!isFromIframe && !isFromAllowedOrigin) return
+      // Require both the exact iframe window and its approved HTTPS origin.
+      if (!allowedOrigin ||
+          event.source !== iframeRef.current?.contentWindow ||
+          event.origin !== allowedOrigin) return
 
       const data = parseMessageData(event.data)
       if (!data) return
@@ -224,12 +220,19 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
       const normType = normalizeType(rawType)
       if (!normType) return
 
-      // New read/notification capabilities require the actual embedded frame,
-      // not merely a matching origin. This prevents another same-origin window
-      // from invoking these host capabilities.
-      if ((normType === 'njl_get_profile' || normType === 'njl_get_skills' || normType === 'njl_get_portfolio' || normType === 'njl_notify') && event.source !== iframeRef.current?.contentWindow) return
-
       const rid = getRid(data)
+      if (normType === 'njl_charge') {
+        const suppliedRequestId = getField(data, ['requestId', 'request_id'])
+        const requestId = typeof suppliedRequestId === 'string' ? suppliedRequestId.trim() : ''
+        if (requestId.length < 6 || requestId.length > 128) {
+          postToIframe(withIds(rid, {
+            type: 'njl_charge_result',
+            success: false,
+            error: 'A unique requestId between 6 and 128 characters is required for safe payment retries.'
+          }))
+          return
+        }
+      }
       const currency = getCurrency(data)
       console.log('[SDK] ← Received:', rawType, '→', normType, 'rid:', rid, 'currency:', currency, data)
 
@@ -264,22 +267,12 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
             return
           }
           if (currency === 'USDT') {
-            // Developer must supply their own destination address per call.
-            const toAddr = String(getField(data, ['to', 'toAddress', 'address', 'recipient', 'beneficiary']) || '').trim()
-            if (!/^0x[a-fA-F0-9]{40}$/.test(toAddr)) {
-              postToIframe(withIds(rid, { type: 'njl_charge_result', success: false, currency, error: 'Missing or invalid "to" address' }))
-              return
-            }
-            resultSentRef.current[rid] = false
-            setPendingCharge({
-              amount: amt,
-              description: String(getField(data, ['description', 'reason', 'memo', 'label']) || 'Mini App Purchase'),
-              requestId: rid,
-              chargeType: String(getField(data, ['charge_type', 'chargeType']) || 'one_time'),
+            postToIframe(withIds(rid, {
+              type: 'njl_charge_result',
+              success: false,
               currency,
-              toAddress: toAddr,
-            } as any)
-            setShowChargeDialog(true)
+              error: 'USDT mini-app payments are temporarily paused while payment accounting is upgraded. Please use NC.'
+            }))
             return
           }
           resultSentRef.current[rid] = false
@@ -540,22 +533,40 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
     if (!pendingCharge) return
     const { currency } = pendingCharge
 
-    // USDT charge requires PIN — open the PIN dialog and finalize from there.
+    // USDT is paused server-side and rejected before a confirmation dialog opens.
     if (currency === 'USDT') {
+      sendResult(pendingCharge.requestId, {
+        type: 'njl_charge_result',
+        success: false,
+        currency,
+        error: 'USDT mini-app payments are temporarily paused. Please use NC.'
+      })
+      setPendingCharge(null)
       setShowChargeDialog(false)
-      setChargePinInput('')
-      setShowChargePinDialog(true)
       return
     }
 
+    if (!user || processingChargeRef.current) return
     const rid = pendingCharge.requestId
-    // NC: existing internal flow
-    if (!user) return
+    processingChargeRef.current = true
+    setIsProcessingCharge(true)
+    // Allow a retry with the same requestId to replace a prior transient failure.
+    resultSentRef.current[rid] = false
+
     try {
-      const txRef = 'njl_tx_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+      // Stable reference: retries of the same app/user/request cannot debit twice.
+      const input = new TextEncoder().encode(`${user.id}:${app.id}:${rid}`)
+      const digest = await crypto.subtle.digest('SHA-256', input)
+      const suffix = Array.from(new Uint8Array(digest).slice(0, 16))
+        .map(byte => byte.toString(16).padStart(2, '0')).join('')
+      const txRef = 'njl_tx_' + suffix
+
       const { data, error } = await supabase.rpc('process_mini_app_payment', {
-        p_user_id: user.id, p_mini_app_id: app.id,
-        p_amount: pendingCharge.amount, p_description: pendingCharge.description, p_tx_ref: txRef,
+        p_user_id: user.id,
+        p_mini_app_id: app.id,
+        p_amount: pendingCharge.amount,
+        p_description: pendingCharge.description,
+        p_tx_ref: txRef,
       })
       const result = data as any
       if (error || !result?.success) {
@@ -563,33 +574,36 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
         toast.error(errMsg)
         sendResult(rid, { type: 'njl_charge_result', success: false, currency, error: errMsg })
       } else {
-        sendResult(rid, { type: 'njl_charge_result', success: true, currency, txRef: result.tx_ref, tx_ref: result.tx_ref, user_id: user.id })
-        toast.success(`₦${pendingCharge.amount}NC paid to ${app.app_name}`)
-        // Fire-and-forget signed webhook to developer's backend (NC charges).
-        // USDT charges already deliver from the miniapp-usdt-charge function.
+        sendResult(rid, {
+          type: 'njl_charge_result',
+          success: true,
+          currency,
+          txRef: result.tx_ref,
+          tx_ref: result.tx_ref,
+          user_id: user.id,
+          duplicate: Boolean(result.duplicate),
+        })
+        toast.success(result.duplicate
+          ? 'This payment was already processed.'
+          : `₦${pendingCharge.amount}NC paid to ${app.app_name}`)
+        // Webhook payload is reconstructed and verified server-side from the ledger.
         supabase.functions.invoke('miniapp-deliver-webhook', {
           body: {
             miniAppId: app.id,
             event: 'charge.completed',
-            data: {
-              request_id: rid,
-              tx_ref: result.tx_ref,
-              user_id: user.id,
-              currency: 'NC',
-              amount: pendingCharge.amount,
-              description: pendingCharge.description,
-              developer_amount: result.developer_amount,
-              commission_amount: result.commission_amount,
-            },
+            data: { tx_ref: result.tx_ref },
           },
         }).catch((err) => console.warn('[miniapp webhook]', err))
       }
     } catch {
-      sendResult(rid, { type: 'njl_charge_result', success: false, currency, error: 'Payment failed' })
-      toast.error('Payment failed')
+      sendResult(rid, { type: 'njl_charge_result', success: false, currency, error: 'Payment status could not be confirmed. Retry using the same requestId.' })
+      toast.error('Payment status could not be confirmed. Retry safely using the same requestId.')
+    } finally {
+      processingChargeRef.current = false
+      setIsProcessingCharge(false)
+      setPendingCharge(null)
+      setShowChargeDialog(false)
     }
-    setPendingCharge(null)
-    setShowChargeDialog(false)
   }
 
   // Final step of USDT charge — runs after user confirms PIN.
@@ -639,13 +653,6 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
     setShowPayoutDialog(false)
   }
 
-  // Track install
-  useEffect(() => {
-    supabase.from('mini_apps')
-      .update({ install_count: (app as any).install_count + 1 })
-      .eq('id', app.id).then(() => {})
-  }, [app.id])
-
   return (
     <AnimatePresence>
       <motion.div
@@ -671,8 +678,8 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-foreground truncate">{app.app_name}</h3>
               <div className="flex items-center gap-1">
-                <Shield className="h-3 w-3 text-green-500" />
-                <span className="text-[10px] text-green-600">Verified by NaijaLancers</span>
+                <Shield className="h-3 w-3 text-muted-foreground" />
+                <span className="text-[10px] text-muted-foreground">Approved listing</span>
               </div>
             </div>
           </div>
@@ -694,11 +701,12 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
         {/* Iframe */}
         <iframe
           ref={iframeRef}
-          src={app.app_url}
+          src={allowedOrigin ? app.app_url : 'about:blank'}
           className="flex-1 w-full border-0"
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
           onLoad={() => {
             setIsLoading(false)
+            if (!allowedOrigin) return
             console.log('[SDK] iframe loaded, sending staggered identify')
             // Staggered identify sends to handle different app loading speeds
             sendIdentify()
@@ -712,6 +720,7 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
 
         {/* Charge Dialog */}
         <Dialog open={showChargeDialog} onOpenChange={(open) => {
+          if (!open && processingChargeRef.current) return
           if (!open && pendingCharge) {
             sendResult(pendingCharge.requestId, { type: 'njl_charge_result', success: false, error: 'User cancelled' })
             setPendingCharge(null)
@@ -740,13 +749,13 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
                 )}
               </div>
               <div className="flex gap-3">
-                <Button variant="outline" className="flex-1" onClick={() => {
+                <Button variant="outline" className="flex-1" disabled={isProcessingCharge} onClick={() => {
                   if (pendingCharge) sendResult(pendingCharge.requestId, { type: 'njl_charge_result', success: false, error: 'User cancelled' })
                   setPendingCharge(null)
                   setShowChargeDialog(false)
                 }}>Cancel</Button>
-                <Button className="flex-1" onClick={handleConfirmCharge}>
-                  Pay {pendingCharge ? formatAmount(pendingCharge.amount, pendingCharge.currency) : ''}
+                <Button className="flex-1" onClick={handleConfirmCharge} disabled={isProcessingCharge}>
+                  {isProcessingCharge ? 'Processing…' : `Pay ${pendingCharge ? formatAmount(pendingCharge.amount, pendingCharge.currency) : ''}`}
                 </Button>
               </div>
             </div>

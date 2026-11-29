@@ -28,7 +28,6 @@ interface MiniApp {
   app_icon_url: string | null
   app_url: string
   category: string
-  install_count: number
   rating: number
   review_count: number
   sdk_app_id: string
@@ -109,7 +108,7 @@ const MiniAppsMarketplace = () => {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const MINI_APP_COLS = 'id, app_name, app_description, app_icon_url, app_url, category, install_count, rating, review_count, sdk_app_id, developer_id, status, is_featured'
+  const MINI_APP_COLS = 'id, app_name, app_description, app_icon_url, app_url, category, rating, review_count, sdk_app_id, developer_id, status, is_featured'
 
   // Approved external apps — cached aggressively (rarely changes)
   const { data: externalAppsData } = useQuery({
@@ -120,7 +119,7 @@ const MiniAppsMarketplace = () => {
         .select(MINI_APP_COLS)
         .eq('status', 'approved')
         .order('is_featured', { ascending: false })
-        .order('install_count', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(100)
       const internalIds = new Set(['bills', 'bank_deposit', 'bank_withdrawal', 'deposit_naira', 'crypto_deposit', 'metamask_deposit', 'escrow', 'nc_converter'])
       return (data || []).filter((a: any) =>
@@ -200,9 +199,9 @@ const MiniAppsMarketplace = () => {
   // Combine all apps, filtering out Quidax-dependent apps for non-Nigerian users
   const NIGERIA_ONLY_IDS = new Set(['int-bank', 'int-bank-withdraw'])
   const filteredBuiltIn = BUILT_IN_APPS.filter(a => isNigerian || !NIGERIA_ONLY_IDS.has(a.id))
-  // Most-used first: personal open counts (stored on device) + install counts
+  // Rank by this device's own app opens; server-side install_count is not a verified install metric
   const usage: Record<string, number> = (() => { try { return JSON.parse(localStorage.getItem('nl-app-usage') || '{}') } catch { return {} } })()
-  const score = (a: UnifiedApp) => (usage[a.id] || 0) * 10 + (a.miniApp?.install_count || 0)
+  const score = (a: UnifiedApp) => (usage[a.id] || 0) * 10
   const allApps: UnifiedApp[] = [...filteredBuiltIn, ...externalUnified]
     .map((a, i) => ({ a, i }))
     .sort((x, y) =>

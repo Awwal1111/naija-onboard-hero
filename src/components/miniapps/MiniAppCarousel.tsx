@@ -13,7 +13,6 @@ interface MiniApp {
   app_icon_url: string | null
   app_url: string
   category: string
-  install_count: number
   rating: number
   sdk_app_id: string
   developer_id: string
@@ -29,7 +28,6 @@ const INTERNAL_MINI_APPS: MiniApp[] = [
     app_icon_url: null,
     app_url: '',
     category: 'finance',
-    install_count: 0,
     rating: 5,
     sdk_app_id: 'bills',
     developer_id: 'system',
@@ -43,7 +41,6 @@ const INTERNAL_MINI_APPS: MiniApp[] = [
     app_icon_url: null,
     app_url: '',
     category: 'finance',
-    install_count: 0,
     rating: 5,
     sdk_app_id: 'bank_deposit',
     developer_id: 'system',
@@ -57,7 +54,6 @@ const INTERNAL_MINI_APPS: MiniApp[] = [
     app_icon_url: null,
     app_url: '',
     category: 'finance',
-    install_count: 0,
     rating: 5,
     sdk_app_id: 'bank_withdrawal',
     developer_id: 'system',
@@ -71,7 +67,6 @@ const INTERNAL_MINI_APPS: MiniApp[] = [
     app_icon_url: null,
     app_url: '',
     category: 'finance',
-    install_count: 0,
     rating: 5,
     sdk_app_id: 'deposit_naira',
     developer_id: 'system',
@@ -85,7 +80,6 @@ const INTERNAL_MINI_APPS: MiniApp[] = [
     app_icon_url: null,
     app_url: '',
     category: 'finance',
-    install_count: 0,
     rating: 5,
     sdk_app_id: 'crypto_deposit',
     developer_id: 'system',
@@ -99,7 +93,6 @@ const INTERNAL_MINI_APPS: MiniApp[] = [
     app_icon_url: null,
     app_url: '',
     category: 'finance',
-    install_count: 0,
     rating: 5,
     sdk_app_id: 'escrow',
     developer_id: 'system',
@@ -113,7 +106,6 @@ const INTERNAL_MINI_APPS: MiniApp[] = [
     app_icon_url: null,
     app_url: '',
     category: 'finance',
-    install_count: 0,
     rating: 5,
     sdk_app_id: 'nc_converter',
     developer_id: 'system',
@@ -158,7 +150,7 @@ export const MiniAppCarousel = ({ onInternalAction }: MiniAppCarouselProps) => {
         .select('*')
         .eq('status', 'approved')
         .order('is_featured', { ascending: false })
-        .order('install_count', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(10)
 
       const internalIds = new Set(filteredInternalApps.map(a => a.sdk_app_id))
