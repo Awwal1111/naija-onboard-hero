@@ -13,7 +13,6 @@ interface MiniApp {
   app_icon_url: string | null
   app_url: string
   category: string
-  install_count: number
   rating: number
   sdk_app_id: string
   developer_id: string
@@ -158,7 +157,7 @@ export const MiniAppCarousel = ({ onInternalAction }: MiniAppCarouselProps) => {
         .select('*')
         .eq('status', 'approved')
         .order('is_featured', { ascending: false })
-        .order('install_count', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(10)
 
       const internalIds = new Set(filteredInternalApps.map(a => a.sdk_app_id))
