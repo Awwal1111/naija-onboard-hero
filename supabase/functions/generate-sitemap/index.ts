@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
   const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const supabase = createClient(supabaseUrl, supabaseKey);
 
-  const baseUrl = "https://naijalancers.name.ng";
+  const baseUrl = "https://www.naijalancers.name.ng";
   const today = new Date().toISOString().split("T")[0];
 
   // Page through every public collection. Supabase/PostgREST may cap a single
