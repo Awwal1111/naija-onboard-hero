@@ -74,7 +74,7 @@ export default function PublicUser() {
     return <Navigate to={`/p/expert/${user.user_id}`} replace />;
   }
 
-  const canonicalUrl = `https://naijalancers.name.ng/u/${user.username}`;
+  const canonicalUrl = `https://www.naijalancers.name.ng/u/${user.username}`;
   const displayName = user.full_name || `@${user.username}`;
   const title = user.profession
     ? `${displayName} — ${user.profession} on NaijaLancers`
@@ -82,7 +82,7 @@ export default function PublicUser() {
   const description = user.bio
     ? user.bio.slice(0, 155)
     : `${displayName} is a member of NaijaLancers, Africa's freelancing platform powered by Celo.`;
-  const image = user.profile_picture_url || 'https://naijalancers.name.ng/logo.png';
+  const image = user.profile_picture_url || 'https://www.naijalancers.name.ng/logo.png';
   // Avoid asking search engines to index empty member cards. The sitemap uses
   // the same quality threshold so crawl discovery and page directives agree.
   const isIndexableProfile = Boolean(
