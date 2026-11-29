@@ -228,6 +228,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     if (!user?.id || typeof window === 'undefined') return
+    const referralCode = localStorage.getItem('nl_pending_referral_code')
+    if (!referralCode) return
+
+    let cancelled = false
+    const applyPendingReferral = async () => {
+      const { data, error } = await supabase.functions.invoke('validate-referral', {
+        body: { referral_code: referralCode }
+      })
+      if (cancelled) return
+      if (error) {
+        console.warn('[AuthProvider] Pending referral could not be applied:', error.message)
+        return
+      }
+      if (data?.success || /already been referred|cannot refer yourself|invalid referral code/i.test(data?.error || '')) {
+        localStorage.removeItem('nl_pending_referral_code')
+      }
+      if (data?.error) console.warn('[AuthProvider] Pending referral was not applied:', data.error)
+    }
+
+    void applyPendingReferral().catch((error) => {
+      if (!cancelled) console.warn('[AuthProvider] Pending referral request failed:', error)
+    })
+    return () => { cancelled = true }
+  }, [user?.id])
+
+  useEffect(() => {
+    if (!user?.id || typeof window === 'undefined') return
     const partnerSlug = localStorage.getItem('nl_partner_slug')
     if (!partnerSlug) return
     supabase.rpc('attach_institutional_partner_attribution', { p_slug: partnerSlug })
