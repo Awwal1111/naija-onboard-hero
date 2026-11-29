@@ -22,7 +22,7 @@ serve(async (req) => {
   }
 
   const auth = req.headers.get("authorization") || "";
-  const token = auth.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = auth.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) {
     return new Response(JSON.stringify({ success: false, error: "Unauthorized" }), {
       status: 401,
