@@ -1,20 +1,25 @@
 -- Make personal referral attribution single-use and rewards atomic.
--- The service-role-only functions are called by the validate-referral Edge Function;
--- the profile trigger retries reward completion whenever a profile is saved.
+-- Internal SECURITY DEFINER logic stays in the non-exposed private schema.
+-- The public RPC wrappers are SECURITY INVOKER and callable only by service_role.
 
 DROP TRIGGER IF EXISTS check_referral_reward_trigger ON public.profiles;
 
 DROP POLICY IF EXISTS "Users can create referrals they are part of" ON public.referrals;
 DROP POLICY IF EXISTS "Users can insert their own referrals" ON public.referrals;
 
-CREATE OR REPLACE FUNCTION public.create_pending_referral(
+-- Live-project inspection found no duplicate referee_id values. This index
+-- enforces the one-referrer-per-account rule at the database level.
+CREATE UNIQUE INDEX IF NOT EXISTS referrals_one_referrer_per_referee
+  ON public.referrals (referee_id);
+
+CREATE OR REPLACE FUNCTION private.create_pending_referral(
   p_referrer_id UUID,
   p_referee_id UUID
 )
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, private
 AS $$
 DECLARE
   v_profile_id UUID;
@@ -45,11 +50,11 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.complete_pending_referral_reward(p_referee_id UUID)
+CREATE OR REPLACE FUNCTION private.complete_pending_referral_reward(p_referee_id UUID)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, private
 AS $$
 DECLARE
   v_referral public.referrals%ROWTYPE;
@@ -116,29 +121,58 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.try_complete_referral_after_profile_save()
+CREATE OR REPLACE FUNCTION private.try_complete_referral_after_profile_save()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, private
 AS $$
 BEGIN
-  PERFORM public.complete_pending_referral_reward(NEW.user_id);
+  PERFORM private.complete_pending_referral_reward(NEW.user_id);
   RETURN NEW;
 END;
+$$;
+
+-- The Edge Function calls these wrappers with the service-role client.
+-- They are invoker functions, not exposed SECURITY DEFINER endpoints.
+CREATE OR REPLACE FUNCTION public.create_pending_referral(
+  p_referrer_id UUID,
+  p_referee_id UUID
+)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = public, private
+AS $$
+  SELECT private.create_pending_referral(p_referrer_id, p_referee_id);
+$$;
+
+CREATE OR REPLACE FUNCTION public.complete_pending_referral_reward(p_referee_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = public, private
+AS $$
+  SELECT private.complete_pending_referral_reward(p_referee_id);
 $$;
 
 DROP TRIGGER IF EXISTS try_complete_referral_after_profile_save ON public.profiles;
 CREATE TRIGGER try_complete_referral_after_profile_save
 AFTER INSERT OR UPDATE ON public.profiles
 FOR EACH ROW
-EXECUTE FUNCTION public.try_complete_referral_after_profile_save();
+EXECUTE FUNCTION private.try_complete_referral_after_profile_save();
+
+GRANT USAGE ON SCHEMA private TO service_role;
+REVOKE ALL ON FUNCTION private.create_pending_referral(UUID, UUID) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.complete_pending_referral_reward(UUID) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.try_complete_referral_after_profile_save() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.create_pending_referral(UUID, UUID) TO service_role;
+GRANT EXECUTE ON FUNCTION private.complete_pending_referral_reward(UUID) TO service_role;
 
 REVOKE ALL ON FUNCTION public.create_pending_referral(UUID, UUID) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.complete_pending_referral_reward(UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_pending_referral(UUID, UUID) TO service_role;
 GRANT EXECUTE ON FUNCTION public.complete_pending_referral_reward(UUID) TO service_role;
-REVOKE ALL ON FUNCTION public.try_complete_referral_after_profile_save() FROM PUBLIC, anon, authenticated;
 
 COMMENT ON FUNCTION public.complete_pending_referral_reward(UUID) IS
-  'Atomically credits ₦50 NC to both parties once the referee completes the required profile fields.';
+  'Service-role-only wrapper for the internal atomic referral reward operation.';
