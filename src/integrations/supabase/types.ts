@@ -4379,7 +4379,6 @@ export type Database = {
           status: string | null
           total_earnings: number | null
           updated_at: string | null
-          webhook_secret: string | null
           webhook_url: string | null
         }
         Insert: {
@@ -4405,7 +4404,6 @@ export type Database = {
           status?: string | null
           total_earnings?: number | null
           updated_at?: string | null
-          webhook_secret?: string | null
           webhook_url?: string | null
         }
         Update: {
