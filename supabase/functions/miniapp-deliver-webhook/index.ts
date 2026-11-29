@@ -126,6 +126,7 @@ serve(async (req) => {
       try {
         const response = await fetch(target.toString(), {
           method: "POST",
+          redirect: "error",
           headers: {
             "Content-Type": "application/json",
             "X-Naijalancers-Signature": `sha256=${signature}`,
