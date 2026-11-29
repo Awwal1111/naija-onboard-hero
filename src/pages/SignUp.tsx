@@ -57,6 +57,7 @@ const SignUp = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5 flex flex-col">
+      <Helmet><meta name="robots" content="noindex,follow" /></Helmet>
       <nav className="flex items-center justify-between p-6">
         <Link to="/" className="transition-transform hover:scale-105">
           <Logo />
