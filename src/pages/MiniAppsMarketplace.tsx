@@ -199,7 +199,7 @@ const MiniAppsMarketplace = () => {
   // Combine all apps, filtering out Quidax-dependent apps for non-Nigerian users
   const NIGERIA_ONLY_IDS = new Set(['int-bank', 'int-bank-withdraw'])
   const filteredBuiltIn = BUILT_IN_APPS.filter(a => isNigerian || !NIGERIA_ONLY_IDS.has(a.id))
-  // Most-used first: personal open counts (stored on device) + install counts
+  // Rank by this device's own app opens; server-side install_count is not a verified install metric
   const usage: Record<string, number> = (() => { try { return JSON.parse(localStorage.getItem('nl-app-usage') || '{}') } catch { return {} } })()
   const score = (a: UnifiedApp) => (usage[a.id] || 0) * 10
   const allApps: UnifiedApp[] = [...filteredBuiltIn, ...externalUnified]
