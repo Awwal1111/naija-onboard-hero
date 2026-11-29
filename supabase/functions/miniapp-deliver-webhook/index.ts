@@ -55,12 +55,18 @@ serve(async (req) => {
 
     const { data: app, error: appErr } = await supabase
       .from("mini_apps")
-      .select("id, app_name, status, webhook_url, webhook_secret")
+      .select("id, app_name, status, webhook_url")
       .eq("id", miniAppId)
       .eq("status", "approved")
       .maybeSingle();
     if (appErr || !app) return json({ error: "Approved mini app not found" }, 404);
-    if (!app.webhook_url || !app.webhook_secret) {
+    const { data: secretRow, error: secretError } = await supabase
+      .from("mini_app_webhook_secrets")
+      .select("secret")
+      .eq("app_id", app.id)
+      .maybeSingle();
+    if (secretError) throw secretError;
+    if (!app.webhook_url || !secretRow?.secret) {
       return json({ delivered: false, reason: "no_webhook_configured" });
     }
 
@@ -112,7 +118,7 @@ serve(async (req) => {
       },
     };
     const serialized = JSON.stringify(payload);
-    const signature = await hmacSha256Hex(app.webhook_secret, serialized);
+    const signature = await hmacSha256Hex(secretRow.secret, serialized);
     const webhookId = payload.id;
 
     let lastError: string | null = null;
