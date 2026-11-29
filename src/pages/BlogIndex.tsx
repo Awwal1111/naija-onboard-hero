@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Clock, ArrowRight, BookOpen } from 'lucide-react';
 import { BLOG_POSTS } from '@/content/blogPosts';
 
-const SITE = 'https://naijalancers.name.ng';
+const SITE = 'https://www.naijalancers.name.ng';
 
 export default function BlogIndex() {
   const itemListLd = {
