@@ -678,8 +678,8 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-foreground truncate">{app.app_name}</h3>
               <div className="flex items-center gap-1">
-                <Shield className="h-3 w-3 text-green-500" />
-                <span className="text-[10px] text-green-600">Approved listing</span>
+                <Shield className="h-3 w-3 text-muted-foreground" />
+                <span className="text-[10px] text-muted-foreground">Approved listing</span>
               </div>
             </div>
           </div>
@@ -720,7 +720,7 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
 
         {/* Charge Dialog */}
         <Dialog open={showChargeDialog} onOpenChange={(open) => {
-          if (!open && isProcessingCharge) return
+          if (!open && processingChargeRef.current) return
           if (!open && pendingCharge) {
             sendResult(pendingCharge.requestId, { type: 'njl_charge_result', success: false, error: 'User cancelled' })
             setPendingCharge(null)
