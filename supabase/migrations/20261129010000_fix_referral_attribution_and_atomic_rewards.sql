@@ -35,7 +35,7 @@ BEGIN
   END IF;
 
   IF EXISTS (SELECT 1 FROM public.referrals WHERE referee_id = p_referee_id) THEN
-    RAISE EXCEPTION 'User has already been referred';
+    RETURN FALSE;
   END IF;
 
   INSERT INTO public.referrals (referrer_id, referee_id, status, points_earned)
