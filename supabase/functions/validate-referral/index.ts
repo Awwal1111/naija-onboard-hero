@@ -50,22 +50,24 @@ serve(async (req) => {
 
     // The database function locks the referee profile before checking/inserting,
     // so concurrent requests cannot attach two referrers to one account.
-    const { error: createError } = await supabaseAdmin.rpc('create_pending_referral', {
+    const { data: created, error: createError } = await supabaseAdmin.rpc('create_pending_referral', {
       p_referrer_id: referrer.user_id,
       p_referee_id: user.id,
     })
 
     if (createError) {
       const message = createError.message || ''
-      if (/already been referred|duplicate key/i.test(message)) {
-        return json({ error: 'You have already been referred' }, 409)
+      if (/duplicate key/i.test(message)) {
+        console.warn('[validate-referral] Existing referral detected during concurrent apply:', message)
+      } else {
+        if (/cannot refer yourself/i.test(message)) return json({ error: 'You cannot refer yourself' }, 400)
+        console.error('[validate-referral] Could not create referral:', message)
+        return json({ error: 'Could not apply this referral right now. Please try again.' }, 500)
       }
-      if (/cannot refer yourself/i.test(message)) return json({ error: 'You cannot refer yourself' }, 400)
-      console.error('[validate-referral] Could not create referral:', message)
-      return json({ error: 'Could not apply this referral right now. Please try again.' }, 500)
     }
 
-    // This is also safe when the profile was completed before the code was applied.
+    // Retry reward completion even if this account already has an attribution.
+    // This recovers safely from a transient reward-processing failure.
     const { data: rewarded, error: rewardError } = await supabaseAdmin.rpc('complete_pending_referral_reward', {
       p_referee_id: user.id,
     })
@@ -74,12 +76,15 @@ serve(async (req) => {
       return json({ error: 'Referral saved, but reward processing needs a retry. Please contact support if this persists.' }, 500)
     }
 
+    if (rewarded === true) {
+      return json({ success: true, rewarded: true, message: 'Referral applied! ₦50 NC has been credited to both accounts.' })
+    }
+    if (created === false) return json({ error: 'You have already been referred' }, 409)
+
     return json({
       success: true,
-      rewarded: rewarded === true,
-      message: rewarded === true
-        ? 'Referral applied! ₦50 NC has been credited to both accounts.'
-        : 'Referral applied! Complete your profile to unlock ₦50 NC for both accounts.',
+      rewarded: false,
+      message: 'Referral applied! Complete your profile to unlock ₦50 NC for both accounts.',
     })
   } catch (error) {
     console.error('[validate-referral] Unexpected error:', error)
