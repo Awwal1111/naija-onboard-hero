@@ -154,7 +154,7 @@ export const Referrals = () => {
               </div>
               <ShareButtons
                 title="Join NaijaLancers"
-                text={`🚀 Join NaijaLancers & get ₦50 instantly! Use my code: ${profile.referral_code}`}
+                text={`🚀 Join NaijaLancers! Complete your profile after signing up with my referral code ${profile.referral_code} and we both get ₦50 NC.`}
                 url={`/signup?ref=${profile.referral_code}`}
                 className="justify-center"
                 showLabels
@@ -190,7 +190,7 @@ export const Referrals = () => {
         {/* Anti-cheat info */}
         <div className="flex items-start gap-2 p-3 bg-muted/50 rounded-lg text-xs text-muted-foreground">
           <Shield className="h-4 w-4 shrink-0 mt-0.5 text-primary" />
-          <p>Referrals are verified for authenticity. Accounts sharing the same IP or device will not receive rewards.</p>
+          <p>Referrals are checked for suspicious activity. People using the same household, school or office network are not automatically disqualified.</p>
         </div>
 
         {/* Leaderboard */}
@@ -261,7 +261,7 @@ export const Referrals = () => {
               <div className="bg-primary/10 rounded-full w-6 h-6 flex items-center justify-center shrink-0">
                 <span className="text-xs text-primary font-bold">2</span>
               </div>
-              <p>They sign up and enter your code</p>
+              <p>They open your link and sign up. Their referral is applied automatically.</p>
             </div>
             <div className="flex items-start gap-3">
               <div className="bg-primary/10 rounded-full w-6 h-6 flex items-center justify-center shrink-0">
