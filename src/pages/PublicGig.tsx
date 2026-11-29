@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Helmet } from 'react-helmet-async';
@@ -261,8 +261,8 @@ export default function PublicGig() {
   const sellerSlug = seller?.username || gig.user_id;
   const sellerUrl = `https://naijalancers.name.ng/p/expert/${sellerSlug}`;
   const canonicalUrl = `https://naijalancers.name.ng/p/gig/${gig.id}`;
-  const metaTitle = `${gig.title} by ${sellerName} (${sellerProfession}) — ₦${gig.price?.toLocaleString()} | NaijaLancers`;
-  const metaDesc = `${gig.description?.slice(0, 150) || gig.title} — Hire ${sellerName}, ${sellerProfession} on NaijaLancers. ${stats.count > 0 ? `Rated ${rating.toFixed(1)}★ from ${stats.count} reviews.` : ''}`;
+  const metaTitle = `${gig.title.trim().slice(0, 42).trim()} | NaijaLancers`;
+  const metaDesc = `${gig.title} by ${sellerName}, ${sellerProfession}. Hire this Nigerian freelance service on NaijaLancers.`.replace(/\\s+/g, ' ').slice(0, 155);
 
   const structuredData = {
     '@context': 'https://schema.org',
@@ -729,6 +729,19 @@ export default function PublicGig() {
                 showLabels
               />
             </Card>
+
+            <nav aria-label="Explore more on NaijaLancers" className="mt-8 border-t pt-6 pb-8">
+              <h2 className="text-lg font-semibold mb-2">Explore more freelance services</h2>
+              <p className="text-sm text-muted-foreground mb-3">
+                Compare services, discover Nigerian professionals, and find projects that match your needs.
+              </p>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                <Link to="/p/gigs" className="text-primary hover:underline">Browse all freelance services</Link>
+                <Link to="/p/experts" className="text-primary hover:underline">Find Nigerian freelance experts</Link>
+                <Link to="/p/jobs" className="text-primary hover:underline">Explore freelance jobs</Link>
+                <Link to="/blog/how-to-hire-trusted-freelancers-in-nigeria" className="text-primary hover:underline">Read the hiring guide</Link>
+              </div>
+            </nav>
           </div>
         </div>
 
