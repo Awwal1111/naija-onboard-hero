@@ -1,4 +1,4 @@
-import { useParams, useNavigate, Navigate } from 'react-router-dom';
+import { useParams, useNavigate, Navigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Helmet } from 'react-helmet-async';
@@ -275,6 +275,19 @@ export default function PublicExpert() {
             </CardContent>
           </Card>
         )}
+
+        <nav aria-label="Explore more on NaijaLancers" className="mt-8 border-t pt-6">
+          <h2 className="text-lg font-semibold mb-2">Explore more Nigerian freelance talent</h2>
+          <p className="text-sm text-muted-foreground mb-3">
+            Compare other professionals, browse services, or find project opportunities on NaijaLancers.
+          </p>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <Link to="/p/experts" className="text-primary hover:underline">Browse all freelance experts</Link>
+            <Link to="/p/gigs" className="text-primary hover:underline">Explore freelance services</Link>
+            <Link to="/p/jobs" className="text-primary hover:underline">Find freelance jobs</Link>
+            <Link to="/blog/how-to-hire-trusted-freelancers-in-nigeria" className="text-primary hover:underline">Read the hiring guide</Link>
+          </div>
+        </nav>
       </div>
 
       <HireContractDialog
