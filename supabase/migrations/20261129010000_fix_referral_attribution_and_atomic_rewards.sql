@@ -74,8 +74,7 @@ BEGIN
 
   IF NOT FOUND THEN RETURN FALSE; END IF;
 
-  IF
-    OR NULLIF(BTRIM(v_profile.full_name), '') IS NULL
+  IF NULLIF(BTRIM(v_profile.full_name), '') IS NULL
     OR NULLIF(BTRIM(v_profile.profession), '') IS NULL
     OR NULLIF(BTRIM(v_profile.phone_number), '') IS NULL
     OR NULLIF(BTRIM(v_profile.bio), '') IS NULL
