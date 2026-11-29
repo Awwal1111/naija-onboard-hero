@@ -54,25 +54,24 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
   const resultSentRef = useRef<Record<string, boolean>>({})
 
   const allowedOrigin = useMemo(() => {
-    try { return new URL(app.app_url).origin } catch { return '*' }
+    try {
+      const url = new URL(app.app_url)
+      return url.protocol === 'https:' ? url.origin : ''
+    } catch {
+      return ''
+    }
   }, [app.app_url])
 
-  // Post message to iframe.
-  // We use '*' as targetOrigin because:
-  //  - Mini apps may redirect to a sub-origin (auth flow, CDN, etc.) so the
-  //    iframe's actual origin can differ from app.app_url.origin, which would
-  //    cause postMessage to silently drop and produce the "payment timeout".
-  //  - The outgoing payload only carries success flag + opaque tx_ref + amount,
-  //    no secrets. Inbound messages are still validated by sender below.
+  // Only send identity and payment messages to the app's approved HTTPS origin.
   const postToIframe = useCallback((data: Record<string, unknown>) => {
     const win = iframeRef.current?.contentWindow
-    if (!win) {
-      console.warn('[SDK] No iframe contentWindow available')
-      return
+    if (!win || !allowedOrigin) return
+    try {
+      win.postMessage(data, allowedOrigin)
+    } catch (e) {
+      console.warn('[SDK] postMessage failed', e)
     }
-    console.log('[SDK] Sending:', data.type, data)
-    try { win.postMessage(data, '*') } catch (e) { console.warn('[SDK] postMessage failed', e) }
-  }, [])
+  }, [allowedOrigin])
 
   // Always include both requestId and request_id
   const withIds = useCallback((rid: string, payload: Record<string, unknown>) => ({
@@ -208,26 +207,16 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
   // Main message handler - attached BEFORE iframe loads to catch early njl_ready
   useEffect(() => {
     const handler = async (event: MessageEvent) => {
-      // Validate sender. Prefer window-identity match; fall back to origin
-      // match because sandboxed iframes that navigate, redirect, or embed
-      // nested frames can break strict source === contentWindow comparisons,
-      // which previously caused us to silently drop charge requests and the
-      // mini-app's SDK to time out waiting for njl_charge_result.
-      const isFromIframe = event.source === iframeRef.current?.contentWindow
-      const isFromAllowedOrigin =
-        allowedOrigin !== '*' && event.origin === allowedOrigin
-      if (!isFromIframe && !isFromAllowedOrigin) return
+      // Require both the exact iframe window and its approved HTTPS origin.
+      if (!allowedOrigin ||
+          event.source !== iframeRef.current?.contentWindow ||
+          event.origin !== allowedOrigin) return
 
       const data = parseMessageData(event.data)
       if (!data) return
       const rawType = data.type || data.action || data.method || data.event
       const normType = normalizeType(rawType)
       if (!normType) return
-
-      // New read/notification capabilities require the actual embedded frame,
-      // not merely a matching origin. This prevents another same-origin window
-      // from invoking these host capabilities.
-      if ((normType === 'njl_get_profile' || normType === 'njl_get_skills' || normType === 'njl_get_portfolio' || normType === 'njl_notify') && event.source !== iframeRef.current?.contentWindow) return
 
       const rid = getRid(data)
       const currency = getCurrency(data)
@@ -264,22 +253,12 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
             return
           }
           if (currency === 'USDT') {
-            // Developer must supply their own destination address per call.
-            const toAddr = String(getField(data, ['to', 'toAddress', 'address', 'recipient', 'beneficiary']) || '').trim()
-            if (!/^0x[a-fA-F0-9]{40}$/.test(toAddr)) {
-              postToIframe(withIds(rid, { type: 'njl_charge_result', success: false, currency, error: 'Missing or invalid "to" address' }))
-              return
-            }
-            resultSentRef.current[rid] = false
-            setPendingCharge({
-              amount: amt,
-              description: String(getField(data, ['description', 'reason', 'memo', 'label']) || 'Mini App Purchase'),
-              requestId: rid,
-              chargeType: String(getField(data, ['charge_type', 'chargeType']) || 'one_time'),
+            postToIframe(withIds(rid, {
+              type: 'njl_charge_result',
+              success: false,
               currency,
-              toAddress: toAddr,
-            } as any)
-            setShowChargeDialog(true)
+              error: 'USDT mini-app payments are temporarily paused while payment accounting is upgraded. Please use NC.'
+            }))
             return
           }
           resultSentRef.current[rid] = false
@@ -639,13 +618,6 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
     setShowPayoutDialog(false)
   }
 
-  // Track install
-  useEffect(() => {
-    supabase.from('mini_apps')
-      .update({ install_count: (app as any).install_count + 1 })
-      .eq('id', app.id).then(() => {})
-  }, [app.id])
-
   return (
     <AnimatePresence>
       <motion.div
@@ -672,7 +644,7 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
               <h3 className="text-sm font-semibold text-foreground truncate">{app.app_name}</h3>
               <div className="flex items-center gap-1">
                 <Shield className="h-3 w-3 text-green-500" />
-                <span className="text-[10px] text-green-600">Verified by NaijaLancers</span>
+                <span className="text-[10px] text-green-600">Approved listing</span>
               </div>
             </div>
           </div>
@@ -694,11 +666,12 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
         {/* Iframe */}
         <iframe
           ref={iframeRef}
-          src={app.app_url}
+          src={allowedOrigin ? app.app_url : 'about:blank'}
           className="flex-1 w-full border-0"
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
           onLoad={() => {
             setIsLoading(false)
+            if (!allowedOrigin) return
             console.log('[SDK] iframe loaded, sending staggered identify')
             // Staggered identify sends to handle different app loading speeds
             sendIdentify()
