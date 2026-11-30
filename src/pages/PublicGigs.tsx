@@ -94,7 +94,7 @@ const PublicGigs = () => {
             "@type": "Service",
             "name": gig.title,
             "description": gig.description,
-            "url": `https://naijalancers.name.ng/p/gig/${gig.id}`
+            "url": `https://www.naijalancers.name.ng/p/gig/${gig.id}`
           }
         }))
       },
@@ -135,11 +135,11 @@ const PublicGigs = () => {
       <Helmet>
         <title>Hire Freelancers in Nigeria | Browse Services & Gigs - NaijaLancers</title>
         <meta name="description" content="Find and hire Nigerian freelancers for graphic design, web development, writing, marketing, video editing and more. Compare services and explore freelance gigs on NaijaLancers." />
-        <link rel="canonical" href="https://naijalancers.name.ng/p/gigs" />
+        <link rel="canonical" href="https://www.naijalancers.name.ng/p/gigs" />
         <meta property="og:title" content="Hire Freelancers in Nigeria | NaijaLancers" />
         <meta property="og:description" content="Browse freelance services in design, development, writing, marketing and more. Find independent professionals for your next project." />
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://naijalancers.name.ng/p/gigs" />
+        <meta property="og:url" content="https://www.naijalancers.name.ng/p/gigs" />
         <meta property="og:site_name" content="NaijaLancers" />
         <meta name="twitter:card" content="summary" />
         <meta name="twitter:title" content="Hire Freelancers in Nigeria | NaijaLancers" />

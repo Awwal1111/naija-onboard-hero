@@ -42,7 +42,7 @@ export default function PublicProfile() {
 
   const name = profile.full_name || profile.username || 'NaijaLancers member';
   const location = [profile.area, profile.lga_name, profile.state_name].filter(Boolean).join(', ');
-  const canonical = 'https://naijalancers.name.ng/profile/' + profile.user_id;
+  const canonical = 'https://www.naijalancers.name.ng/profile/' + profile.user_id;
   const description = profile.bio || (profile.profession ? name + ' — ' + profile.profession + ' on NaijaLancers.' : name + ' on NaijaLancers.');
 
   const structuredData = {
@@ -67,7 +67,7 @@ export default function PublicProfile() {
         <meta property="og:type" content="profile" />
         <meta property="og:title" content={name + ' | NaijaLancers'} />
         <meta property="og:description" content={description.slice(0, 200)} />
-        <meta property="og:image" content={profile.profile_picture_url || 'https://naijalancers.name.ng/logo.png'} />
+        <meta property="og:image" content={profile.profile_picture_url || 'https://www.naijalancers.name.ng/logo.png'} />
         <meta property="og:url" content={canonical} />
         <meta name="twitter:card" content="summary_large_image" />
         <script type="application/ld+json">{JSON.stringify(structuredData)}</script>

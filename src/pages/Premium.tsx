@@ -59,7 +59,7 @@ export default function Premium() {
       <Helmet>
         <title>Premium — Unlock Pro Tools on NaijaLancers</title>
         <meta name="description" content="Upgrade to NaijaLancers Premium for ₦2,000/month. Priority search ranking, WhatsApp & Meet links, SMS alerts, video portfolio, and the gold Crown badge." />
-        <link rel="canonical" href="https://naijalancers.name.ng/premium" />
+        <link rel="canonical" href="https://www.naijalancers.name.ng/premium" />
       </Helmet>
 
       <div className="max-w-3xl mx-auto px-4 py-8 space-y-8">

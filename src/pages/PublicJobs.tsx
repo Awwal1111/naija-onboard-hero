@@ -70,7 +70,7 @@ const PublicJobs = () => {
         "@type": "JobPosting",
         "title": job.title,
         "description": job.description,
-        "url": `https://naijalancers.name.ng/p/job/${job.id}`
+        "url": `https://www.naijalancers.name.ng/p/job/${job.id}`
       }
     }))
   };
@@ -80,12 +80,12 @@ const PublicJobs = () => {
       <Helmet>
         <title>Find Jobs & Freelance Opportunities | NaijaLancers</title>
         <meta name="description" content="Browse job opportunities and freelance projects in Nigeria. Find remote work, gig economy jobs, and project-based work across various industries." />
-        <link rel="canonical" href="https://naijalancers.name.ng/p/jobs" />
+        <link rel="canonical" href="https://www.naijalancers.name.ng/p/jobs" />
         
         <meta property="og:title" content="Job Opportunities | NaijaLancers" />
         <meta property="og:description" content="Find freelance and remote job opportunities. Browse projects and apply today." />
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://naijalancers.name.ng/p/jobs" />
+        <meta property="og:url" content="https://www.naijalancers.name.ng/p/jobs" />
         <meta property="og:site_name" content="NaijaLancers" />
         
         <meta name="twitter:card" content="summary" />

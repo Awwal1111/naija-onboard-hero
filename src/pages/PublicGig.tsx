@@ -259,8 +259,8 @@ export default function PublicGig() {
   const sellerName = seller?.full_name || 'NaijaLancers Freelancer';
   const sellerProfession = seller?.profession || 'Freelancer';
   const sellerSlug = seller?.username || gig.user_id;
-  const sellerUrl = `https://naijalancers.name.ng/p/expert/${sellerSlug}`;
-  const canonicalUrl = `https://naijalancers.name.ng/p/gig/${gig.id}`;
+  const sellerUrl = `https://www.naijalancers.name.ng/p/expert/${sellerSlug}`;
+  const canonicalUrl = `https://www.naijalancers.name.ng/p/gig/${gig.id}`;
   const metaTitle = `${gig.title} by ${sellerName} (${sellerProfession}) — ₦${gig.price?.toLocaleString()} | NaijaLancers`;
   const metaDesc = `${gig.description?.slice(0, 150) || gig.title} — Hire ${sellerName}, ${sellerProfession} on NaijaLancers. ${stats.count > 0 ? `Rated ${rating.toFixed(1)}★ from ${stats.count} reviews.` : ''}`;
 
@@ -303,7 +303,7 @@ export default function PublicGig() {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Gigs', item: 'https://naijalancers.name.ng/p/gigs' },
+      { '@type': 'ListItem', position: 1, name: 'Gigs', item: 'https://www.naijalancers.name.ng/p/gigs' },
       { '@type': 'ListItem', position: 2, name: gig.title, item: canonicalUrl },
     ],
   };

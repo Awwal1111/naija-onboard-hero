@@ -78,7 +78,7 @@ export default function PublicCourse() {
     } : undefined
   };
 
-  const canonicalUrl = `https://naijalancers.name.ng/p/course/${courseId}`;
+  const canonicalUrl = `https://www.naijalancers.name.ng/p/course/${courseId}`;
 
   return (
     <>
