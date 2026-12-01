@@ -28,7 +28,7 @@ DECLARE
   v_commission numeric := 0;
   v_kind text;
 BEGIN
-  IF p_action NOT IN ('refund', 'release') THEN
+  IF p_action IS NULL OR p_action NOT IN ('refund', 'release') THEN
     RAISE EXCEPTION 'Invalid escrow action';
   END IF;
 
@@ -122,7 +122,7 @@ BEGIN
      p_amount <= 0 OR p_amount = 'NaN'::numeric OR p_amount = 'Infinity'::numeric THEN
     RAISE EXCEPTION 'Invalid savings request';
   END IF;
-  IF p_apy < 0 OR p_apy > 100 THEN RAISE EXCEPTION 'Invalid APY'; END IF;
+  IF p_apy IS NULL OR p_apy < 0 OR p_apy > 100 THEN RAISE EXCEPTION 'Invalid APY'; END IF;
 
   SELECT * INTO v_profile FROM public.profiles
     WHERE user_id = p_user_id FOR UPDATE;
@@ -236,7 +236,7 @@ BEGIN
   SELECT * INTO v_tx FROM public.quidax_transactions
     WHERE reference = p_reference FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Quidax transaction not found'; END IF;
-  IF p_status NOT IN ('failed', 'cancelled') OR v_tx.transaction_type <> 'off_ramp' THEN
+  IF p_status IS NULL OR p_status NOT IN ('failed', 'cancelled') OR v_tx.transaction_type <> 'off_ramp' THEN
     RAISE EXCEPTION 'Invalid off-ramp refund request';
   END IF;
   IF v_tx.status NOT IN ('pending', 'processing') THEN
