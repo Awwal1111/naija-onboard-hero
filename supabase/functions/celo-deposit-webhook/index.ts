@@ -55,14 +55,53 @@ interface AlchemyWebhookEvent {
   };
 }
 
+async function verifyAlchemySignature(rawBody: string, signature: string, signingKey: string): Promise<boolean> {
+  if (!signature || !/^[0-9a-f]{64}$/i.test(signature)) return false;
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(signingKey),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"],
+  );
+  const signatureBytes = new Uint8Array(
+    signature.match(/.{2}/g)!.map((byte) => Number.parseInt(byte, 16)),
+  );
+  return await crypto.subtle.verify("HMAC", key, signatureBytes, encoder.encode(rawBody));
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const webhookData: AlchemyWebhookEvent = await req.json();
-    console.log("[ALCHEMY-WEBHOOK] Received webhook:", JSON.stringify(webhookData));
+    const signingKey = Deno.env.get("ALCHEMY_WEBHOOK_SIGNING_KEY");
+    if (!signingKey) {
+      console.error("[ALCHEMY-WEBHOOK] Signing key is not configured");
+      return new Response(JSON.stringify({ error: "Webhook verification is not configured" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 503
+      });
+    }
+
+    const rawBody = await req.text();
+    if (rawBody.length > 1_000_000) {
+      return new Response(JSON.stringify({ error: "Webhook payload too large" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 413
+      });
+    }
+
+    const signature = req.headers.get("x-alchemy-signature") || "";
+    if (!(await verifyAlchemySignature(rawBody, signature, signingKey))) {
+      console.warn("[ALCHEMY-WEBHOOK] Rejected request with invalid signature");
+      return new Response(JSON.stringify({ error: "Invalid webhook signature" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 401
+      });
+    }
+
+    const webhookData: AlchemyWebhookEvent = JSON.parse(rawBody);
+    console.log("[ALCHEMY-WEBHOOK] Received authenticated webhook:", webhookData.id);
 
     const activities = webhookData.event?.activity || [];
 
