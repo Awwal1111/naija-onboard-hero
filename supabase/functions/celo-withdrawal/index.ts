@@ -217,7 +217,7 @@ serve(async (req) => {
         encryptionSecret
       ).toString(CryptoJS.enc.Utf8);
 
-      if (!decryptedMasterKey || !/^0x?[0-9a-fA-F]{64}$/.test(decryptedMasterKey)) {
+      if (!decryptedMasterKey || !/^(?:0x)?[0-9a-fA-F]{64}$/.test(decryptedMasterKey)) {
         throw new Error("Failed to decrypt master wallet key");
       }
 
