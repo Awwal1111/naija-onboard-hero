@@ -30,7 +30,7 @@ interface Expert {
 const PublicExperts = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
 
-  const { data: experts, isLoading } = useQuery({
+  const { data: experts, isLoading, error, refetch } = useQuery({
     queryKey: ['public-experts'],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_public_experts' as any);
@@ -81,6 +81,7 @@ const PublicExperts = () => {
       <Helmet>
         <title>Find and Hire Freelance Experts in Nigeria | NaijaLancers</title>
         <meta name="description" content="Discover Nigerian freelance experts in design, development, writing, marketing and more. Compare professional profiles, skills and reviews on NaijaLancers." />
+        <meta name="robots" content="index, follow, max-image-preview:large" />
         <link rel="canonical" href="https://naijalancers.name.ng/p/experts" />
         <meta property="og:title" content="Find and Hire Freelance Experts in Nigeria | NaijaLancers" />
         <meta property="og:description" content="Discover professional profiles and connect with Nigerian freelancers for your projects." />
@@ -146,6 +147,20 @@ const PublicExperts = () => {
                 <Skeleton key={i} className="h-48 rounded-xl" />
               ))}
             </div>
+          ) : error ? (
+            <div role="status" className="rounded-xl border border-border p-6 text-center">
+              <h2 className="font-semibold mb-2">Expert profiles are temporarily unavailable</h2>
+              <p className="text-sm text-muted-foreground mb-4">
+                The public expert directory is available, but profiles could not be loaded right now.
+                You can browse freelance services while we restore the directory.
+              </p>
+              <div className="flex flex-wrap justify-center gap-3">
+                <BrandButton size="sm" onClick={() => refetch()}>Try again</BrandButton>
+                <BrandButton asChild size="sm" variant="outline">
+                  <Link to="/p/gigs">Browse freelance services</Link>
+                </BrandButton>
+              </div>
+            </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredExperts.map((expert) => (
@@ -201,7 +216,7 @@ const PublicExperts = () => {
             </div>
           )}
 
-          {filteredExperts.length === 0 && !isLoading && (
+          {filteredExperts.length === 0 && !isLoading && !error && (
             <div className="text-center py-12">
               <p className="text-muted-foreground">No experts found in this category</p>
             </div>
