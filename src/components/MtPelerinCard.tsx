@@ -53,10 +53,10 @@ export const MtPelerinCard = ({ mode, defaultCrypto = 'USDT' }: MtPelerinCardPro
   const widgetUrl = buildMtPelerinUrl({
     tab: mode,
     tabs: [mode],
-    crys: 'USDT,USDC,CELO',
-    ...(mode === 'buy'
-      ? { bdc: crypto, dnet: 'celo_mainnet' }
-      : { ssc: crypto, snet: 'celo_mainnet' }),
+    bdc: 'USDT',
+    crys: 'CELO,USDT',
+    nets: 'celo_mainnet',
+    ...(mode === 'sell' ? { ssc: crypto } : {}),
   })
 
   const copyAddress = async () => {
@@ -142,10 +142,10 @@ export const MtPelerinCard = ({ mode, defaultCrypto = 'USDT' }: MtPelerinCardPro
               onClick={() => window.open(buildMtPelerinUrl({
                 tab: mode,
                 tabs: [mode],
-                crys: 'USDT,USDC,CELO',
-                ...(mode === 'buy'
-                  ? { bdc: crypto, dnet: 'celo_mainnet' }
-                  : { ssc: crypto, snet: 'celo_mainnet' }),
+                bdc: 'USDT',
+                crys: 'CELO,USDT',
+                nets: 'celo_mainnet',
+                ...(mode === 'sell' ? { ssc: crypto } : {}),
                 directLink: true,
               }), '_blank', 'noopener,noreferrer')}
             >
