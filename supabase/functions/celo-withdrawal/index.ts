@@ -333,6 +333,7 @@ serve(async (req) => {
         });
         payoutSubmitted = true;
         txHash = tx.hash;
+        submittedTxHash = txHash;
         await persistSubmittedHash(txHash);
         const receipt = await tx.wait();
         if (!receipt || receipt.status !== 1) throw new Error("CELO transfer was not confirmed successfully");
