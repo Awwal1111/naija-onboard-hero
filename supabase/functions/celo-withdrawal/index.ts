@@ -72,6 +72,13 @@ serve(async (req) => {
       throw new Error("Currency must be cUSD, USDT, or CELO");
     }
 
+    // Never decrypt user or master wallet keys with a hardcoded fallback.
+    // Validate before reserving funds so missing configuration cannot lock a balance.
+    const encryptionSecret = Deno.env.get("WALLET_ENCRYPTION_SECRET");
+    if (!encryptionSecret || encryptionSecret.length < 32) {
+      throw new Error("Wallet encryption is temporarily unavailable. Please contact support.");
+    }
+
     // Get user profile and check balance
     const { data: profile } = await supabase
       .from("profiles")
@@ -201,8 +208,6 @@ serve(async (req) => {
     try {
       // Initialize provider with Forno (official Celo RPC)
       const provider = new ethers.JsonRpcProvider(CELO_RPC);
-      const encryptionSecret = Deno.env.get("WALLET_ENCRYPTION_SECRET") || "default_secret_change_in_production";
-      
       let wallet: ethers.Wallet;
       let walletSource = "master"; // "user" or "master"
       
