@@ -60,7 +60,7 @@ serve(async (req) => {
       return separator < 0 ? ["", ""] : [part.slice(0, separator).trim(), part.slice(separator + 1).trim()];
     }));
     const timestamp = signatureParts.get("t");
-    const signatureHex = signatureParts.get("v1");
+    const signatureHex = signatureParts.get("signature") ?? signatureParts.get("v1");
     const timestampSeconds = Number(timestamp);
     if (!timestamp || !Number.isSafeInteger(timestampSeconds) || timestampSeconds <= 0 ||
         !signatureHex || !/^[0-9a-f]{64}$/i.test(signatureHex)) {
