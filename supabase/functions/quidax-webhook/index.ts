@@ -92,38 +92,53 @@ serve(async (req) => {
 
     console.log(`[QUIDAX_WEBHOOK] Processing ${transaction_type || transaction.transaction_type} for user ${transaction.user_id}`);
 
-    // Only accept known states and claim a transaction once. This conditional
-    // update prevents retries/concurrent deliveries from repeating refund logic.
+    // Claim ordinary status changes conditionally. Failed off-ramp settlement
+    // is handled by a single atomic RPC that claims the reference, changes the
+    // status, and credits the refund in the same database transaction.
+    const txType = transaction_type || transaction.transaction_type;
     const allowedStatuses = ['pending', 'processing', 'completed', 'success', 'failed', 'cancelled'];
     if (!allowedStatuses.includes(status)) {
       return new Response(JSON.stringify({ error: "Unsupported transaction status" }), { status: 400 });
     }
-    const terminalStatuses = ['completed', 'success', 'failed', 'cancelled'];
-    if (terminalStatuses.includes(transaction.status)) {
-      return new Response(JSON.stringify({ success: true, duplicate: true }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" }
+    let atomicRefundResult: any = null;
+    if (txType === 'off_ramp' && (status === 'failed' || status === 'cancelled')) {
+      const { data, error } = await supabase.rpc('process_quidax_offramp_refund', {
+        p_reference: reference,
+        p_status: status,
       });
-    }
-    const { data: claimedTransaction, error: updateError } = await supabase
-      .from('quidax_transactions')
-      .update({
-        status,
-        quidax_data: webhookData,
-        updated_at: new Date().toISOString()
-      })
-      .eq('reference', reference)
-      .eq('status', transaction.status)
-      .select('id')
-      .maybeSingle();
+      if (error) {
+        console.error("[QUIDAX_WEBHOOK] Atomic refund failed:", error);
+        throw new Error("Off-ramp refund could not be safely completed");
+      }
+      atomicRefundResult = data;
+    } else {
+      const terminalStatuses = ['completed', 'success', 'failed', 'cancelled'];
+      if (terminalStatuses.includes(transaction.status)) {
+        return new Response(JSON.stringify({ success: true, duplicate: true }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        });
+      }
+      const { data: claimedTransaction, error: updateError } = await supabase
+        .from('quidax_transactions')
+        .update({
+          status,
+          quidax_data: webhookData,
+          updated_at: new Date().toISOString()
+        })
+        .eq('reference', reference)
+        .eq('status', transaction.status)
+        .select('id')
+        .maybeSingle();
 
-    if (updateError) {
-      console.error("[QUIDAX_WEBHOOK] Failed to claim transaction:", updateError);
-      throw new Error("Could not safely claim transaction update");
-    }
-    if (!claimedTransaction) {
-      return new Response(JSON.stringify({ success: true, duplicate: true }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" }
-      });
+      if (updateError) {
+        console.error("[QUIDAX_WEBHOOK] Failed to claim transaction:", updateError);
+        throw new Error("Could not safely claim transaction update");
+      }
+      if (!claimedTransaction) {
+        return new Response(JSON.stringify({ success: true, duplicate: true }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        });
+      }
     }
 
     // ===== Developer-API ramp session linkage =====
@@ -186,8 +201,6 @@ serve(async (req) => {
     } catch (e) {
       console.error('[QUIDAX_WEBHOOK] dev ramp session linkage error:', e);
     }
-
-    const txType = transaction_type || transaction.transaction_type;
 
     if (txType === 'on_ramp') {
       // ON-RAMP: User bought crypto with fiat via Quidax
@@ -312,17 +325,7 @@ serve(async (req) => {
       } else if (status === 'failed' || status === 'cancelled') {
         console.log(`[QUIDAX_WEBHOOK] ❌ Off-ramp failed: ${reference}`);
 
-        // Refund through a service-role-only Postgres transaction. The unique
-        // reference claim prevents duplicate balance credits on webhook retries.
-        const { data: refundResult, error: refundError } = await supabase.rpc(
-          'process_quidax_offramp_refund',
-          { p_reference: reference }
-        );
-        if (refundError) {
-          console.error("[QUIDAX_WEBHOOK] Atomic refund failed:", refundError);
-          throw new Error("Off-ramp refund could not be safely completed");
-        }
-        console.log("[QUIDAX_WEBHOOK] Atomic refund result:", refundResult);
+        console.log("[QUIDAX_WEBHOOK] Atomic refund result:", atomicRefundResult);
 
         // Mark the matching pending withdrawal as failed. The actual refund
         // credit and ledger entry were committed atomically by the RPC.
