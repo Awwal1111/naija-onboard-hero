@@ -1,10 +1,10 @@
+import { verifyAlchemySignature } from "../_shared/alchemy-webhook-signature.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ethers } from "https://esm.sh/ethers@6.7.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const ALCHEMY_API_KEY = Deno.env.get("ALCHEMY_API_KEY")!;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
@@ -53,22 +53,6 @@ interface AlchemyWebhookEvent {
       };
     }>;
   };
-}
-
-async function verifyAlchemySignature(rawBody: string, signature: string, signingKey: string): Promise<boolean> {
-  if (!signature || !/^[0-9a-f]{64}$/i.test(signature)) return false;
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(signingKey),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["verify"],
-  );
-  const signatureBytes = new Uint8Array(
-    signature.match(/.{2}/g)!.map((byte) => Number.parseInt(byte, 16)),
-  );
-  return await crypto.subtle.verify("HMAC", key, signatureBytes, encoder.encode(rawBody));
 }
 
 serve(async (req) => {
