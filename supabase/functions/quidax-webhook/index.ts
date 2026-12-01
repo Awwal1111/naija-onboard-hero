@@ -74,7 +74,7 @@ serve(async (req) => {
     const webhookData = JSON.parse(rawBody);
     console.log("[QUIDAX_WEBHOOK] Verified webhook received");
 
-    const { reference, status, transaction_type, token_amount, fiat_amount } = webhookData;
+    const { reference, status, token_amount, fiat_amount } = webhookData;
 
     if (!reference) {
       console.error("[QUIDAX_WEBHOOK] No reference in webhook data");
