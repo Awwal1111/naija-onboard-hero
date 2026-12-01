@@ -50,7 +50,7 @@ BEGIN
       WHERE id = p_escrow_id;
     v_credit := v_escrow.amount;
     v_kind := 'escrow_refund';
-    PERFORM public.credit_user_balances(v_escrow.client_id, v_credit, 0);
+    IF NOT public.credit_user_balances(v_escrow.client_id, v_credit, 0) THEN RAISE EXCEPTION 'Client profile balance credit failed'; END IF;
     INSERT INTO public.wallets(user_id, balance)
       VALUES (v_escrow.client_id, v_credit)
       ON CONFLICT (user_id) DO UPDATE
@@ -70,7 +70,7 @@ BEGIN
     v_commission := round(v_escrow.amount * 0.05, 2);
     v_credit := v_escrow.amount - v_commission;
     v_kind := 'escrow_release';
-    PERFORM public.credit_user_balances(v_escrow.expert_id, v_credit, 0);
+    IF NOT public.credit_user_balances(v_escrow.expert_id, v_credit, 0) THEN RAISE EXCEPTION 'Expert profile balance credit failed'; END IF;
     INSERT INTO public.wallets(user_id, balance)
       VALUES (v_escrow.expert_id, v_credit)
       ON CONFLICT (user_id) DO UPDATE
@@ -203,3 +203,50 @@ REVOKE ALL ON FUNCTION public.process_escrow_payment(uuid, uuid, text) FROM PUBL
 GRANT EXECUTE ON FUNCTION public.process_escrow_payment(uuid, uuid, text) TO service_role;
 REVOKE ALL ON FUNCTION public.process_nc_savings(uuid, text, numeric, numeric) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.process_nc_savings(uuid, text, numeric, numeric) TO service_role;
+
+
+-- A separate unique claim makes off-ramp refunds idempotent even if a provider
+-- retries a failure event after an interrupted request.
+CREATE TABLE IF NOT EXISTS public.quidax_refund_claims (
+  reference text PRIMARY KEY REFERENCES public.quidax_transactions(reference),
+  user_id uuid NOT NULL REFERENCES auth.users(id),
+  amount numeric NOT NULL CHECK (amount >= 0),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE OR REPLACE FUNCTION public.process_quidax_offramp_refund(p_reference text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_tx public.quidax_transactions%ROWTYPE;
+BEGIN
+  SELECT * INTO v_tx FROM public.quidax_transactions
+    WHERE reference = p_reference FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Quidax transaction not found'; END IF;
+  IF v_tx.transaction_type <> 'off_ramp' OR v_tx.status NOT IN ('failed', 'cancelled') THEN
+    RAISE EXCEPTION 'Transaction is not a failed off-ramp';
+  END IF;
+
+  INSERT INTO public.quidax_refund_claims(reference, user_id, amount)
+    VALUES (v_tx.reference, v_tx.user_id, COALESCE(v_tx.fiat_amount, 0))
+    ON CONFLICT (reference) DO NOTHING;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success', true, 'duplicate', true);
+  END IF;
+
+  IF NOT public.credit_user_balances(v_tx.user_id, COALESCE(v_tx.fiat_amount, 0), COALESCE(v_tx.fiat_amount, 0)) THEN
+    RAISE EXCEPTION 'Profile balance refund failed';
+  END IF;
+  INSERT INTO public.wallet_transactions(user_id, amount, kind, status, reference, metadata)
+    VALUES (v_tx.user_id, COALESCE(v_tx.fiat_amount, 0), 'refund', 'completed',
+      'quidax-offramp-refund:' || v_tx.reference,
+      jsonb_build_object('quidax_reference', v_tx.reference, 'transaction_type', 'off_ramp'));
+  RETURN jsonb_build_object('success', true, 'duplicate', false, 'amount', v_tx.fiat_amount);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.process_quidax_offramp_refund(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.process_quidax_offramp_refund(text) TO service_role;
