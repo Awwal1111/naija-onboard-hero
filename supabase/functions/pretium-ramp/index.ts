@@ -504,8 +504,16 @@ serve(async (req) => {
         address = wdata.address;
       }
 
+      const webhookSecret = Deno.env.get("PRETIUM_WEBHOOK_SECRET")?.trim();
+      if (!webhookSecret || webhookSecret.length < 32) {
+        return json({ error: "Pretium webhook security is not configured. Deposits are temporarily unavailable; contact support." }, 503);
+      }
+
       const reference = crypto.randomUUID();
-      const callbackUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/pretium-webhook?ref=${reference}`;
+      const callback = new URL(`${Deno.env.get("SUPABASE_URL")}/functions/v1/pretium-webhook`);
+      callback.searchParams.set("ref", reference);
+      callback.searchParams.set("secret", webhookSecret);
+      const callbackUrl = callback.toString();
 
       const payload = {
         shortcode: msisdn,
