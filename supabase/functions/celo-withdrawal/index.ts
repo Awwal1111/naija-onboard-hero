@@ -204,8 +204,8 @@ serve(async (req) => {
       // Initialize provider with Forno (official Celo RPC)
       const provider = new ethers.JsonRpcProvider(CELO_RPC);
       const encryptionSecret = Deno.env.get("WALLET_ENCRYPTION_SECRET");
-      if (!encryptionSecret) {
-        throw new Error("WALLET_ENCRYPTION_SECRET is not configured");
+      if (!encryptionSecret || encryptionSecret.length < 32) {
+        throw new Error("WALLET_ENCRYPTION_SECRET must be configured with at least 32 characters");
       }
 
       // Internal NC withdrawals must be paid from the platform treasury.

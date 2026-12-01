@@ -1,10 +1,10 @@
+import { verifyAlchemySignature } from "../_shared/alchemy-webhook-signature.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ethers } from "https://esm.sh/ethers@6.7.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const ALCHEMY_API_KEY = Deno.env.get("ALCHEMY_API_KEY")!;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
@@ -61,14 +61,42 @@ serve(async (req) => {
   }
 
   try {
-    const webhookData: AlchemyWebhookEvent = await req.json();
-    console.log("[ALCHEMY-WEBHOOK] Received webhook:", JSON.stringify(webhookData));
+    const signingKey = Deno.env.get("ALCHEMY_WEBHOOK_SIGNING_KEY");
+    if (!signingKey) {
+      console.error("[ALCHEMY-WEBHOOK] Signing key is not configured");
+      return new Response(JSON.stringify({ error: "Webhook verification is not configured" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 503
+      });
+    }
+
+    const rawBody = await req.text();
+    if (rawBody.length > 1_000_000) {
+      return new Response(JSON.stringify({ error: "Webhook payload too large" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 413
+      });
+    }
+
+    const signature = req.headers.get("x-alchemy-signature") || "";
+    if (!(await verifyAlchemySignature(rawBody, signature, signingKey))) {
+      console.warn("[ALCHEMY-WEBHOOK] Rejected request with invalid signature");
+      return new Response(JSON.stringify({ error: "Invalid webhook signature" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 401
+      });
+    }
+
+    const webhookData: AlchemyWebhookEvent = JSON.parse(rawBody);
+    console.log("[ALCHEMY-WEBHOOK] Received authenticated webhook:", webhookData.id);
 
     const activities = webhookData.event?.activity || [];
 
     for (const activity of activities) {
       const txHash = activity.hash;
-      const toAddress = activity.toAddress.toLowerCase();
+      if (typeof txHash !== "string" || !/^0x[0-9a-f]{64}$/i.test(txHash) ||
+          typeof activity.toAddress !== "string" || !ethers.isAddress(activity.toAddress)) {
+        console.warn("[ALCHEMY-WEBHOOK] Skipping malformed transfer activity");
+        continue;
+      }
+      const toAddress = ethers.getAddress(activity.toAddress).toLowerCase();
       const rawAsset = activity.asset;
       
       // Parse amount
@@ -104,61 +132,90 @@ serve(async (req) => {
         continue;
       }
 
-      // Verify transaction on blockchain
+      // Verify the transaction against Celo mainnet, not merely a caller-supplied
+      // successful receipt. Derive the credited asset and amount from chain data.
       let verificationSuccess = false;
-      
-      if (ALCHEMY_API_KEY) {
-        try {
-          const alchemyResponse = await fetch(
-            `https://celo-mainnet.g.alchemy.com/v2/${ALCHEMY_API_KEY}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                jsonrpc: '2.0',
-                id: 1,
-                method: 'eth_getTransactionReceipt',
-                params: [txHash]
-              })
+      try {
+        const provider = new ethers.JsonRpcProvider("https://forno.celo.org", 42220);
+        const [receipt, transaction] = await Promise.all([
+          provider.getTransactionReceipt(txHash),
+          provider.getTransaction(txHash),
+        ]);
+
+        if (!receipt || receipt.status !== 1 || !transaction || transaction.chainId !== 42220n) {
+          console.warn("[ALCHEMY-WEBHOOK] Rejected transaction: missing, failed, or not on Celo mainnet");
+          continue;
+        }
+
+        const recipient = ethers.getAddress(toAddress);
+        const tokenAddress = activity.rawContract?.address;
+        if (tokenAddress) {
+          const normalizedToken = ethers.getAddress(tokenAddress);
+          const tokenAssets: Record<string, string> = {
+            "0x765de816845861e75a25fca122bb6898b8b1282a": "cUSD",
+            "0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e": "USDT",
+          };
+          const verifiedAsset = tokenAssets[normalizedToken.toLowerCase()];
+          if (!verifiedAsset) {
+            console.warn("[ALCHEMY-WEBHOOK] Rejected unsupported token contract:", normalizedToken);
+            continue;
+          }
+
+          const transferInterface = new ethers.Interface([
+            "event Transfer(address indexed from, address indexed to, uint256 value)",
+          ]);
+          const transferTopic = transferInterface.getEvent("Transfer")!.topicHash;
+          let transferredValue: bigint | null = null;
+
+          for (const log of receipt.logs) {
+            if (log.address.toLowerCase() !== normalizedToken.toLowerCase() ||
+                log.topics[0] !== transferTopic) continue;
+            try {
+              const parsed = transferInterface.parseLog(log);
+              if (parsed && String(parsed.args.to).toLowerCase() === recipient.toLowerCase()) {
+                transferredValue = parsed.args.value as bigint;
+                break;
+              }
+            } catch {
+              // Ignore unrelated or malformed logs.
             }
+          }
+
+          if (transferredValue === null || transferredValue <= 0n) {
+            console.warn("[ALCHEMY-WEBHOOK] No matching on-chain token transfer to recipient");
+            continue;
+          }
+
+          const tokenContract = new ethers.Contract(
+            normalizedToken,
+            ["function decimals() view returns (uint8)"],
+            provider,
           );
-
-          const alchemyData = await alchemyResponse.json();
-          if (alchemyData.result && alchemyData.result.status === '0x1') {
-            verificationSuccess = true;
-            console.log(`[ALCHEMY-WEBHOOK] ✅ Transaction verified on blockchain`);
+          const decimals = Number(await tokenContract.decimals());
+          cryptoAmount = Number(ethers.formatUnits(transferredValue, decimals));
+          asset = verifiedAsset;
+        } else {
+          if (!transaction.to || transaction.to.toLowerCase() !== recipient.toLowerCase() ||
+              transaction.value <= 0n) {
+            console.warn("[ALCHEMY-WEBHOOK] Rejected native transfer recipient or amount mismatch");
+            continue;
           }
-        } catch (e: any) {
-          console.log(`[ALCHEMY-WEBHOOK] Verification failed: ${e.message}`);
+          cryptoAmount = Number(ethers.formatEther(transaction.value));
+          asset = "CELO";
         }
+
+        if (!Number.isFinite(cryptoAmount) || cryptoAmount <= 0) {
+          console.warn("[ALCHEMY-WEBHOOK] Rejected invalid on-chain transfer amount");
+          continue;
+        }
+        verificationSuccess = true;
+        console.log("[ALCHEMY-WEBHOOK] Verified Celo mainnet transfer from chain data");
+      } catch (verificationError) {
+        console.error("[ALCHEMY-WEBHOOK] On-chain verification failed:", verificationError);
       }
 
       if (!verificationSuccess) {
-        // Try Forno as fallback
-        try {
-          const fornoResponse = await fetch('https://forno.celo.org', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              jsonrpc: '2.0',
-              id: 1,
-              method: 'eth_getTransactionReceipt',
-              params: [txHash]
-            })
-          });
-
-          const fornoData = await fornoResponse.json();
-          if (fornoData.result && fornoData.result.status === '0x1') {
-            verificationSuccess = true;
-            console.log(`[ALCHEMY-WEBHOOK] ✅ Transaction verified via Forno`);
-          }
-        } catch (e: any) {
-          console.log(`[ALCHEMY-WEBHOOK] Forno verification failed: ${e.message}`);
-        }
-      }
-
-      if (!verificationSuccess) {
-        console.log(`[ALCHEMY-WEBHOOK] ❌ Could not verify transaction: ${txHash}`);
+        console.log("[ALCHEMY-WEBHOOK] Rejected unverified transaction:", txHash);
         continue;
       }
 

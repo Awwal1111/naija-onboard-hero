@@ -32,12 +32,79 @@ serve(async (req) => {
   }
 
   try {
-    const webhookData = await req.json();
-    console.log("[QUIDAX_WEBHOOK] Received webhook:", JSON.stringify(webhookData));
+    // Verify Quidax's documented timestamped HMAC before parsing or acting on payload data.
+    const signingSecret = Deno.env.get("QUIDAX_WEBHOOK_SECRET");
+    if (!signingSecret || signingSecret.length < 32) {
+      console.error("[QUIDAX_WEBHOOK] QUIDAX_WEBHOOK_SECRET is missing or too short");
+      return new Response(JSON.stringify({ error: "Webhook verification is not configured" }), {
+        status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
 
-    const { reference, status, transaction_type, token_amount, fiat_amount } = webhookData;
+    const rawBody = await req.text();
+    if (rawBody.length > 1024 * 1024) {
+      return new Response(JSON.stringify({ error: "Payload too large" }), {
+        status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
 
-    if (!reference) {
+    const signatureHeader = req.headers.get("quidax-signature");
+    if (!signatureHeader) {
+      return new Response(JSON.stringify({ error: "Missing Quidax signature" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    const signatureParts = new Map(signatureHeader.split(",").map((part) => {
+      const separator = part.indexOf("=");
+      return separator < 0 ? ["", ""] : [part.slice(0, separator).trim(), part.slice(separator + 1).trim()];
+    }));
+    const timestamp = signatureParts.get("t") ?? signatureParts.get("timestamp");
+    const signatureHex = signatureParts.get("signature") ?? signatureParts.get("v1");
+    const timestampSeconds = Number(timestamp);
+    if (!timestamp || !Number.isSafeInteger(timestampSeconds) || timestampSeconds <= 0 ||
+        !signatureHex || !/^[0-9a-f]{64}$/i.test(signatureHex)) {
+      return new Response(JSON.stringify({ error: "Malformed Quidax signature" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    // Quidax retries failed deliveries for up to 24 hours; allow that retry horizon,
+    // but reject timestamps materially in the future.
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    if (timestampSeconds > nowSeconds + 300 || timestampSeconds < nowSeconds - 25 * 60 * 60) {
+      return new Response(JSON.stringify({ error: "Expired Quidax signature" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    const key = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(signingSecret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]
+    );
+    const signatureBytes = new Uint8Array(signatureHex.match(/.{2}/g)!.map((byte) => parseInt(byte, 16)));
+    const signedPayload = new TextEncoder().encode(`${timestamp}.${rawBody}`);
+    const signatureValid = await crypto.subtle.verify("HMAC", key, signatureBytes, signedPayload);
+    if (!signatureValid) {
+      return new Response(JSON.stringify({ error: "Invalid Quidax signature" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    const webhookData = JSON.parse(rawBody);
+    console.log("[QUIDAX_WEBHOOK] Verified webhook received");
+
+    const { reference, status, token_amount, fiat_amount } = webhookData;
+    const allowedStatuses = new Set([
+      "pending", "processing", "completed", "success", "failed", "cancelled",
+      "crypto_received", "on_hold", "rejected", "deposit_failed_aml"
+    ]);
+    if (typeof status !== "string" || !allowedStatuses.has(status)) {
+      return new Response(JSON.stringify({ error: "Unsupported transaction status" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    if (!reference || typeof reference !== "string" || reference.length > 200) {
       console.error("[QUIDAX_WEBHOOK] No reference in webhook data");
       return new Response(JSON.stringify({ error: "No reference" }), { status: 400 });
     }
@@ -54,20 +121,42 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "Transaction not found" }), { status: 404 });
     }
 
-    console.log(`[QUIDAX_WEBHOOK] Processing ${transaction_type || transaction.transaction_type} for user ${transaction.user_id}`);
+    console.log(`[QUIDAX_WEBHOOK] Processing ${transaction.transaction_type} for user ${transaction.user_id}`);
 
-    // Update transaction status with webhook data
-    const { error: updateError } = await supabase
+    // Use the database transaction type, never a caller-supplied type.
+    const txType = transaction.transaction_type;
+    const terminalStatuses = ["completed", "success", "failed", "cancelled"];
+    if (terminalStatuses.includes(transaction.status)) {
+      console.log("[QUIDAX_WEBHOOK] Duplicate/late terminal event ignored:", reference);
+      return new Response(JSON.stringify({ success: true, duplicate: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    // Claim the terminal transition atomically. Only one delivery can move this
+    // transaction out of a non-terminal state, preventing duplicate refund paths.
+    const { data: transitioned, error: updateError } = await supabase
       .from('quidax_transactions')
       .update({
         status,
         quidax_data: webhookData,
         updated_at: new Date().toISOString()
       })
-      .eq('reference', reference);
+      .eq('reference', reference)
+      .not('status', 'in', '("completed","success","failed","cancelled")')
+      .select('id')
+      .maybeSingle();
 
     if (updateError) {
-      console.error("[QUIDAX_WEBHOOK] Failed to update transaction:", updateError);
+      console.error("[QUIDAX_WEBHOOK] Failed to claim transaction transition:", updateError);
+      return new Response(JSON.stringify({ error: "Could not safely process transaction event" }), {
+        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+    if (!transitioned) {
+      return new Response(JSON.stringify({ success: true, duplicate: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
     }
 
     // ===== Developer-API ramp session linkage =====
@@ -130,8 +219,6 @@ serve(async (req) => {
     } catch (e) {
       console.error('[QUIDAX_WEBHOOK] dev ramp session linkage error:', e);
     }
-
-    const txType = transaction_type || transaction.transaction_type;
 
     if (txType === 'on_ramp') {
       // ON-RAMP: User bought crypto with fiat via Quidax
