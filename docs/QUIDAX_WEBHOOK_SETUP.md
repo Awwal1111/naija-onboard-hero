@@ -26,7 +26,7 @@ https://your-project-ref.supabase.co/functions/v1/quidax-webhook
    - Enter webhook URL: `https://your-project-ref.supabase.co/functions/v1/quidax-webhook`
    - Click "Save Changes"
 
-## How the Webhook Works
+## Webhook security requirements\n\nConfigure Quidax webhook delivery as **HMAC Signed** and set the same signing secret in Supabase Edge Function secrets as `QUIDAX_WEBHOOK_SECRET`. The function verifies the `quidax-signature` HMAC-SHA256 header against the exact raw request body and rejects missing, invalid, or stale signatures. Do not use unsigned/Clear Text webhook mode. See `docs/FINANCIAL_SECURITY_HARDENING.md` for deployment order.\n\n## How the Webhook Works
 
 ### Webhook Events
 The webhook receives the following transaction events:
@@ -88,19 +88,7 @@ The webhook handler:
 ## Testing Webhooks
 
 ### Manual Testing
-You can test the webhook by sending a POST request:
-
-```bash
-curl -X POST https://your-project-ref.supabase.co/functions/v1/quidax-webhook \
-  -H "Content-Type: application/json" \
-  -d '{
-    "reference": "test-ref-123",
-    "status": "completed",
-    "transaction_type": "on_ramp",
-    "token_amount": "10",
-    "fiat_amount": "20000"
-  }'
-```
+Unsigned requests are intentionally rejected. Use Quidax's signed test-webhook facility after configuring HMAC Signed mode and `QUIDAX_WEBHOOK_SECRET`. Do not test by posting unsigned JSON or by using a real user's transaction reference.
 
 ### Monitoring Webhook Logs
 View webhook logs in Supabase dashboard:
