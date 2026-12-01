@@ -571,7 +571,10 @@ serve(async (req) => {
         callback_url: callbackUrl,
         reference,
       };
-      console.log(`[PRETIUM-RAMP] onramp ${currency}`, JSON.stringify({ ...payload, address }));
+      console.log(`[PRETIUM-RAMP] onramp ${currency}`, JSON.stringify({
+        reference, shortcode: msisdn, amount: payload.amount, mobile_network,
+        chain: payload.chain, asset: payload.asset, address,
+      }));
 
       const { resp, data, raw } = await callPretium(`/v1/onramp/${currency}`, {
         method: "POST",
