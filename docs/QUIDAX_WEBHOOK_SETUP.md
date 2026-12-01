@@ -26,7 +26,11 @@ https://your-project-ref.supabase.co/functions/v1/quidax-webhook
    - Enter webhook URL: `https://your-project-ref.supabase.co/functions/v1/quidax-webhook`
    - Click "Save Changes"
 
-## Webhook security requirements\n\nConfigure Quidax webhook delivery as **HMAC Signed** and set the same signing secret in Supabase Edge Function secrets as `QUIDAX_WEBHOOK_SECRET`. The function verifies the `quidax-signature` HMAC-SHA256 header against the exact raw request body and rejects missing, invalid, or stale signatures. Do not use unsigned/Clear Text webhook mode. See `docs/FINANCIAL_SECURITY_HARDENING.md` for deployment order.\n\n## How the Webhook Works
+## Webhook security requirements
+
+Configure Quidax webhook delivery as **HMAC Signed** and set the same signing secret in Supabase Edge Function secrets as `QUIDAX_WEBHOOK_SECRET`. The function verifies the `quidax-signature` HMAC-SHA256 header against the exact raw request body and rejects missing, invalid, or stale signatures. Do not use unsigned/Clear Text webhook mode. See `docs/FINANCIAL_SECURITY_HARDENING.md` for deployment order.
+
+## How the Webhook Works
 
 ### Webhook Events
 The webhook receives the following transaction events:
@@ -74,16 +78,10 @@ According to Quidax documentation, webhooks are retried:
 - Response body and headers are ignored
 
 ### Idempotency
-The webhook handler is idempotent - processing the same webhook multiple times produces the same result. This prevents:
-- Double-crediting user balances
-- Multiple notifications for the same transaction
+Terminal transaction updates are claimed with a conditional status update. Off-ramp refunds additionally use a unique database claim keyed by the Quidax reference, and the profile credit plus refund ledger entry are committed atomically. Repeated terminal webhook deliveries do not issue another refund.
 
-### Transaction Re-verification
-The webhook handler:
-1. Receives webhook data from Quidax
-2. Finds transaction in database by reference
-3. Updates transaction status
-4. Only processes balance updates once per transaction
+### Transaction verification
+The handler verifies the signed webhook payload and matches its reference to a transaction created by NaijaLancers. The current Ramp integration does not independently re-query Quidax's transaction API before processing each event; add provider-side transaction re-query when the Ramp API provides a supported lookup for these exact references.
 
 ## Testing Webhooks
 
@@ -138,12 +136,12 @@ Logs all balance changes:
 - amount: NUMERIC
 - status: 'completed' | 'pending' | 'failed'
 - reference: TEXT
-- description: TEXT
+- metadata: JSONB
 ```
 
 ## Important Notes
 
-1. **Always Re-query**: After receiving webhook, the system verifies transaction status with Quidax API
+1. **Transaction verification**: Webhook signature and local transaction reference are checked; see the note above about provider-side re-query.
 2. **Exchange Rate**: Currently set at 1 USDT = 1600 NC (may need adjustment based on market rates)
 3. **Network**: Only Celo network (USDT-Celo) is supported
 4. **Minimum Amounts**: Check Quidax purchase limits before initiating transactions
