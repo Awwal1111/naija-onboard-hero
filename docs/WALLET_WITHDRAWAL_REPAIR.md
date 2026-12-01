@@ -18,7 +18,7 @@ Before deploying the Pretium changes, configure `PRETIUM_WEBHOOK_SECRET` in the 
 
 Because this credential is placed in Pretium's callback URL as a query parameter, treat callback URLs as secrets and do not copy them into tickets, chat, or logs. Confirm with Pretium that callback URLs preserve query parameters. If Pretium supports signed callback headers, prefer provider HMAC verification in a future integration.
 
-Celo withdrawals also require `WALLET_ENCRYPTION_SECRET` to be configured and to match the secret used to encrypt `system_settings.master_wallet_encrypted`. The function now fails closed rather than using the insecure hard-coded fallback.
+Both Celo and Pretium withdrawals require `WALLET_ENCRYPTION_SECRET` to be configured and to match the secret used to encrypt `system_settings.master_wallet_encrypted`. Both functions now fail closed rather than using the insecure hard-coded fallback. Pretium may use the separately configured `CELO_MASTER_WALLET_PRIVATE_KEY` environment secret if the encrypted setting is unavailable.
 
 ## Database prerequisite — do not skip
 
