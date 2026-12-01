@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { getWithdrawalAccountAgeError } from "../_shared/account-age.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -35,6 +36,14 @@ serve(async (req) => {
 
     if (authError || !user) {
       throw new Error("Unauthorized");
+    }
+
+    const accountAgeError = getWithdrawalAccountAgeError(user.created_at);
+    if (accountAgeError) {
+      return new Response(JSON.stringify({ error: accountAgeError }), {
+        status: 403,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
     }
 
     const { amount, method, bank_details }: PayoutRequest = await req.json();
