@@ -3,7 +3,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { Button } from "@/components/ui/button"
 import { Shield, AlertTriangle, Scale, FileText, ArrowLeft, Phone, Mail } from "lucide-react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, Link } from "react-router-dom"
 import { Logo } from "@/components/ui/logo"
 
 const TermsConditions = () => {
@@ -385,6 +385,11 @@ const TermsConditions = () => {
             </ScrollArea>
           </CardContent>
         </Card>
+        <nav aria-label="Explore NaijaLancers" className="mt-6 text-sm flex flex-wrap gap-x-5 gap-y-2">
+          <Link to="/p/gigs" className="text-primary hover:underline">Browse freelance services</Link>
+          <Link to="/p/experts" className="text-primary hover:underline">Find Nigerian freelance experts</Link>
+          <Link to="/p/jobs" className="text-primary hover:underline">Explore freelance jobs</Link>
+        </nav>
       </div>
     </div>
   )
