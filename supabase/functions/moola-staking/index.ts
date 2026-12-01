@@ -120,12 +120,12 @@ serve(async (req) => {
       }
 
       case 'deposit': {
-        if (!amount || amount <= 0) {
+        const ncAmount = Number(amount)
+        if (!Number.isFinite(ncAmount) || ncAmount <= 0) {
           throw new Error('Invalid deposit amount')
         }
 
         // Amount is in NC
-        const ncAmount = parseFloat(amount)
         if (ncAmount < 100) {
           throw new Error('Minimum deposit is 100 NC')
         }
@@ -240,11 +240,10 @@ serve(async (req) => {
       }
 
       case 'withdraw': {
-        if (!amount || amount <= 0) {
+        const ncAmount = Number(amount)
+        if (!Number.isFinite(ncAmount) || ncAmount <= 0) {
           throw new Error('Invalid withdraw amount')
         }
-
-        const ncAmount = parseFloat(amount)
 
         // Get user's staking position
         const { data: position } = await supabase
