@@ -298,7 +298,12 @@ serve(async (req) => {
           status: "failed", kind: "withdrawal_failed",
           metadata: { provider: "pretium", error: msg, refunded: true },
         }).eq("reference", reference).eq("user_id", user.id);
-        if (error) throw new Error("Failed to update failed withdrawal record");
+        const { error: providerError } = await supabaseAdmin.from("pretium_transactions").update({
+          status: "failed",
+          metadata: { provider: "pretium", error: msg, refunded: true },
+          updated_at: new Date().toISOString(),
+        }).eq("reference", reference).eq("user_id", user.id);
+        if (error || providerError) throw new Error("Failed to update failed withdrawal records");
       };
 
       // Settlement: master wallet sends USDT to Pretium settlement address.
@@ -330,19 +335,60 @@ serve(async (req) => {
         if (bal < value) throw new Error("Master wallet USDT balance too low");
         const tx = await erc20.transfer(ethers.getAddress(settlementAddress), value);
         settlementSubmitted = true;
+        txHash = tx.hash;
+        await Promise.all([
+          supabaseAdmin.from("pretium_transactions").update({
+            transaction_hash: txHash,
+            status: "settlement_submitted",
+            metadata: { bank_name, ncAmount, pretium_rate: pretiumRate, settlement_sent: true },
+            updated_at: new Date().toISOString(),
+          }).eq("reference", reference).eq("user_id", user.id),
+          supabaseAdmin.from("wallet_transactions").update({
+            metadata: { provider: "pretium", fiat_currency: "NGN", fiat_amount: fiatAmount, transaction_hash: txHash, settlement_sent: true },
+          }).eq("reference", reference).eq("user_id", user.id),
+        ]);
         const receipt = await tx.wait();
-        txHash = receipt?.hash || tx.hash;
-        if (!txHash) throw new Error("No tx hash returned");
+        if (!receipt || receipt.status !== 1) throw new Error("Pretium settlement transfer was not confirmed successfully");
+        txHash = receipt.hash || tx.hash;
         console.log("[PRETIUM-RAMP] Settlement tx:", txHash);
       } catch (err: any) {
         console.error("[PRETIUM-RAMP] settlement transfer failed:", err?.message);
         if (!settlementSubmitted) {
           await refund(`Settlement transfer failed: ${err?.message || "unknown"}`);
+        } else {
+          await Promise.all([
+            supabaseAdmin.from("pretium_transactions").update({
+              status: "reconciliation_required",
+              transaction_hash: txHash,
+              metadata: { bank_name, ncAmount, settlement_sent: true, reconciliation_required: true, settlement_error: err?.message || "unknown" },
+              updated_at: new Date().toISOString(),
+            }).eq("reference", reference).eq("user_id", user.id),
+            supabaseAdmin.from("wallet_transactions").update({
+              metadata: { provider: "pretium", fiat_currency: "NGN", fiat_amount: fiatAmount, transaction_hash: txHash, settlement_sent: true, reconciliation_required: true, settlement_error: err?.message || "unknown" },
+            }).eq("reference", reference).eq("user_id", user.id),
+          ]);
         }
-        return json({ error: `Could not settle on-chain: ${err?.message || "unknown"}` }, 500);
+        return json({ error: settlementSubmitted
+          ? "Settlement transaction was broadcast but not confirmed. This withdrawal is under reconciliation; do not retry."
+          : `Could not settle on-chain: ${err?.message || "unknown"}` }, 500);
       }
 
-      await commitWithdrawal(supabaseAdmin, reference);
+      try {
+        await commitWithdrawal(supabaseAdmin, reference);
+      } catch (commitError: any) {
+        await Promise.all([
+          supabaseAdmin.from("pretium_transactions").update({
+            status: "reconciliation_required",
+            transaction_hash: txHash,
+            metadata: { bank_name, ncAmount, settlement_sent: true, reconciliation_required: true, commit_error: commitError?.message || "unknown" },
+            updated_at: new Date().toISOString(),
+          }).eq("reference", reference).eq("user_id", user.id),
+          supabaseAdmin.from("wallet_transactions").update({
+            metadata: { provider: "pretium", fiat_currency: "NGN", fiat_amount: fiatAmount, transaction_hash: txHash, settlement_sent: true, reconciliation_required: true, commit_error: commitError?.message || "unknown" },
+          }).eq("reference", reference).eq("user_id", user.id),
+        ]);
+        return json({ error: "Settlement was sent but wallet reservation finalization failed. This withdrawal is under reconciliation; do not retry." }, 502);
+      }
       const callback = new URL(`${Deno.env.get("SUPABASE_URL")}/functions/v1/pretium-webhook`);
       callback.searchParams.set("ref", reference);
       callback.searchParams.set("secret", webhookSecret);
