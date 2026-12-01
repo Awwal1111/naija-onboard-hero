@@ -1470,7 +1470,7 @@ export const BLOG_POSTS: BlogPost[] = [
         'USDT (TRC20/Celo) — instant, near-zero fee, off-ramp via Pretium or P2P.',
         'NaijaLancers wallet — clients pay in NC, withdraw to Naira (Quidax) or USDT instantly.',
       ]} /></Section>
-      <Section title="The combo most pros use"><p>Receive USDT to your NaijaLancers wallet → save 30% as USDT (stake at 8% APY) → off-ramp the rest to Naira via Quidax in seconds.</p></Section>
+      <Section title="The combo most pros use"><p>Receive USDT to your NaijaLancers wallet → keep 30% as a personal reserve → off-ramp the rest to Naira via Quidax in seconds.</p></Section>
     </>),
   },
   {
