@@ -39,6 +39,7 @@ serve(async (req) => {
 
   let fundsReserved = false;
   let payoutSubmitted = false;
+  let submittedTxHash: string | null = null;
   let withdrawalReference: string | null = null;
 
   try {
@@ -302,6 +303,7 @@ serve(async (req) => {
         const tx = await tokenContract.transfer(walletAddress, amount);
         payoutSubmitted = true;
         txHash = tx.hash;
+        submittedTxHash = txHash;
         await persistSubmittedHash(txHash);
         const receipt = await tx.wait();
         if (!receipt || receipt.status !== 1) throw new Error("Token transfer was not confirmed successfully");
@@ -402,6 +404,25 @@ serve(async (req) => {
       });
     } catch (blockchainError) {
       console.error("Blockchain error:", blockchainError);
+
+      if (payoutSubmitted && withdrawalReference) {
+        const reconciliationMessage = blockchainError instanceof Error ? blockchainError.message : String(blockchainError);
+        await Promise.all([
+          supabase.from("crypto_transactions").update({
+            status: "processing",
+            tx_hash: submittedTxHash,
+            error_message: `Broadcast transaction requires reconciliation: ${reconciliationMessage}`,
+          }).eq("id", txRecord.id),
+          supabase.from("wallet_transactions").update({
+            metadata: {
+              provider: "celo",
+              tx_hash: submittedTxHash,
+              reconciliation_required: true,
+              reconciliation_reason: reconciliationMessage,
+            },
+          }).eq("user_id", user.id).eq("reference", withdrawalReference),
+        ]);
+      }
 
       if (!payoutSubmitted && fundsReserved && withdrawalReference) {
         await refundWithdrawal(supabase, withdrawalReference);
