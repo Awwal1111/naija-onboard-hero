@@ -2,7 +2,6 @@ import { useCallback } from 'react'
 import { supabase } from '@/integrations/supabase/client'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '@/hooks/use-toast'
-import { useIPProtection } from '@/hooks/useIPProtection'
 import { useAuthContext } from '@/contexts/AuthContext'
 import { useLoginLogger } from '@/hooks/useLoginLogger'
 import { throttleCheck, throttleRecord, throttleReset, formatWait } from '@/lib/authThrottle'
@@ -21,7 +20,6 @@ export const useAuth = () => {
   const { user, session, loading } = useAuthContext()
   const navigate = useNavigate()
   const { toast } = useToast()
-  const { checkSignupAllowed, logIPActivity } = useIPProtection()
   const { logLogin, resetLogger } = useLoginLogger()
 
   const authPaths = ['/login', '/signup', '/forgot-password', '/reset-password']
@@ -67,13 +65,6 @@ export const useAuth = () => {
   }, [user, checkProfileAndRedirect])
 
   const signUp = useCallback(async (email: string, password: string, fullName?: string, partnerSlug?: string | null, consent?: { acceptedTermsAt: string; termsVersion: string; privacyVersion: string; telegramNotifications: boolean; marketingUpdates: boolean }) => {
-    const ipCheck = await checkSignupAllowed()
-    if (!ipCheck.allowed) {
-      const error = { message: ipCheck.message || "Too many signups from your network. Please try again later." }
-      toast({ title: "Sign up blocked", description: error.message, variant: "destructive" })
-      return { error }
-    }
-
     if (!email || !email.trim()) {
       const error = { message: "Email is required" }
       toast({ title: "Sign up failed", description: "Email is required", variant: "destructive" })
@@ -96,8 +87,6 @@ export const useAuth = () => {
       })
       return { error }
     }
-    throttleRecord('signup', email)
-
     try {
 
       const { error, data } = await supabase.auth.signUp({
@@ -107,9 +96,13 @@ export const useAuth = () => {
       })
 
       if (error) {
+        throttleRecord('signup', email)
         toast({ title: "Sign up failed", description: error.message, variant: "destructive" })
         return { error }
       }
+
+      // A successful registration must not consume the failed-attempt allowance.
+      throttleReset('signup', email)
 
       if (data.user && !data.session) {
         // Email confirmation is enabled: do not immediately attempt password sign-in.
@@ -123,16 +116,16 @@ export const useAuth = () => {
 
       toast({ title: "Account created", description: "Welcome! Your account has been created successfully." })
       if (data.user) {
-        logIPActivity(data.user.id, 'signup')
         setTimeout(() => checkProfileAndRedirect(data.user, true), 100)
       }
       return { error: null }
     } catch (err: any) {
+      throttleRecord('signup', email)
       const error = { message: err.message || "An unexpected error occurred" }
       toast({ title: "Sign up failed", description: error.message, variant: "destructive" })
       return { error }
     }
-  }, [checkSignupAllowed, logIPActivity, checkProfileAndRedirect, toast])
+  }, [checkProfileAndRedirect, toast])
 
   const signIn = useCallback(async (email: string, password: string) => {
     if (!email || !email.trim()) {
@@ -175,7 +168,6 @@ export const useAuth = () => {
       logLogin('email')
       supabase.auth.getUser().then(({ data }) => {
         if (data.user) {
-          logIPActivity(data.user.id, 'login')
           // Explicit navigation after login (don't rely solely on React re-render)
           setTimeout(() => checkProfileAndRedirect(data.user), 100)
         }
@@ -183,7 +175,7 @@ export const useAuth = () => {
     }
     return { error }
 
-  }, [logIPActivity, logLogin, toast, checkProfileAndRedirect])
+  }, [logLogin, toast, checkProfileAndRedirect])
 
   const signInWithGoogle = useCallback(async (redirectTo?: string) => {
     const defaultRedirectUrl = window.location.hostname === 'localhost'

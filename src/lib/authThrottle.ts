@@ -1,11 +1,11 @@
 /**
- * Client-side auth throttling (defence in depth).
+ * Client-side auth throttling (defence in depth only).
  *
- * This does NOT replace server-side protection — an attacker hitting the auth
- * API directly bypasses it. Its job is to stop casual credential-stuffing and
- * password-reset/email flooding from the app itself, and to give users clear
- * feedback. Server-side protection is enabled via Supabase Auth Attack
- * Protection (CAPTCHA + rate limits).
+ * This is deliberately a UX safeguard, not a security boundary: it can be
+ * bypassed by clearing browser storage or calling Supabase Auth directly.
+ * Supabase Auth's server-side rate limits remain the actual enforcement layer.
+ * Only failed login/signup attempts are recorded; successful actions reset
+ * their buckets so legitimate users do not lock themselves out.
  */
 
 type Bucket = { count: number; first: number; lockedUntil?: number };
