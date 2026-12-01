@@ -242,6 +242,11 @@ serve(async (req) => {
       const usdtAmount = Number((fiatAmount / pretiumRate).toFixed(6));
       console.log(`[PRETIUM-RAMP] rate=${pretiumRate} NGN/USDT → ${fiatAmount} NGN = ${usdtAmount} USDT`);
 
+      const webhookSecret = Deno.env.get("PRETIUM_WEBHOOK_SECRET")?.trim();
+      if (!webhookSecret || webhookSecret.length < 32) {
+        return json({ error: "Pretium webhook security is not configured. Withdrawals are temporarily unavailable; contact support." }, 503);
+      }
+
       const reference = crypto.randomUUID();
 
       await reserveWithdrawal(supabaseAdmin, user.id, ncAmount, body.transactionPin, reference);
@@ -258,6 +263,33 @@ serve(async (req) => {
       if (ledgerError) {
         await refundWithdrawal(supabaseAdmin, reference);
         throw new Error("Failed to record withdrawal transaction");
+      }
+
+      // Create the provider transaction before any payout request can trigger
+      // a fast callback. The reference is unique and is the join key for every
+      // subsequent wallet/provider state transition.
+      const { error: pretiumRecordError } = await supabaseAdmin.from("pretium_transactions").insert({
+        user_id: user.id,
+        reference,
+        type: "offramp",
+        currency: "NGN",
+        fiat_amount: fiatAmount,
+        asset: "USDT",
+        asset_amount: usdtAmount,
+        chain: "CELO",
+        status: "settlement_pending",
+        bank_code: String(bank_code),
+        account_number: String(account_number),
+        account_name,
+        metadata: { bank_name, ncAmount, pretium_rate: pretiumRate },
+      });
+      if (pretiumRecordError) {
+        await refundWithdrawal(supabaseAdmin, reference);
+        await supabaseAdmin.from("wallet_transactions").update({
+          status: "failed", kind: "withdrawal_failed",
+          metadata: { provider: "pretium", error: "Could not create provider transaction record", refunded: true },
+        }).eq("reference", reference).eq("user_id", user.id);
+        throw new Error("Could not create Pretium transaction record; reserved balance was refunded");
       }
 
       const refund = async (msg: string) => {
@@ -311,7 +343,18 @@ serve(async (req) => {
       }
 
       await commitWithdrawal(supabaseAdmin, reference);
-      const callbackUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/pretium-webhook?ref=${reference}`;
+      const callback = new URL(`${Deno.env.get("SUPABASE_URL")}/functions/v1/pretium-webhook`);
+      callback.searchParams.set("ref", reference);
+      callback.searchParams.set("secret", webhookSecret);
+      const callbackUrl = callback.toString();
+
+      await supabaseAdmin.from("pretium_transactions").update({
+        status: "pending",
+        transaction_hash: txHash,
+        metadata: { bank_name, ncAmount, pretium_rate: pretiumRate, settlement_sent: true },
+        updated_at: new Date().toISOString(),
+      }).eq("reference", reference).eq("user_id", user.id);
+
       const { resp: payResp, data: payData, raw: payRaw } = await callPretium("/v1/pay/NGN", {
         method: "POST",
         body: JSON.stringify({
@@ -328,36 +371,39 @@ serve(async (req) => {
       if (!payResp.ok || payData?.code >= 400) {
         const msg = payData?.message || payRaw || "Pretium payout failed";
         const { error: reconciliationError } = await supabaseAdmin.from("wallet_transactions").update({
+          status: "pending",
           metadata: {
             provider: "pretium", fiat_currency: "NGN", fiat_amount: fiatAmount,
             bank_code, account_number, transaction_hash: txHash,
             settlement_sent: true, payout_error: msg, reconciliation_required: true,
           },
         }).eq("reference", reference).eq("user_id", user.id);
-        if (reconciliationError) {
-          throw new Error("Settlement sent, but reconciliation details could not be recorded");
+        const { error: providerUpdateError } = await supabaseAdmin.from("pretium_transactions").update({
+          status: "reconciliation_required",
+          transaction_hash: txHash,
+          metadata: { bank_name, ncAmount, settlement_sent: true, payout_error: msg, reconciliation_required: true },
+          updated_at: new Date().toISOString(),
+        }).eq("reference", reference).eq("user_id", user.id);
+        if (reconciliationError || providerUpdateError) {
+          throw new Error("Settlement was sent, but reconciliation details could not be fully recorded");
         }
-        return json({ error: "Settlement was sent, but the payout was not confirmed. The transaction is being reconciled." }, 502);
+        return json({ error: "Settlement was sent, but the payout was not confirmed. The transaction is being reconciled; do not retry this withdrawal." }, 502);
       }
 
       const txCode = payData?.data?.transaction_code || null;
-      await supabaseAdmin.from("pretium_transactions").insert({
-        user_id: user.id,
-        reference,
+      const { error: providerUpdateError } = await supabaseAdmin.from("pretium_transactions").update({
         transaction_code: txCode,
-        type: "offramp",
-        currency: "NGN",
-        fiat_amount: fiatAmount,
-        asset: "USDT",
-        asset_amount: usdtAmount,
-        chain: "CELO",
         status: "pending",
-        bank_code: String(bank_code),
-        account_number: String(account_number),
-        account_name,
         transaction_hash: txHash,
-        metadata: { bank_name, ncAmount },
-      });
+        metadata: { bank_name, ncAmount, transaction_code: txCode, settlement_sent: true },
+        updated_at: new Date().toISOString(),
+      }).eq("reference", reference).eq("user_id", user.id);
+      if (providerUpdateError) {
+        await supabaseAdmin.from("wallet_transactions").update({
+          metadata: { provider: "pretium", fiat_currency: "NGN", fiat_amount: fiatAmount, transaction_hash: txHash, reconciliation_required: true, provider_record_update_error: providerUpdateError.message },
+        }).eq("reference", reference).eq("user_id", user.id);
+        return json({ error: "Payout was submitted but its provider record needs reconciliation. Do not retry this withdrawal." }, 502);
+      }
 
       await supabaseAdmin.from("wallet_transactions").update({
         kind: "withdrawal",
