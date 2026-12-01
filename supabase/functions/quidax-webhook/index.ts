@@ -50,7 +50,7 @@ serve(async (req) => {
     const suppliedSignature = signatureParts.find((part) => part.startsWith("v1="))?.slice(3);
     const timestampSeconds = Number(timestamp);
     if (!timestamp || !suppliedSignature || !Number.isFinite(timestampSeconds) ||
-        Math.abs(Date.now() / 1000 - timestampSeconds) > 86400) {
+        (Date.now() / 1000 - timestampSeconds) > 86400 || timestampSeconds - Date.now() / 1000 > 300) {
       return new Response(JSON.stringify({ error: "Invalid or expired webhook signature" }), { status: 401 });
     }
     const key = await crypto.subtle.importKey(
@@ -280,9 +280,8 @@ serve(async (req) => {
           .update({ status: 'completed' })
           .eq('user_id', transaction.user_id)
           .eq('kind', 'quidax_withdrawal')
-          .eq('status', 'pending')
-          .order('created_at', { ascending: false })
-          .limit(1);
+          .eq('reference', reference)
+          .eq('status', 'pending');
 
         if (wtError) {
           console.error("[QUIDAX_WEBHOOK] Failed to update wallet transaction:", wtError);
