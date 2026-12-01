@@ -121,7 +121,7 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "Transaction not found" }), { status: 404 });
     }
 
-    console.log(`[QUIDAX_WEBHOOK] Processing ${transaction_type || transaction.transaction_type} for user ${transaction.user_id}`);
+    console.log(`[QUIDAX_WEBHOOK] Processing ${transaction.transaction_type} for user ${transaction.user_id}`);
 
     // Use the database transaction type, never a caller-supplied type.
     const txType = transaction.transaction_type;

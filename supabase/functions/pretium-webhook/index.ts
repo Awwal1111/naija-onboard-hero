@@ -6,6 +6,15 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const constantTimeEqual = (left: string, right: string): boolean => {
+  const a = new TextEncoder().encode(left);
+  const b = new TextEncoder().encode(right);
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) mismatch |= a[i] ^ b[i];
+  return mismatch === 0;
+};
+
 // 1 USDT ≈ 1600 NC (matches the rest of the platform)
 const NC_PER_USDT = 1600;
 const USDT_PER_FIAT: Record<string, number> = {
@@ -24,35 +33,36 @@ serve(async (req) => {
   try {
     const url = new URL(req.url);
 
-    // SECURITY: this endpoint is public (verify_jwt = false) and credits NC, so it
-    // must be authenticated. Set PRETIUM_WEBHOOK_SECRET in the Supabase function
-    // secrets and add `&secret=<value>` to the callback URL you give Pretium. Until
-    // the secret is set this check is skipped (so existing callbacks keep working),
-    // but the endpoint is NOT protected until you set it.
-    const expectedSecret = Deno.env.get("PRETIUM_WEBHOOK_SECRET");
-    if (expectedSecret) {
-      const provided = url.searchParams.get("secret") ?? req.headers.get("x-webhook-secret") ?? "";
-      if (provided !== expectedSecret) {
-        console.warn("[PRETIUM-WEBHOOK] rejected: bad or missing secret");
-        return new Response("unauthorized", { status: 401, headers: corsHeaders });
-      }
-    } else {
-      console.warn("[PRETIUM-WEBHOOK] PRETIUM_WEBHOOK_SECRET is not set: webhook is unauthenticated");
+    // This endpoint uses service-role credentials and can mutate wallet state.
+    // Fail closed: an unset secret must never turn webhook authentication off.
+    const expectedSecret = Deno.env.get("PRETIUM_WEBHOOK_SECRET")?.trim() || "";
+    if (expectedSecret.length < 32) {
+      console.error("[PRETIUM-WEBHOOK] PRETIUM_WEBHOOK_SECRET is missing or too short");
+      return new Response("webhook unavailable", { status: 503, headers: corsHeaders });
+    }
+    const provided = url.searchParams.get("secret") ?? req.headers.get("x-webhook-secret") ?? "";
+    if (!provided || !constantTimeEqual(provided, expectedSecret)) {
+      console.warn("[PRETIUM-WEBHOOK] rejected: invalid webhook credential");
+      return new Response("unauthorized", { status: 401, headers: corsHeaders });
     }
 
     const reference = url.searchParams.get("ref");
-    const payload = await req.json().catch(() => ({}));
-
-    console.log("[PRETIUM-WEBHOOK] payload:", JSON.stringify(payload), "ref:", reference);
+    if (!reference) return new Response("missing reference", { status: 400, headers: corsHeaders });
+    const payload = await req.json().catch(() => null);
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return new Response("invalid payload", { status: 400, headers: corsHeaders });
+    }
 
     const status = String(payload.status || "").toUpperCase();
+    console.log("[PRETIUM-WEBHOOK] event received", { reference, status });
+
     const txCode = payload.transaction_code || null;
     const receipt = payload.receipt_number || null;
     const isReleased = payload.is_released === true;
 
     // Find the pretium row by reference (preferred) or transaction_code
     let q = supabase.from("pretium_transactions")
-      .select("id, user_id, type, currency, fiat_amount, asset, asset_amount, status, metadata")
+      .select("id, user_id, type, currency, fiat_amount, asset, asset_amount, status, metadata, transaction_code")
       .limit(1);
     if (reference) q = q.eq("reference", reference);
     else if (txCode) q = q.eq("transaction_code", txCode);
@@ -88,12 +98,25 @@ serve(async (req) => {
     }).eq("id", row.id);
 
     // ===== Off-ramp NGN: mark wallet_transactions completed when COMPLETE =====
-    if (row.type === "offramp" && status === "COMPLETE" && reference) {
-      await supabase.from("wallet_transactions").update({
+    if (row.type === "offramp" && status === "COMPLETE") {
+      const { error: walletUpdateError } = await supabase.from("wallet_transactions").update({
         status: "completed",
         kind: "withdrawal",
-        metadata: { provider: "pretium", receipt_number: receipt, completed_at: new Date().toISOString() },
+        metadata: {
+          ...(row.metadata || {}),
+          provider: "pretium",
+          receipt_number: receipt,
+          transaction_code: txCode || row.transaction_code,
+          completed_at: new Date().toISOString(),
+          reconciliation_required: false,
+        },
       }).eq("reference", reference).eq("user_id", row.user_id);
+      if (walletUpdateError) {
+        console.error("[PRETIUM-WEBHOOK] provider completed but wallet ledger update failed", {
+          reference, error: walletUpdateError.message,
+        });
+        return new Response("reconciliation required", { status: 500, headers: corsHeaders });
+      }
     }
 
     // ===== On-ramp: when funds released to user wallet, credit NC balance =====
