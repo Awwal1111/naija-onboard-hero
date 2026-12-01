@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ethers } from "https://esm.sh/ethers@6.7.0";
 import CryptoJS from "https://esm.sh/crypto-js@4.1.1";
 import { sendAllNotifications } from '../_shared/notification-helper.ts';
+import { getWithdrawalAccountAgeError } from '../_shared/account-age.ts';
 import { commitWithdrawal, refundWithdrawal, reserveWithdrawal } from '../_shared/withdrawal-security.ts';
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -53,6 +54,14 @@ serve(async (req) => {
 
     if (authError || !user) {
       throw new Error("Unauthorized");
+    }
+
+    const accountAgeError = getWithdrawalAccountAgeError(user.created_at);
+    if (accountAgeError) {
+      return new Response(JSON.stringify({ error: accountAgeError }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 403,
+      });
     }
 
     const { walletAddress: rawWalletAddress, ncAmount, currency, transactionPin } = await req.json();
