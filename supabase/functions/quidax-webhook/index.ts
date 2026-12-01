@@ -32,8 +32,44 @@ serve(async (req) => {
   }
 
   try {
-    const webhookData = await req.json();
-    console.log("[QUIDAX_WEBHOOK] Received webhook:", JSON.stringify(webhookData));
+    // Verify Quidax's HMAC signature against the exact raw body before parsing
+    // or trusting any transaction fields. Configure QUIDAX_WEBHOOK_SECRET in
+    // Supabase Edge Function secrets to match the Quidax dashboard signing secret.
+    const signingSecret = Deno.env.get("QUIDAX_WEBHOOK_SECRET");
+    if (!signingSecret) {
+      console.error("[QUIDAX_WEBHOOK] Missing QUIDAX_WEBHOOK_SECRET");
+      return new Response(JSON.stringify({ error: "Webhook verification is not configured" }), { status: 503 });
+    }
+    const rawBody = await req.text();
+    const signatureHeader = req.headers.get("quidax-signature") || "";
+    const signatureParts = signatureHeader.split(",").map((part) => part.trim());
+    const timestamp = signatureParts.find((part) => part.startsWith("t="))?.slice(2);
+    const suppliedSignature = signatureParts.find((part) => part.startsWith("v1="))?.slice(3);
+    const timestampSeconds = Number(timestamp);
+    if (!timestamp || !suppliedSignature || !Number.isFinite(timestampSeconds) ||
+        Math.abs(Date.now() / 1000 - timestampSeconds) > 300) {
+      return new Response(JSON.stringify({ error: "Invalid or expired webhook signature" }), { status: 401 });
+    }
+    const key = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(signingSecret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+    );
+    const signedBytes = await crypto.subtle.sign(
+      "HMAC", key, new TextEncoder().encode(`${timestamp}.${rawBody}`)
+    );
+    const expectedSignature = Array.from(new Uint8Array(signedBytes), (b) => b.toString(16).padStart(2, "0")).join("");
+    const left = new TextEncoder().encode(expectedSignature.toLowerCase());
+    const right = new TextEncoder().encode(suppliedSignature.toLowerCase());
+    let signatureDiff = left.length ^ right.length;
+    for (let i = 0; i < Math.max(left.length, right.length); i++) {
+      signatureDiff |= (left[i] || 0) ^ (right[i] || 0);
+    }
+    if (signatureDiff !== 0) {
+      console.warn("[QUIDAX_WEBHOOK] Signature verification failed");
+      return new Response(JSON.stringify({ error: "Invalid webhook signature" }), { status: 401 });
+    }
+
+    const webhookData = JSON.parse(rawBody);
+    console.log("[QUIDAX_WEBHOOK] Verified webhook received");
 
     const { reference, status, transaction_type, token_amount, fiat_amount } = webhookData;
 
@@ -56,18 +92,38 @@ serve(async (req) => {
 
     console.log(`[QUIDAX_WEBHOOK] Processing ${transaction_type || transaction.transaction_type} for user ${transaction.user_id}`);
 
-    // Update transaction status with webhook data
-    const { error: updateError } = await supabase
+    // Only accept known states and claim a transaction once. This conditional
+    // update prevents retries/concurrent deliveries from repeating refund logic.
+    const allowedStatuses = ['pending', 'processing', 'completed', 'success', 'failed', 'cancelled'];
+    if (!allowedStatuses.includes(status)) {
+      return new Response(JSON.stringify({ error: "Unsupported transaction status" }), { status: 400 });
+    }
+    const terminalStatuses = ['completed', 'success', 'failed', 'cancelled'];
+    if (terminalStatuses.includes(transaction.status)) {
+      return new Response(JSON.stringify({ success: true, duplicate: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+    const { data: claimedTransaction, error: updateError } = await supabase
       .from('quidax_transactions')
       .update({
         status,
         quidax_data: webhookData,
         updated_at: new Date().toISOString()
       })
-      .eq('reference', reference);
+      .eq('reference', reference)
+      .eq('status', transaction.status)
+      .select('id')
+      .maybeSingle();
 
     if (updateError) {
-      console.error("[QUIDAX_WEBHOOK] Failed to update transaction:", updateError);
+      console.error("[QUIDAX_WEBHOOK] Failed to claim transaction:", updateError);
+      throw new Error("Could not safely claim transaction update");
+    }
+    if (!claimedTransaction) {
+      return new Response(JSON.stringify({ success: true, duplicate: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
     }
 
     // ===== Developer-API ramp session linkage =====
