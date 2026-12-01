@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { Helmet } from 'react-helmet-async'
 import { Link, Navigate } from 'react-router-dom'
 import { Logo } from '@/components/ui/logo'
 import { BrandButton } from '@/components/ui/brand-button'
@@ -67,6 +68,7 @@ const Login = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5 flex flex-col">
+      <Helmet><meta name="robots" content="noindex,follow" /></Helmet>
       {/* Navigation */}
       <nav className="flex items-center justify-between p-6">
         <Link to="/" className="transition-transform hover:scale-105">
