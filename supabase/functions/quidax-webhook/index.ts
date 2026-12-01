@@ -312,44 +312,29 @@ serve(async (req) => {
       } else if (status === 'failed' || status === 'cancelled') {
         console.log(`[QUIDAX_WEBHOOK] ❌ Off-ramp failed: ${reference}`);
 
-        // Refund user
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('wallet_balance, balance_withdrawable')
+        // Refund through a service-role-only Postgres transaction. The unique
+        // reference claim prevents duplicate balance credits on webhook retries.
+        const { data: refundResult, error: refundError } = await supabase.rpc(
+          'process_quidax_offramp_refund',
+          { p_reference: reference }
+        );
+        if (refundError) {
+          console.error("[QUIDAX_WEBHOOK] Atomic refund failed:", refundError);
+          throw new Error("Off-ramp refund could not be safely completed");
+        }
+        console.log("[QUIDAX_WEBHOOK] Atomic refund result:", refundResult);
+
+        // Mark the matching pending withdrawal as failed. The actual refund
+        // credit and ledger entry were committed atomically by the RPC.
+        const { error: withdrawalUpdateError } = await supabase
+          .from('wallet_transactions')
+          .update({ status: 'failed' })
           .eq('user_id', transaction.user_id)
-          .single();
-
-        if (profile) {
-          const refundAmount = transaction.fiat_amount || 0;
-          
-          await supabase
-            .from('profiles')
-            .update({
-              wallet_balance: profile.wallet_balance + refundAmount,
-              balance_withdrawable: profile.balance_withdrawable + refundAmount
-            })
-            .eq('user_id', transaction.user_id);
-
-          // Update wallet transaction to failed
-          await supabase
-            .from('wallet_transactions')
-            .update({ status: 'failed' })
-            .eq('user_id', transaction.user_id)
-            .eq('kind', 'quidax_withdrawal')
-            .eq('status', 'pending')
-            .order('created_at', { ascending: false })
-            .limit(1);
-
-          // Log refund
-          await supabase.from('wallet_transactions').insert({
-            user_id: transaction.user_id,
-            kind: 'refund',
-            amount: refundAmount,
-            status: 'completed',
-            reference: `Quidax Off-Ramp Refund (Failed): ${reference}`
-          });
-          
-          console.log(`[QUIDAX_WEBHOOK] Refunded ${refundAmount} NC to user`);
+          .eq('kind', 'quidax_withdrawal')
+          .eq('status', 'pending');
+        if (withdrawalUpdateError) {
+          console.error("[QUIDAX_WEBHOOK] Failed to mark withdrawal failed:", withdrawalUpdateError);
+          throw withdrawalUpdateError;
         }
 
         await supabase.from('notifications').insert({
