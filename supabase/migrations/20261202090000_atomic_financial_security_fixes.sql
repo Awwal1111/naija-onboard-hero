@@ -221,7 +221,7 @@ ALTER TABLE public.quidax_refund_claims ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.quidax_refund_claims FROM PUBLIC, anon, authenticated;
 GRANT ALL ON TABLE public.quidax_refund_claims TO service_role;
 
-CREATE OR REPLACE FUNCTION public.process_quidax_offramp_refund(p_reference text)
+CREATE OR REPLACE FUNCTION public.process_quidax_offramp_refund(p_reference text, p_status text)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -233,8 +233,11 @@ BEGIN
   SELECT * INTO v_tx FROM public.quidax_transactions
     WHERE reference = p_reference FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Quidax transaction not found'; END IF;
-  IF v_tx.transaction_type <> 'off_ramp' OR v_tx.status NOT IN ('failed', 'cancelled') THEN
-    RAISE EXCEPTION 'Transaction is not a failed off-ramp';
+  IF p_status NOT IN ('failed', 'cancelled') OR v_tx.transaction_type <> 'off_ramp' THEN
+    RAISE EXCEPTION 'Invalid off-ramp refund request';
+  END IF;
+  IF v_tx.status NOT IN ('pending', 'processing') THEN
+    RETURN jsonb_build_object('success', true, 'duplicate', true);
   END IF;
 
   INSERT INTO public.quidax_refund_claims(reference, user_id, amount)
@@ -243,6 +246,10 @@ BEGIN
   IF NOT FOUND THEN
     RETURN jsonb_build_object('success', true, 'duplicate', true);
   END IF;
+
+  UPDATE public.quidax_transactions
+    SET status = p_status, updated_at = now()
+    WHERE reference = p_reference;
 
   IF NOT public.credit_user_balances(v_tx.user_id, COALESCE(v_tx.fiat_amount, 0), COALESCE(v_tx.fiat_amount, 0)) THEN
     RAISE EXCEPTION 'Profile balance refund failed';
@@ -255,5 +262,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.process_quidax_offramp_refund(text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.process_quidax_offramp_refund(text) TO service_role;
+REVOKE ALL ON FUNCTION public.process_quidax_offramp_refund(text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.process_quidax_offramp_refund(text, text) TO service_role;
