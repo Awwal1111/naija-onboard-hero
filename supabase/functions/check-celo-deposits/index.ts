@@ -404,7 +404,10 @@ serve(async (req) => {
 
     // ===== SWEEP FUNDS TO MASTER WALLET =====
     try {
-      const encryptionSecret = Deno.env.get("WALLET_ENCRYPTION_SECRET") || "default_secret";
+      const encryptionSecret = Deno.env.get("WALLET_ENCRYPTION_SECRET");
+      if (!encryptionSecret || encryptionSecret.length < 32) {
+        throw new Error("WALLET_ENCRYPTION_SECRET is missing or too short; master-wallet sweep skipped");
+      }
       
       // Get encrypted_wallet from user_secrets (migrated from profiles)
       const { data: userWalletData } = await supabase
