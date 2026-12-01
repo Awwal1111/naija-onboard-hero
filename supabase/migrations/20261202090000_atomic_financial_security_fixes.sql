@@ -41,6 +41,9 @@ BEGIN
   IF v_escrow.client_id = v_escrow.expert_id THEN
     RAISE EXCEPTION 'Self-dealing escrow is not allowed';
   END IF;
+  IF v_escrow.amount IS NULL OR v_escrow.amount <= 0 THEN
+    RAISE EXCEPTION 'Invalid escrow amount';
+  END IF;
   IF v_escrow.status <> 'holding' THEN
     RAISE EXCEPTION 'Escrow payment is not in holding status';
   END IF;
@@ -155,8 +158,8 @@ BEGIN
     END IF;
     INSERT INTO public.staking_transactions(user_id, transaction_type, amount, status, completed_at)
       VALUES (p_user_id, 'deposit', p_amount, 'completed', v_now);
-    INSERT INTO public.wallet_transactions(user_id, amount, kind, status, reference, metadata)
-      VALUES (p_user_id, -p_amount, 'staking_deposit', 'completed',
+    INSERT INTO public.wallet_transactions(user_id, amount, currency, kind, status, reference, metadata)
+      VALUES (p_user_id, -p_amount, 'NC', 'staking_deposit', 'completed',
         'savings-deposit:' || gen_random_uuid()::text, jsonb_build_object('amount', p_amount));
     RETURN jsonb_build_object('success', true, 'action', p_action, 'amount', p_amount);
   END IF;
@@ -195,8 +198,8 @@ BEGIN
 
   INSERT INTO public.staking_transactions(user_id, position_id, transaction_type, amount, status, completed_at)
     VALUES (p_user_id, v_position.id, 'withdraw', p_amount, 'completed', v_now);
-  INSERT INTO public.wallet_transactions(user_id, amount, kind, status, reference, metadata)
-    VALUES (p_user_id, p_amount, 'staking_withdrawal', 'completed',
+  INSERT INTO public.wallet_transactions(user_id, amount, currency, kind, status, reference, metadata)
+    VALUES (p_user_id, p_amount, 'NC', 'staking_withdrawal', 'completed',
       'savings-withdrawal:' || gen_random_uuid()::text, jsonb_build_object('amount', p_amount));
   RETURN jsonb_build_object('success', true, 'action', p_action, 'amount', p_amount);
 END;
