@@ -209,7 +209,7 @@ chargeUser(500, 'Premium Access - 30 Days', 'subscription');                    
 // USDT mini-app charges are temporarily paused.
 getBalance();                                                                          // NC
 getBalance('USDT');                                                                    // on-chain USDT
-payoutUser(200, 'Savings withdrawal');                                                 // NC credit
+payoutUser(200, 'Project payment');                                                 // NC credit
 payoutUser(5, 'Reward', 'USDT');                                                       // returns user's wallet address; you send USDT yourself
 verifyPin('confirm withdrawal');
 
