@@ -136,6 +136,11 @@ serve(async (req) => {
           p_apy: apy,
         });
         if (savingsError) throw savingsError;
+        await supabase.from('notifications').insert({
+          user_id: user.id, type: 'transaction', title: '📈 Savings Deposit Successful',
+          message: `You saved ${ncAmount.toLocaleString()} NC and started earning savings interest.`,
+          metadata: { amount: ncAmount },
+        });
         return new Response(JSON.stringify({
           success: true, ncDeducted: ncAmount,
           message: `Successfully saved ${ncAmount.toLocaleString()} NC!`,
@@ -158,6 +163,11 @@ serve(async (req) => {
           p_apy: apy,
         });
         if (savingsError) throw savingsError;
+        await supabase.from('notifications').insert({
+          user_id: user.id, type: 'transaction', title: '💰 Savings Withdrawal Complete',
+          message: `Withdrew ${ncAmount.toLocaleString()} NC to your wallet.`,
+          metadata: { amount: ncAmount },
+        });
         return new Response(JSON.stringify({
           success: true, ncCredited: ncAmount,
           message: `Successfully withdrew ${ncAmount.toLocaleString()} NC!`,
