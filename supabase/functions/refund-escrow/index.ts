@@ -59,6 +59,10 @@ serve(async (req) => {
       throw new Error("Unauthorized to refund this escrow");
     }
 
+    if (escrow.client_id === escrow.expert_id) {
+      throw new Error("Invalid escrow: client and expert cannot be the same account");
+    }
+
     if (escrow.status !== 'holding') {
       throw new Error("Escrow payment is not in holding status");
     }
@@ -118,6 +122,7 @@ serve(async (req) => {
     });
     if (creditError) {
       console.error("Error crediting profile balance:", creditError);
+      throw new Error("Escrow state changed but profile credit failed; reconciliation required");
     }
 
     // Create wallet transaction for client
