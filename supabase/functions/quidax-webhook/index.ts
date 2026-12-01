@@ -30,6 +30,9 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: corsHeaders });
+  }
 
   try {
     // Verify Quidax's HMAC signature against the exact raw body before parsing
@@ -47,7 +50,7 @@ serve(async (req) => {
     const suppliedSignature = signatureParts.find((part) => part.startsWith("v1="))?.slice(3);
     const timestampSeconds = Number(timestamp);
     if (!timestamp || !suppliedSignature || !Number.isFinite(timestampSeconds) ||
-        Math.abs(Date.now() / 1000 - timestampSeconds) > 300) {
+        Math.abs(Date.now() / 1000 - timestampSeconds) > 86400) {
       return new Response(JSON.stringify({ error: "Invalid or expired webhook signature" }), { status: 401 });
     }
     const key = await crypto.subtle.importKey(
@@ -95,7 +98,7 @@ serve(async (req) => {
     // Claim ordinary status changes conditionally. Failed off-ramp settlement
     // is handled by a single atomic RPC that claims the reference, changes the
     // status, and credits the refund in the same database transaction.
-    const txType = transaction_type || transaction.transaction_type;
+    const txType = transaction.transaction_type; // Always use the server-created transaction record.
     const allowedStatuses = ['pending', 'processing', 'completed', 'success', 'failed', 'cancelled'];
     if (!allowedStatuses.includes(status)) {
       return new Response(JSON.stringify({ error: "Unsupported transaction status" }), { status: 400 });
@@ -113,7 +116,8 @@ serve(async (req) => {
       atomicRefundResult = data;
     } else {
       const terminalStatuses = ['completed', 'success', 'failed', 'cancelled'];
-      if (terminalStatuses.includes(transaction.status)) {
+      if (terminalStatuses.includes(transaction.status) ||
+          (transaction.status === 'processing' && status === 'pending')) {
         return new Response(JSON.stringify({ success: true, duplicate: true }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" }
         });
