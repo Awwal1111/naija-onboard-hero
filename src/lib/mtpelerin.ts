@@ -25,6 +25,7 @@ interface MtPelerinUrlOptions {
   ssa?: number
   crys?: string
   curs?: string
+  nets?: string
   dnet?: string
   snet?: string
   pm?: 'card'
@@ -53,6 +54,7 @@ export function buildMtPelerinUrl(opts: MtPelerinUrlOptions = {}): string {
   if (opts.ssa !== undefined) params.set('ssa', String(opts.ssa))
   if (opts.crys) params.set('crys', opts.crys)
   if (opts.curs) params.set('curs', opts.curs)
+  if (opts.nets) params.set('nets', opts.nets)
   if (opts.dnet) params.set('dnet', opts.dnet)
   if (opts.snet) params.set('snet', opts.snet)
   if (opts.pm) params.set('pm', opts.pm)
