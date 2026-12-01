@@ -50,7 +50,8 @@ async function loadMasterKey(supabaseAdmin: any): Promise<string> {
       .from("system_settings").select("value")
       .eq("key", "master_wallet_encrypted").maybeSingle();
     if (data?.value) {
-      const encSecret = Deno.env.get("WALLET_ENCRYPTION_SECRET") || "default_secret_change_in_production";
+      const encSecret = Deno.env.get("WALLET_ENCRYPTION_SECRET");
+      if (!encSecret) throw new Error("WALLET_ENCRYPTION_SECRET is not configured");
       const decrypted = CryptoJS.AES.decrypt(data.value, encSecret).toString(CryptoJS.enc.Utf8);
       if (decrypted && decrypted.length >= 64) return normalizeHexKey(decrypted);
     }
