@@ -36,7 +36,7 @@ serve(async (req) => {
       .from("user_roles")
       .select("role")
       .eq("user_id", user.id)
-      .eq("role", "admin")
+      .in("role", ["admin", "super_admin"])
       .single();
 
     if (!roles) {
@@ -67,7 +67,10 @@ serve(async (req) => {
     const privateKey = wallet.privateKey;
 
     // Encrypt private key
-    const encryptionSecret = Deno.env.get("WALLET_ENCRYPTION_SECRET") || "default_secret_change_in_production";
+    const encryptionSecret = Deno.env.get("WALLET_ENCRYPTION_SECRET");
+    if (!encryptionSecret || encryptionSecret.length < 32) {
+      throw new Error("WALLET_ENCRYPTION_SECRET must be configured with at least 32 characters");
+    }
     const encryptedPrivateKey = CryptoJS.AES.encrypt(privateKey, encryptionSecret).toString();
 
     console.log("[MASTER_WALLET] Wallet generated:", address);
