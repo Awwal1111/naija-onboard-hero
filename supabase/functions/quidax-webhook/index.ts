@@ -337,6 +337,7 @@ serve(async (req) => {
           .update({ status: 'failed' })
           .eq('user_id', transaction.user_id)
           .eq('kind', 'quidax_withdrawal')
+          .eq('reference', reference)
           .eq('status', 'pending');
         if (withdrawalUpdateError) {
           console.error("[QUIDAX_WEBHOOK] Failed to mark withdrawal failed:", withdrawalUpdateError);
