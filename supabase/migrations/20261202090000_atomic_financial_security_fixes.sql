@@ -9,6 +9,10 @@ CREATE TABLE IF NOT EXISTS public.escrow_commissions (
   released_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE public.escrow_commissions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.escrow_commissions FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE public.escrow_commissions TO service_role;
+
 CREATE OR REPLACE FUNCTION public.process_escrow_payment(
   p_escrow_id uuid,
   p_actor_id uuid,
@@ -134,7 +138,6 @@ BEGIN
       SET wallet_balance = COALESCE(wallet_balance, 0) - p_amount,
           balance_withdrawable = COALESCE(balance_withdrawable, 0) - p_amount
       WHERE user_id = p_user_id;
-    IF FOUND THEN NULL; END IF;
 
     IF v_position.id IS NULL THEN
       INSERT INTO public.usdt_staking_positions
@@ -213,6 +216,10 @@ CREATE TABLE IF NOT EXISTS public.quidax_refund_claims (
   amount numeric NOT NULL CHECK (amount >= 0),
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.quidax_refund_claims ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.quidax_refund_claims FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE public.quidax_refund_claims TO service_role;
 
 CREATE OR REPLACE FUNCTION public.process_quidax_offramp_refund(p_reference text)
 RETURNS jsonb
