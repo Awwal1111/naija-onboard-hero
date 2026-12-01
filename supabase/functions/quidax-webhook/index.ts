@@ -59,7 +59,7 @@ serve(async (req) => {
       const separator = part.indexOf("=");
       return separator < 0 ? ["", ""] : [part.slice(0, separator).trim(), part.slice(separator + 1).trim()];
     }));
-    const timestamp = signatureParts.get("t");
+    const timestamp = signatureParts.get("t") ?? signatureParts.get("timestamp");
     const signatureHex = signatureParts.get("signature") ?? signatureParts.get("v1");
     const timestampSeconds = Number(timestamp);
     if (!timestamp || !Number.isSafeInteger(timestampSeconds) || timestampSeconds <= 0 ||
