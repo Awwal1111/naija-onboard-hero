@@ -32,8 +32,66 @@ serve(async (req) => {
   }
 
   try {
-    const webhookData = await req.json();
-    console.log("[QUIDAX_WEBHOOK] Received webhook:", JSON.stringify(webhookData));
+    // Verify Quidax's documented timestamped HMAC before parsing or acting on payload data.
+    const signingSecret = Deno.env.get("QUIDAX_WEBHOOK_SECRET");
+    if (!signingSecret || signingSecret.length < 32) {
+      console.error("[QUIDAX_WEBHOOK] QUIDAX_WEBHOOK_SECRET is missing or too short");
+      return new Response(JSON.stringify({ error: "Webhook verification is not configured" }), {
+        status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    const rawBody = await req.text();
+    if (rawBody.length > 1024 * 1024) {
+      return new Response(JSON.stringify({ error: "Payload too large" }), {
+        status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    const signatureHeader = req.headers.get("quidax-signature");
+    if (!signatureHeader) {
+      return new Response(JSON.stringify({ error: "Missing Quidax signature" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    const signatureParts = new Map(signatureHeader.split(",").map((part) => {
+      const separator = part.indexOf("=");
+      return separator < 0 ? ["", ""] : [part.slice(0, separator).trim(), part.slice(separator + 1).trim()];
+    }));
+    const timestamp = signatureParts.get("t");
+    const signatureHex = signatureParts.get("v1");
+    const timestampSeconds = Number(timestamp);
+    if (!timestamp || !Number.isSafeInteger(timestampSeconds) || timestampSeconds <= 0 ||
+        !signatureHex || !/^[0-9a-f]{64}$/i.test(signatureHex)) {
+      return new Response(JSON.stringify({ error: "Malformed Quidax signature" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    // Quidax retries failed deliveries for up to 24 hours; allow that retry horizon,
+    // but reject timestamps materially in the future.
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    if (timestampSeconds > nowSeconds + 300 || timestampSeconds < nowSeconds - 25 * 60 * 60) {
+      return new Response(JSON.stringify({ error: "Expired Quidax signature" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    const key = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(signingSecret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]
+    );
+    const signatureBytes = new Uint8Array(signatureHex.match(/.{2}/g)!.map((byte) => parseInt(byte, 16)));
+    const signedPayload = new TextEncoder().encode(`${timestamp}.${rawBody}`);
+    const signatureValid = await crypto.subtle.verify("HMAC", key, signatureBytes, signedPayload);
+    if (!signatureValid) {
+      return new Response(JSON.stringify({ error: "Invalid Quidax signature" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    const webhookData = JSON.parse(rawBody);
+    console.log("[QUIDAX_WEBHOOK] Verified webhook received");
 
     const { reference, status, transaction_type, token_amount, fiat_amount } = webhookData;
 
