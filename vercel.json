@@ -8,6 +8,10 @@
   },
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "https://jxybqmquymxkvxxpiuhv.supabase.co/functions/v1/generate-sitemap"
+    },
+    {
       "source": "/.well-known/openai-apps-challenge",
       "destination": "/api/openai-apps-challenge"
     },
