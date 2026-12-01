@@ -1343,7 +1343,7 @@ export const BLOG_POSTS: BlogPost[] = [
           'From "boss tells me what to do" → "I scope my own work".',
           'From "I get paid at month end" → "I get paid per deliverable, often weekly".',
           'From "I work 9–5" → "I work in 90-minute focus blocks until the result ships".',
-          'From "HR pays my pension" → "I auto-route 20% of every payout into NC Savings + USDT staking".',
+          'From "HR pays my pension" → "I set aside 20% of every payout in a separate savings account".',
           'From "company tools" → "I own my stack — Notion, Loom, Figma, NaijaLancers".',
           'From "1 employer" → "Portfolio of 3–5 clients, no single one above 40% of revenue".',
         ]} />
@@ -1378,7 +1378,7 @@ export const BLOG_POSTS: BlogPost[] = [
     body: (<>
       <p className="text-lg text-text-secondary leading-relaxed">There is no HR department in freelance. Your mental health is part of your business plan, not separate from it.</p>
       <Section title="Three boundaries to defend ruthlessly"><List items={['No new client calls on weekends.', 'No "revisions" outside the scope you priced.', 'No replies to messages between 9pm and 7am — set the auto-reply.']} /></Section>
-      <Section title="The financial safety net that buys peace of mind"><p>Keep 3 months of expenses in NC Savings (5% APY) or a Nigerian fixed-deposit. Once you have it, late-paying clients stop being existential threats. Use NaijaLancers escrow on every job so you are never owed.</p></Section>
+      <Section title="The financial safety net that buys peace of mind"><p>Keep 3 months of expenses in a separate Nigerian bank savings account or a Nigerian fixed-deposit. Once you have it, late-paying clients stop being existential threats. Use NaijaLancers escrow on every job so you are never owed.</p></Section>
       <Section title="Community is non-optional"><p>Join 2 NaijaLancers groups in your niche. Talk to other freelancers weekly. Isolation kills more freelance careers than bad clients.</p></Section>
     </>),
   },
@@ -1563,7 +1563,7 @@ export const BLOG_POSTS: BlogPost[] = [
       <p className="text-lg text-text-secondary leading-relaxed">Every NaijaLancers account is also a fintech wallet. Here is the full picture.</p>
       <Section title="What NC is"><p>NC stands for NaijaCoins. 1 NC ≈ ₦1. Your wallet displays a live fiat equivalent in 10 currencies for international users.</p></Section>
       <Section title="How to fund it"><List items={['Naira via Quidax (instant)', 'USDT via Pretium (TRC20 / Celo)', 'Card payment (Stripe/Paddle)', 'Receiving NC from another user', 'Earning from completed gigs, courses, tasks, surveys']} /></Section>
-      <Section title="What you can do with NC"><List items={['Order gigs (auto-held in escrow)', 'Fund Safe Pay chats', 'Send to another user instantly (with PIN)', 'Withdraw to bank (Quidax NGN ramp)', 'Withdraw to USDT (Pretium)', 'Save in NC Savings at 5% APY', 'Stake USDT for 8% APY', 'Buy airtime, data, cable, electricity']} /></Section>
+      <Section title="What you can do with NC"><List items={['Order gigs (auto-held in escrow)', 'Fund Safe Pay chats', 'Send to another user instantly (with PIN)', 'Withdraw to bank (Quidax NGN ramp)', 'Withdraw to USDT (Pretium)', 'Buy airtime, data, cable, electricity']} /></Section>
       <Section title="Security model"><p>Every spend requires your 4-digit PIN. PINs are hashed in user-secrets — we cannot read them, recover them, or change them without you. Biometric unlocks the app but never bypasses the PIN.</p></Section>
     </>),
   },
@@ -1606,9 +1606,6 @@ export const BLOG_POSTS: BlogPost[] = [
       </Section>
       <Section title="Step 3 — Deliver, get approved, withdraw">
         <p>The flow is identical to a Naira withdrawal: client approves the order → NC lands in your withdrawable balance → you choose USDT → confirm with your transaction PIN → on-chain in under 10 minutes. No KYC re-checks, no bank validation, no business day delays.</p>
-      </Section>
-      <Section title="Step 4 — Stack with NC Savings">
-        <p>If you do not need to off-ramp immediately, park the NC in NC Savings (fixed 5% APY) and withdraw to USDT later. You earn yield in Naira terms while keeping the option to convert at any time.</p>
       </Section>
       <Section title="Common questions">
         <List items={[
@@ -1943,7 +1940,7 @@ export const BLOG_POSTS: BlogPost[] = [
       <p className="text-lg text-text-secondary leading-relaxed">The ₦77k NYSC allawee is not enough — and waiting until passing out to "start something" wastes the most valuable year of your twenties. Here is how corpers stack a freelance income alongside service.</p>
       <Section title="Why service year is perfect for freelancing"><List items={['Free accommodation (if posted to lodge or with parents)', 'Predictable CDS schedule — 80% of your time is yours', 'Allawee covers data + transport — your freelance income is pure profit', 'Built-in network — 50+ corpers at your PPA, half need help with side projects']} /></Section>
       <Section title="Best skills to start now"><List items={['Social media management for one local business in your PPA town', 'Tutoring secondary school students online — ₦15k/student/month', 'WAEC/JAMB CBT prep app testing — quick paid gigs', 'Content writing for African blogs', 'Canva graphics for political/religious organizations in your LGA']} /></Section>
-      <Section title="The corper money plan"><List items={['Month 1–3: invest ₦20k of allawee into one paid skill course.', 'Month 4–6: land 2 clients, earn ₦100k+/month.', 'Month 7–11: scale to ₦250k/month, save 70% in NaijaLancers NC Savings @ 5% APY.', 'POP day: walk out with ₦1.5M+ saved + a real freelance business.']} /></Section>
+      <Section title="The corper money plan"><List items={['Month 1–3: invest ₦20k of allawee into one paid skill course.', 'Month 4–6: land 2 clients, earn ₦100k+/month.', 'Month 7–11: scale to ₦250k/month, save 70% in a separate savings account.', 'POP day: walk out with ₦1.5M+ saved + a real freelance business.']} /></Section>
       <Section title="Open a NaijaLancers account on Day 1 of camp"><p>You will need the gig page, portfolio, and reviews built up by month 6. Start early, even with one ₦5k gig — momentum compounds.</p></Section>
     </>),
   },
@@ -2078,7 +2075,7 @@ export const BLOG_POSTS: BlogPost[] = [
       <Section title="Week 5 — Build 3 portfolio pieces"><p>Make them up. Design a logo for a fake bakery. Edit a 60-second reel for a fake gym. Write a homepage for a fake fintech. Real work beats no work.</p></Section>
       <Section title="Week 6 — Set up your NaijaLancers profile"><List items={['Create a sharp gig title using "(skill) for (audience) who want (outcome)"','Upload all 3 portfolio pieces','Complete KYC for a verified badge','Set fair starting prices (₦8k–₦25k for first gigs)']} /></Section>
       <Section title="Week 7–9 — Land the first 3 clients"><List items={['Apply to 5 NaijaLancers jobs per day','Send 10 cold pitches per week on X/LinkedIn','Run ₦500/day ads to your gig for 7 days','Offer the first client a 30% discount in exchange for a 5-star review']} /></Section>
-      <Section title="Week 10–12 — Scale to ₦200k/month"><List items={['Raise prices 20% after every 3 five-star reviews','Apply for NaijaLancers Expert verification','Create a second related gig (upsell path)','Save 50% of every payment into NC Savings @ 5% APY']} /></Section>
+      <Section title="Week 10–12 — Scale to ₦200k/month"><List items={['Raise prices 20% after every 3 five-star reviews','Apply for NaijaLancers Expert verification','Create a second related gig (upsell path)','Save 50% of every payment in a separate savings account']} /></Section>
       <Section title="Stay accountable"><p>Print this guide. Tick a week every Sunday. The Nigerians earning $2k/month freelancing started exactly here.</p></Section>
     </>),
   },
@@ -2093,7 +2090,7 @@ export const BLOG_POSTS: BlogPost[] = [
       <Section title="What they have in common"><List items={['All settle payments on the Celo blockchain (fast, cheap, mobile-first)','All support cUSD and USDT stablecoins','All let you send money internationally in seconds with under ₦5 in fees','All work in Africa without a US bank account']} /></Section>
       <Section title="What each one is best for"><List items={['Valora — beautiful consumer wallet for sending money to friends','MiniPay — built into Opera Mini browser, 50M+ African users, zero-friction payments','MetaMask — power-user multi-chain wallet, complex but flexible','NaijaLancers — the only one that combines wallet + escrow + freelance marketplace + dispute resolution']} /></Section>
       <Section title="Why NaijaLancers is the right place for freelancers"><List items={['Built-in escrow — the others have no buyer/seller protection','Verified freelance profiles, gigs, jobs, and reviews','Direct chat, contracts, milestones, and dispute panel','NC wallet auto-converts between Naira, USDT, and cUSD','One-click withdrawal to bank, MiniPay, Valora, or any Celo wallet']} /></Section>
-      <Section title="Use them together (the pro setup)"><List items={['Earn on NaijaLancers — escrow-protected','Withdraw to MiniPay for spending on African merchants','Withdraw to Valora for sending to friends/family','Withdraw to MetaMask if you DeFi or hold long-term','Use NC Savings @ 5% APY for the cash you do not need yet']} /></Section>
+      <Section title="Use them together (the pro setup)"><List items={['Earn on NaijaLancers — escrow-protected','Withdraw to MiniPay for spending on African merchants','Withdraw to Valora for sending to friends/family','Withdraw to MetaMask if you DeFi or hold long-term','Keep an emergency reserve in a separate savings account']} /></Section>
       <Section title="The verdict"><p>If you only want a wallet, pick MiniPay (browser) or Valora (app). If you want to <em>earn</em> as a freelancer, NaijaLancers is the only platform that handles the work, the client, the payment, and the dispute — all in one place.</p></Section>
     </>),
   },
@@ -2107,7 +2104,7 @@ export const BLOG_POSTS: BlogPost[] = [
       <p className="text-lg text-text-secondary leading-relaxed">Nigerian freelancers used to need a domiciliary account, a Payoneer card, and 7 working days to receive $200 from a US client. In 2026 you need none of that.</p>
       <Section title="What banks still charge in 2026"><List items={['$25–$50 SWIFT receiving fees','3–7 day clearing delays','CBN FX restrictions on dollar withdrawals','Account freezes when "suspicious" foreign transfers arrive','Forced conversion at the official rate (sometimes 30% below market)']} /></Section>
       <Section title="What NaijaLancers + Celo gives you instead"><List items={['Client pays in USD/USDT — lands in your NC wallet in under 60 seconds','Total fee under ₦200 (vs ₦15,000+ via bank)','Convert to Naira at the best live rate via Quidax, Pretium, Mt Pelerin','Withdraw to ANY Nigerian bank in 5 minutes','Hold balances in USDT to hedge against Naira devaluation']} /></Section>
-      <Section title="The new freelance payment stack"><List items={['Earn — invoice the client through NaijaLancers escrow','Hold — keep funds in USDT inside NC wallet','Spend — pay African vendors via MiniPay','Convert — off-ramp to Naira only when you need cash','Save — park idle USDT in NC Savings @ 5% APY']} /></Section>
+      <Section title="The new freelance payment stack"><List items={['Earn — invoice the client through NaijaLancers escrow','Hold — keep funds in USDT inside NC wallet','Spend — pay African vendors via MiniPay','Convert — off-ramp to Naira only when you need cash','Save — keep a separate emergency reserve']} /></Section>
       <Section title="When you still want a bank"><p>For physical card payments at restaurants and rent. For everything else — international invoices, savings, conversions — banks have been quietly replaced.</p></Section>
     </>),
   },
@@ -2233,7 +2230,7 @@ export const BLOG_POSTS: BlogPost[] = [
       <Section title="4. AI Hire Assistant"><p>Buyers describe what they need in plain English — we shortlist 3 Nigerian Experts in seconds.</p></Section>
       <Section title="5. Zero account freezes for being Nigerian"><p>We are built in Nigeria, for Nigerians. No mysterious "compliance review" that locks your funds for 90 days.</p></Section>
       <Section title="6. Multi-rail payments"><p>Naira, USDT, cUSD, MiniPay, Valora, MetaMask, bank transfer — one wallet, every payout option.</p></Section>
-      <Section title="7. Built-in tools you would otherwise pay for"><List items={['Chat with voice + video calls','Milestone-based contracts','Dispute panel with 24-hour SLA','Portfolio + case studies + reviews','Courses and digital product storefront','5% APY NC Savings on idle funds']} /></Section>
+      <Section title="7. Built-in tools you would otherwise pay for"><List items={['Chat with voice + video calls','Milestone-based contracts','Dispute panel with 24-hour SLA','Portfolio + case studies + reviews','Courses and digital product storefront','5% APY a separate savings account on idle funds']} /></Section>
       <Section title="8. Real Nigerian context"><p>State filters for Lagos vs Abuja, naira-native pricing, NYSC-aware onboarding, local language and time zone support.</p></Section>
       <Section title="The case is closed by the numbers"><p>Our top 100 freelancers earn an average of ₦1.4M/month. Our top 100 clients re-hire 8x/year. You belong in either bucket.</p></Section>
     </>),
@@ -3198,7 +3195,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'why-people-should-deposit-in-naijalancers',
     title: 'You Have an Account — Here is Why You Should Actually Deposit',
-    description: 'Signed up but never funded your NaijaLancers wallet? Here is what you unlock the moment you deposit — hire top freelancers, order gigs, join premium, earn savings, and stop losing money to external escrows.',
+    description: 'Signed up but never funded your NaijaLancers wallet? Here is what you unlock the moment you deposit — hire top freelancers, order gigs, join premium, build a financial buffer, and stop losing money to external escrows.',
     keywords: 'naijalancers deposit, why deposit naijalancers, NC wallet fund, hire freelancer nigeria, buy gig naijalancers',
     datePublished: '2026-07-24',
     dateModified: '2026-07-24',
@@ -3215,8 +3212,8 @@ export const BLOG_POSTS: BlogPost[] = [
       <Section title="2. You lose money to worse alternatives">
         <p>Sending someone Naira "and hoping they deliver" is not an escrow. Paying via PayPal costs you 15% and the freelancer waits weeks. Every day you don't deposit is a day you're paying more, somewhere else, for less protection.</p>
       </Section>
-      <Section title="3. You skip the 5% APY on NC Savings">
-        <p>Idle NC in Savings earns 5% APY — funded internally, no DeFi risk. That's higher than most Nigerian bank savings accounts.</p>
+      <Section title="3. You can keep your balance ready for work">
+        <p>Keeping NC available lets you secure a freelancer or place an order when you need one.</p>
       </Section>
       <Section title="4. You miss the Premium tier">
         <p>Premium (₦2,000) unlocks unlimited proposals, priority support, and a verified badge. It's paid from NC — no NC, no upgrade.</p>
