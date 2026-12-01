@@ -91,7 +91,12 @@ serve(async (req) => {
 
     for (const activity of activities) {
       const txHash = activity.hash;
-      const toAddress = activity.toAddress.toLowerCase();
+      if (typeof txHash !== "string" || !/^0x[0-9a-f]{64}$/i.test(txHash) ||
+          typeof activity.toAddress !== "string" || !ethers.isAddress(activity.toAddress)) {
+        console.warn("[ALCHEMY-WEBHOOK] Skipping malformed transfer activity");
+        continue;
+      }
+      const toAddress = ethers.getAddress(activity.toAddress).toLowerCase();
       const rawAsset = activity.asset;
       
       // Parse amount
