@@ -93,9 +93,18 @@ serve(async (req) => {
     const webhookData = JSON.parse(rawBody);
     console.log("[QUIDAX_WEBHOOK] Verified webhook received");
 
-    const { reference, status, transaction_type, token_amount, fiat_amount } = webhookData;
+    const { reference, status, token_amount, fiat_amount } = webhookData;
+    const allowedStatuses = new Set([
+      "pending", "processing", "completed", "success", "failed", "cancelled",
+      "crypto_received", "on_hold", "rejected", "deposit_failed_aml"
+    ]);
+    if (typeof status !== "string" || !allowedStatuses.has(status)) {
+      return new Response(JSON.stringify({ error: "Unsupported transaction status" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
 
-    if (!reference) {
+    if (!reference || typeof reference !== "string" || reference.length > 200) {
       console.error("[QUIDAX_WEBHOOK] No reference in webhook data");
       return new Response(JSON.stringify({ error: "No reference" }), { status: 400 });
     }
@@ -114,18 +123,40 @@ serve(async (req) => {
 
     console.log(`[QUIDAX_WEBHOOK] Processing ${transaction_type || transaction.transaction_type} for user ${transaction.user_id}`);
 
-    // Update transaction status with webhook data
-    const { error: updateError } = await supabase
+    // Use the database transaction type, never a caller-supplied type.
+    const txType = transaction.transaction_type;
+    const terminalStatuses = ["completed", "success", "failed", "cancelled"];
+    if (terminalStatuses.includes(transaction.status)) {
+      console.log("[QUIDAX_WEBHOOK] Duplicate/late terminal event ignored:", reference);
+      return new Response(JSON.stringify({ success: true, duplicate: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    // Claim the terminal transition atomically. Only one delivery can move this
+    // transaction out of a non-terminal state, preventing duplicate refund paths.
+    const { data: transitioned, error: updateError } = await supabase
       .from('quidax_transactions')
       .update({
         status,
         quidax_data: webhookData,
         updated_at: new Date().toISOString()
       })
-      .eq('reference', reference);
+      .eq('reference', reference)
+      .not('status', 'in', '("completed","success","failed","cancelled")')
+      .select('id')
+      .maybeSingle();
 
     if (updateError) {
-      console.error("[QUIDAX_WEBHOOK] Failed to update transaction:", updateError);
+      console.error("[QUIDAX_WEBHOOK] Failed to claim transaction transition:", updateError);
+      return new Response(JSON.stringify({ error: "Could not safely process transaction event" }), {
+        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+    if (!transitioned) {
+      return new Response(JSON.stringify({ success: true, duplicate: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
     }
 
     // ===== Developer-API ramp session linkage =====
@@ -188,8 +219,6 @@ serve(async (req) => {
     } catch (e) {
       console.error('[QUIDAX_WEBHOOK] dev ramp session linkage error:', e);
     }
-
-    const txType = transaction_type || transaction.transaction_type;
 
     if (txType === 'on_ramp') {
       // ON-RAMP: User bought crypto with fiat via Quidax
