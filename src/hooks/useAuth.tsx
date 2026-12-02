@@ -64,7 +64,7 @@ export const useAuth = () => {
     }
   }, [user, checkProfileAndRedirect])
 
-  const signUp = useCallback(async (email: string, password: string, fullName?: string, partnerSlug?: string | null, consent?: { acceptedTermsAt: string; termsVersion: string; privacyVersion: string; telegramNotifications: boolean; marketingUpdates: boolean }) => {
+  const signUp = useCallback(async (email: string, password: string, fullName?: string, partnerSlug?: string | null, consent?: { acceptedTermsAt: string; termsVersion: string; privacyVersion: string; telegramNotifications: boolean; marketingUpdates: boolean }, captchaToken?: string) => {
     if (!email || !email.trim()) {
       const error = { message: "Email is required" }
       toast({ title: "Sign up failed", description: "Email is required", variant: "destructive" })
@@ -92,7 +92,7 @@ export const useAuth = () => {
       const { error, data } = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { data: { full_name: fullName || '', ...(partnerSlug ? { partner_slug: partnerSlug } : {}), ...(consent ? { accepted_terms_at: consent.acceptedTermsAt, terms_version: consent.termsVersion, privacy_version: consent.privacyVersion, telegram_notifications_opt_in: consent.telegramNotifications, marketing_updates_opt_in: consent.marketingUpdates } : {}) } }
+        options: { data: { full_name: fullName || '', ...(partnerSlug ? { partner_slug: partnerSlug } : {}), ...(consent ? { accepted_terms_at: consent.acceptedTermsAt, terms_version: consent.termsVersion, privacy_version: consent.privacyVersion, telegram_notifications_opt_in: consent.telegramNotifications, marketing_updates_opt_in: consent.marketingUpdates } : {}) }, ...(captchaToken ? { captchaToken } : {}) }
       })
 
       if (error) {
@@ -127,7 +127,7 @@ export const useAuth = () => {
     }
   }, [checkProfileAndRedirect, toast])
 
-  const signIn = useCallback(async (email: string, password: string) => {
+  const signIn = useCallback(async (email: string, password: string, captchaToken?: string) => {
     if (!email || !email.trim()) {
       const error = { message: "Email is required" }
       toast({ title: "Login failed", description: "Please enter your email address", variant: "destructive" })
@@ -150,7 +150,7 @@ export const useAuth = () => {
       return { error }
     }
 
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password, ...(captchaToken ? { options: { captchaToken } } : {}) })
 
     if (error) {
       throttleRecord('login', email)
@@ -193,7 +193,7 @@ export const useAuth = () => {
     return { error }
   }, [toast])
 
-  const resetPassword = useCallback(async (email: string) => {
+  const resetPassword = useCallback(async (email: string, captchaToken?: string) => {
     const redirectUrl = window.location.hostname === 'localhost'
       ? `${window.location.origin}/reset-password`
       : `${window.location.protocol}//${window.location.host}/reset-password`
@@ -208,7 +208,7 @@ export const useAuth = () => {
       return { error: null }
     }
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl })
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl, ...(captchaToken ? { captchaToken } : {}) })
     throttleRecord('reset', email)
 
     // Always show the same message so the form cannot be used to discover

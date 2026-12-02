@@ -6,6 +6,7 @@ import { BrandButton } from '@/components/ui/brand-button'
 import { Eye, EyeOff, Mail, Lock, Sparkles, Shield, Zap } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useMiniPayContext } from '@/components/MiniPayAuthWrapper'
+import TurnstileCaptcha, { isTurnstileConfigured } from '@/components/auth/TurnstileCaptcha'
 
 const Login = () => {
   // ALL HOOKS AT THE TOP
@@ -19,6 +20,8 @@ const Login = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [captchaToken, setCaptchaToken] = useState('')
+  const [captchaResetKey, setCaptchaResetKey] = useState(0)
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
@@ -31,9 +34,13 @@ const Login = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+    if (isTurnstileConfigured && !captchaToken) {
+      setError('Please complete the security check before logging in.')
+      return
+    }
     setIsLoading(true)
     try {
-      const result = await signIn(formData.email, formData.password)
+      const result = await signIn(formData.email, formData.password, captchaToken || undefined)
       if (result?.error) {
         setError(result.error.message || 'Invalid credentials')
       }
@@ -42,6 +49,8 @@ const Login = () => {
       setError(loginError?.message || 'We could not complete sign-in. Please try again.')
     } finally {
       setIsLoading(false)
+      setCaptchaToken('')
+      setCaptchaResetKey(value => value + 1)
     }
   }
 
@@ -176,10 +185,12 @@ const Login = () => {
                 </Link>
               </div>
 
+              {isTurnstileConfigured && <TurnstileCaptcha key={captchaResetKey} onVerify={setCaptchaToken} />}
+
               <BrandButton 
                 type="submit" 
                 className="w-full py-6 text-base font-semibold" 
-                disabled={isLoading}
+                disabled={isLoading || (isTurnstileConfigured && !captchaToken)}
               >
                 {isLoading ? (
                   <span className="flex items-center justify-center gap-2">
