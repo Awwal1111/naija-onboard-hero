@@ -20,7 +20,6 @@ export const FaceVerificationDialog: React.FC<FaceVerificationDialogProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(false);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [detectionResult, setDetectionResult] = useState<string | null>(null);
@@ -215,7 +214,7 @@ export const FaceVerificationDialog: React.FC<FaceVerificationDialogProps> = ({
                 <Button variant="outline" onClick={() => { setCapturedImage(null); setDetectionResult(null); startCamera(); }} className="flex-1">
                   <RefreshCw className="h-4 w-4 mr-2" /> Retake
                 </Button>
-                <Button onClick={verifyFace} disabled={isVerifying} className="flex-1">
+                <Button onClick={verifyFace} disabled={true} className="flex-1">
                   <><AlertCircle className="h-4 w-4 mr-2" /> Liveness provider required</>
                 </Button>
               </div>
