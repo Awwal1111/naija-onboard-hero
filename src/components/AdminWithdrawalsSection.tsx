@@ -201,7 +201,7 @@ export const AdminWithdrawalsSection = () => {
 
                   <div className="flex gap-2 lg:flex-col">
                     <div className="text-xs text-amber-600 max-w-40">
-                      Bank payout approvals are paused while a replacement provider is configured.
+                      Payout approvals are paused until a verified replacement payment process is configured.
                     </div>
                     <BrandButton
                       variant="outline"
