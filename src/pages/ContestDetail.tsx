@@ -89,12 +89,12 @@ const ContestDetail = () => {
     }
   };
 
-  const handleSelectWinner = async (submissionId: string, freelancerId: string) => {
+  const handleSelectWinner = async (submissionId: string) => {
     if (!confirm(`Are you sure you want to select this as the winner? The prize (${formatNCDisplay(Number(contest?.prize_amount || 0))}) will be automatically transferred to the freelancer's wallet.`)) {
       return;
     }
     
-    await selectWinner(contestId!, submissionId, freelancerId);
+    await selectWinner(contestId!, submissionId);
     loadSubmissions();
   };
 
@@ -429,7 +429,7 @@ const ContestDetail = () => {
                             )}
                             <Button 
                               size="sm"
-                              onClick={() => handleSelectWinner(submission.id, submission.freelancer_id)}
+                              onClick={() => handleSelectWinner(submission.id)}
                             >
                               <Trophy className="h-4 w-4 mr-1" />
                               Select Winner
