@@ -23,9 +23,8 @@ export const Connections = () => {
     // Set up real-time subscriptions
     const channel = supabase
       .channel('connections_updates')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'connections' }, () => {
-        refetch()
-      })
+      // Connected.tsx owns the connections-table subscription.
+      // Keep this parent channel focused on requests to avoid duplicate listeners.
       .on('postgres_changes', { event: '*', schema: 'public', table: 'connection_requests' }, () => {
         refetch()
       })
