@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/hooks/useAuth'
@@ -49,6 +49,8 @@ export default function PayLink() {
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Reuse the same key after network failures so a retry cannot send twice.
+  const transferIdempotencyKey = useRef<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -104,6 +106,7 @@ export default function PayLink() {
     if (pin.length !== 4) return toast.error('Enter your 4-digit PIN')
 
     setSubmitting(true)
+    if (!request) transferIdempotencyKey.current ||= crypto.randomUUID()
     try {
       const { data, error: fnErr } = await supabase.functions.invoke('pay-via-link', {
         body: {
@@ -111,12 +114,14 @@ export default function PayLink() {
           amount: amt,
           pin,
           request_id: request?.id || null,
+          idempotency_key: request ? undefined : transferIdempotencyKey.current,
         },
       })
       if (fnErr) throw fnErr
       if (!(data as any)?.success) throw new Error((data as any)?.error || 'Payment failed')
 
       await refreshWallet()
+      transferIdempotencyKey.current = null
       setDone(true)
       toast.success(`Sent ${formatNCDisplay(amt)} to ${recipient.full_name || 'recipient'}`)
     } catch (e: any) {
