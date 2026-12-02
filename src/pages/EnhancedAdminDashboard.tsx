@@ -25,7 +25,6 @@ import { StorageOrphanScannerCard } from '@/components/admin/StorageOrphanScanne
 import { AdminWithdrawalsSection } from '@/components/AdminWithdrawalsSection'
 import { AdminDisputeManagement } from '@/components/AdminDisputeManagement'
 import { AdminManualDepositsSection } from '@/components/AdminManualDepositsSection'
-import { AdminAIDrawer } from '@/components/admin/AdminAIDrawer'
 import { AdminSetup } from '@/components/AdminSetup'
 import { AdminAnalyticsCharts } from '@/components/AdminAnalyticsCharts'
 import { AdminBroadcastDialog } from '@/components/AdminBroadcastDialog'
@@ -1653,7 +1652,6 @@ const EnhancedAdminDashboard = () => {
         </DialogContent>
       </Dialog>
       
-      <AdminAIDrawer />
       <AdminBroadcastDialog open={showBroadcastDialog} onOpenChange={setShowBroadcastDialog} />
     </div>
   )
