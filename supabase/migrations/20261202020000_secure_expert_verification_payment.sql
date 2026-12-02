@@ -1,3 +1,6 @@
+-- Remove the legacy caller-supplied-user overload; all clients use the auth.uid()-bound RPC.
+DROP FUNCTION IF EXISTS public.pay_expert_verification_fee(uuid);
+
 -- Secure the existing 5,000 NC expert-verification payment and admin review.
 -- Payment is debited and recorded atomically; browser clients cannot forge paid status.
 
