@@ -27,14 +27,12 @@ serve(async (req) => {
     if (!authHeader?.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
 
     const url = Deno.env.get("SUPABASE_URL") ?? "";
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const authClient = createClient(url, anonKey);
+    const authClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY") ?? "");
     const token = authHeader.slice("Bearer ".length);
     const { data: { user }, error: authError } = await authClient.auth.getUser(token);
     if (authError || !user) return json({ error: "Unauthorized" }, 401);
 
-    const admin = createClient(url, serviceKey);
+    const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
     const { data: role, error: roleError } = await admin
       .from("user_roles")
       .select("role")
@@ -49,12 +47,12 @@ serve(async (req) => {
       return json({ error: "Invalid payout action" }, 400);
     }
 
-    // Paystack has been retired. Never initiate an external transfer or mark
-    // a bank payout as paid/approved without a verified replacement payment rail.
+    // All automated payout approvals are disabled until a verified replacement
+    // rail/manual workflow is deployed. Do not mark funds paid without proof.
     if (body.action === "approve") {
       return json({
-        error: "Paystack has been removed. Bank payout approval is paused until a replacement payment process is configured. The request and reserved funds remain unchanged.",
-        code: "BANK_PAYOUT_PROVIDER_REMOVED",
+        error: "Payout approvals are paused until a verified replacement payment process is configured. The request and reserved funds remain unchanged.",
+        code: "PAYOUT_PROVIDER_REMOVED",
       }, 409);
     }
 
