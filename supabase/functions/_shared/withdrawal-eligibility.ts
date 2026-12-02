@@ -2,6 +2,7 @@ import { getWithdrawalAccountAgeError } from "./account-age.ts";
 
 type EligibilityClient = {
   from: (table: string) => any;
+  rpc: (name: string, args: Record<string, unknown>) => any;
 };
 
 export async function assertWithdrawalEligible(
@@ -9,6 +10,10 @@ export async function assertWithdrawalEligible(
   userId: string,
   authCreatedAt: string | undefined,
 ): Promise<void> {
+  const { data: restricted, error: restrictionError } = await admin.rpc("is_account_restricted", { p_user_id: userId });
+  if (restrictionError) throw new Error("Unable to verify account restrictions. Please try again.");
+  if (restricted === true) throw new Error("Withdrawals are unavailable while your account is restricted. Contact support.");
+
   const ageError = getWithdrawalAccountAgeError(authCreatedAt);
   if (ageError) throw new Error(ageError);
 

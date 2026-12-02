@@ -712,7 +712,7 @@ const EnhancedAdminDashboard = () => {
   const fetchDashboardData = async () => {
     try {
       // Parallel fetch with explicit columns and tight limits to reduce egress
-      const [usersRes, postsRes, jobPostsRes, applicationsRes] = await Promise.all([
+      const [usersRes, postsRes, jobPostsRes, applicationsRes, restrictionsRes] = await Promise.all([
         supabase
           .from('profiles')
           .select('user_id, full_name, profile_picture_url, profession, is_expert, expert_verified_at, open_to_work, created_at, wallet_balance')
@@ -733,9 +733,17 @@ const EnhancedAdminDashboard = () => {
           .select('id, status, submitted_at, user_id, full_name')
           .order('submitted_at', { ascending: false })
           .limit(50),
+        supabase
+          .from('account_restrictions')
+          .select('user_id')
+          .is('lifted_at', null)
+          .or('expires_at.is.null,expires_at.gt.' + new Date().toISOString()),
       ])
 
-      const usersData = usersRes.data
+      if (usersRes.error) throw usersRes.error
+      if (restrictionsRes.error) throw restrictionsRes.error
+      const restrictedUserIds = new Set((restrictionsRes.data || []).map((r: { user_id: string }) => r.user_id))
+      const usersData = (usersRes.data || []).map(user => ({ ...user, account_restricted: restrictedUserIds.has(user.user_id) }))
       const postsData = postsRes.data
       const jobPostsData = jobPostsRes.data
       const applicationsData = applicationsRes.data
@@ -773,64 +781,32 @@ const EnhancedAdminDashboard = () => {
 
   const handleUserAction = async (userId: string, action: 'ban' | 'unban' | 'promote') => {
     try {
-      let updateData: any = {}
-      let notificationTitle = ''
-      let notificationMessage = ''
-      
-      switch (action) {
-        case 'ban':
-          // Mark user as banned via a metadata approach (profiles don't have a banned field)
-          updateData = { open_to_work: false }
-          notificationTitle = 'Account Restricted'
-          notificationMessage = 'Your account has been restricted by an administrator. Please contact support for more information.'
-          break
-        case 'unban':
-          updateData = { open_to_work: true }
-          notificationTitle = 'Account Restored'
-          notificationMessage = 'Your account restrictions have been removed. Welcome back!'
-          break
-        case 'promote':
-          updateData = { is_expert: true, expert_verified_at: new Date().toISOString() }
-          notificationTitle = '🎉 Expert Status Granted!'
-          notificationMessage = 'You have been promoted to Expert status! You can now create gigs, host classes, and access expert features.'
-          break
+      if (!userId || userId === 'undefined') throw new Error('Target user ID is missing. Refresh the admin dashboard and try again.')
+
+      if (action === 'ban' || action === 'unban') {
+        const reason = action === 'ban'
+          ? window.prompt('Reason for restricting this account (required):')?.trim()
+          : (window.prompt('Reason for lifting this restriction (optional):') || '').trim()
+        if (action === 'ban' && (!reason || reason.length < 3)) return
+
+        const { data, error } = await supabase.functions.invoke('admin-account-restriction', {
+          body: { userId, action, reason }
+        })
+        if (error) throw new Error(error.message || 'Account restriction request failed')
+        if (!data?.success) throw new Error(data?.error || data?.warning || 'Account restriction request failed')
+        toast({ title: action === 'ban' ? 'Account Restricted' : 'Account Unbanned', description: action === 'ban' ? 'The account is restricted. Its wallet and transaction history remain intact.' : 'The restriction has been lifted. The user can sign in again.' })
+      } else {
+        const { error } = await supabase.from('profiles')
+          .update({ is_expert: true, expert_verified_at: new Date().toISOString() })
+          .eq('user_id', userId)
+        if (error) throw error
+        toast({ title: 'Action Completed', description: 'User promoted to Expert successfully.' })
       }
 
-      const { error } = await supabase
-        .from('profiles')
-        .update(updateData)
-        .eq('user_id', userId)
-
-      if (error) throw error
-
-      // Send notification to user
-      await supabase.functions.invoke('send-notification', {
-        body: {
-          userId,
-          type: `admin_${action}`,
-          title: notificationTitle,
-          message: notificationMessage,
-          sendEmail: action === 'promote',
-          emailTemplate: 'general',
-          metadata: {
-            actionUrl: 'https://naijalancers.name.ng/profile',
-            actionText: 'View Profile',
-          }
-        }
-      })
-
-      toast({
-        title: "Action Completed",
-        description: `User ${action} action completed successfully`,
-      })
-      
       fetchDashboardData()
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: `Failed to ${action} user`,
-        variant: "destructive"
-      })
+    } catch (error: any) {
+      console.error('[admin] User action failed:', error)
+      toast({ title: 'Action Failed', description: error?.message || `Failed to ${action} user`, variant: 'destructive' })
     }
   }
 
@@ -1203,13 +1179,13 @@ const EnhancedAdminDashboard = () => {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleUserAction(user.id, 'promote')}>
+                            <DropdownMenuItem onClick={() => handleUserAction(user.user_id, 'promote')}>
                               <Award className="h-4 w-4 mr-2" />
                               Promote to Expert
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleUserAction(user.id, 'ban')} className="text-red-600">
+                            <DropdownMenuItem onClick={() => handleUserAction(user.user_id, user.account_restricted ? 'unban' : 'ban')} className="text-red-600">
                               <Ban className="h-4 w-4 mr-2" />
-                              Ban User
+                              {user.account_restricted ? 'Unban User' : 'Ban User'}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
