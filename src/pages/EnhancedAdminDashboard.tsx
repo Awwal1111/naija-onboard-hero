@@ -29,6 +29,7 @@ import { AdminSetup } from '@/components/AdminSetup'
 import { AdminAnalyticsCharts } from '@/components/AdminAnalyticsCharts'
 import { AdminBroadcastDialog } from '@/components/AdminBroadcastDialog'
 import { AdminExpertVerification } from '@/components/AdminExpertVerification'
+import { AdminIdentityReview } from '@/components/AdminIdentityReview'
 import AdminAdsSection from '@/components/AdminAdsSection'
 import AdminAPISalesSection from '@/components/AdminAPISalesSection'
 import { CommunicationAnalyticsCard } from '@/components/admin/CommunicationAnalyticsCard'
@@ -1310,6 +1311,7 @@ const EnhancedAdminDashboard = () => {
                 <TabsList className="inline-flex w-full min-w-max">
                   <TabsTrigger value="expert">Expert Applications</TabsTrigger>
                   <TabsTrigger value="verification">Expert Verification</TabsTrigger>
+                  <TabsTrigger value="identity-review">Identity Review</TabsTrigger>
                   <TabsTrigger value="referral">Tasks</TabsTrigger>
                   <TabsTrigger value="withdrawals">Withdrawals</TabsTrigger>
                   <TabsTrigger value="disputes">Disputes</TabsTrigger>
@@ -1335,6 +1337,10 @@ const EnhancedAdminDashboard = () => {
 
               <TabsContent value="verification">
                 <AdminExpertVerification />
+              </TabsContent>
+
+              <TabsContent value="identity-review">
+                <AdminIdentityReview />
               </TabsContent>
 
               <TabsContent value="referral">
