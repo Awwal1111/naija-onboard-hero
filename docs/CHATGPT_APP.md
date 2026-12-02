@@ -4,7 +4,7 @@ This is the first read-only MCP server for the NaijaLancers marketplace.
 
 ## Tools in v1
 
-- `search_freelancers`: searches the existing `get_public_experts()` RPC. It returns only public directory fields and uses `expert_verified_at` for the verified-expert label, matching the existing public expert directory.
+- `search_freelancers`: searches the existing `get_public_experts()` RPC. It returns only public directory fields and uses the explicit `is_verified_expert` result for the paid and admin-approved Verified Expert label.
 - `search_gigs`: searches the existing `get_public_gigs()` RPC and returns active public service listings.
 - `search_jobs`: searches job posts that are both open and approved for public viewing.
 
