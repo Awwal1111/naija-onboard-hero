@@ -27,15 +27,16 @@ export async function assertWithdrawalEligible(
   if (skillsError) throw new Error("Unable to verify your profile skills. Please try again.");
   if (!skillCount) throw new Error("Add at least one skill to your profile before withdrawing.");
 
-  const { data: ban, error: banError } = await admin
+  const { data: bans, error: banError } = await admin
     .from("user_violations")
     .select("is_banned, ban_expires_at")
     .eq("user_id", userId)
-    .eq("is_banned", true)
-    .limit(1)
-    .maybeSingle();
+    .eq("is_banned", true);
   if (banError) throw new Error("Unable to verify account restrictions. Please try again.");
-  if (ban && (!ban.ban_expires_at || Date.parse(ban.ban_expires_at) > Date.now())) {
+  const activelyBanned = (bans ?? []).some((ban: { ban_expires_at: string | null }) =>
+    !ban.ban_expires_at || Date.parse(ban.ban_expires_at) > Date.now()
+  );
+  if (activelyBanned) {
     throw new Error("Withdrawals are unavailable while your account is restricted. Contact support.");
   }
 
