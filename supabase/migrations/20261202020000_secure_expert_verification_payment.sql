@@ -75,7 +75,7 @@ BEGIN
     user_id, amount, currency, kind, status, reference, metadata
   )
   VALUES (
-    v_user, -5000, 'NGN', 'expert_verification_fee', 'completed',
+    v_user, -5000, 'NC', 'expert_verification_fee', 'completed',
     'Expert verification fee (5,000 NC)',
     jsonb_build_object('expert_verification_payment_id', v_payment_id, 'source', 'trusted_rpc')
   );
