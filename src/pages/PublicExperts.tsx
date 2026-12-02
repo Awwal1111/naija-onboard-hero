@@ -9,7 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CategoryChips } from '@/components/experts/CategoryChips';
-import { ArrowLeft, Star, MapPin, Lock, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Star, MapPin, Lock } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface Expert {
@@ -24,7 +24,7 @@ interface Expert {
   rating_count: number | null;
   skill_category: string | null;
   years_experience: number | null;
-  expert_verified_at: string | null;
+  is_verified_expert: boolean;
 }
 
 const PublicExperts = () => {
@@ -180,10 +180,11 @@ const PublicExperts = () => {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5">
                             <h2 className="font-semibold truncate">{expert.full_name}</h2>
-                            {expert.expert_verified_at && <CheckCircle className="h-4 w-4 text-primary shrink-0" />}
+                            <Badge variant="secondary" className="shrink-0">Expert</Badge>
                           </div>
                           <p className="text-sm text-muted-foreground truncate">{expert.profession}</p>
                           {expert.skill_category && <Badge variant="outline" className="mt-1 text-xs">{expert.skill_category}</Badge>}
+                          {expert.is_verified_expert && <Badge variant="outline" className="mt-1 text-xs">Verified Expert</Badge>}
                           {expert.years_experience != null && <p className="text-xs text-muted-foreground mt-1">{expert.years_experience} years experience</p>}
                           {expert.state_name && (
                             <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
