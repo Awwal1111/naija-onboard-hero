@@ -5,12 +5,13 @@ import { useToast } from '@/hooks/use-toast'
 import { useAuthContext } from '@/contexts/AuthContext'
 import { useLoginLogger } from '@/hooks/useLoginLogger'
 import { throttleCheck, throttleRecord, throttleReset, formatWait } from '@/lib/authThrottle'
+import { checkPwnedPassword } from '@/lib/pwnedPassword'
 
 
 /**
  * useAuth - provides auth state from the centralized AuthProvider
  * plus action methods (signIn, signUp, signOut, etc.)
- * 
+ *
  * CRITICAL: Auth state (user, session, loading) comes from AuthContext
  * which has exactly ONE onAuthStateChange subscription for the entire app.
  * This prevents the 14+ duplicate INITIAL_SESSION events that were causing
@@ -27,7 +28,7 @@ export const useAuth = () => {
   const checkProfileAndRedirect = useCallback(async (authUser: any, isSignup: boolean = false) => {
     try {
       await new Promise(resolve => setTimeout(resolve, 500))
-      
+
       const { data: profile } = await supabase
         .from('profiles')
         .select('full_name, state_name, lga_name')
@@ -38,14 +39,14 @@ export const useAuth = () => {
         navigate('/onboarding')
         return
       }
-      
+
       const isOnboardingComplete = profile.full_name && profile.state_name && profile.lga_name
-      
+
       if (isSignup) {
         navigate(isOnboardingComplete ? '/feed' : '/onboarding')
         return
       }
-      
+
       navigate(isOnboardingComplete ? '/feed' : '/onboarding')
     } catch (error) {
       console.error('Error checking profile:', error)
@@ -64,6 +65,31 @@ export const useAuth = () => {
     }
   }, [user, checkProfileAndRedirect])
 
+  // Screen passwords locally using HIBP's k-anonymity range API.
+  // The password itself and the full hash are never sent to the service.
+  const validatePasswordAgainstBreaches = useCallback(async (password: string) => {
+    const result = await checkPwnedPassword(password)
+    if (result.status === 'compromised') {
+      const error = { message: 'This password has appeared in known data breaches. Please choose a different password.' }
+      toast({
+        title: 'Choose a safer password',
+        description: 'This password has been exposed in previous data breaches. Please use a new, unique password.',
+        variant: 'destructive',
+      })
+      return { error }
+    }
+    if (result.status === 'unavailable') {
+      const error = { message: 'We could not verify this password securely. Please try again shortly.' }
+      toast({
+        title: 'Password security check unavailable',
+        description: 'We could not complete the breach check. Your password has not been submitted; please try again.',
+        variant: 'destructive',
+      })
+      return { error }
+    }
+    return { error: null }
+  }, [toast])
+
   const signUp = useCallback(async (email: string, password: string, fullName?: string, partnerSlug?: string | null, consent?: { acceptedTermsAt: string; termsVersion: string; privacyVersion: string; telegramNotifications: boolean; marketingUpdates: boolean }, captchaToken?: string) => {
     if (!email || !email.trim()) {
       const error = { message: "Email is required" }
@@ -77,6 +103,7 @@ export const useAuth = () => {
       return { error }
     }
 
+    // Check the local signup throttle before making any external breach-check request.
     const signupLock = throttleCheck('signup', email)
     if (signupLock > 0) {
       const error = { message: "Too many sign-up attempts" }
@@ -87,8 +114,11 @@ export const useAuth = () => {
       })
       return { error }
     }
-    try {
 
+    const passwordCheck = await validatePasswordAgainstBreaches(password)
+    if (passwordCheck.error) return passwordCheck
+
+    try {
       const { error, data } = await supabase.auth.signUp({
         email: email.trim(),
         password,
@@ -125,7 +155,7 @@ export const useAuth = () => {
       toast({ title: "Sign up failed", description: error.message, variant: "destructive" })
       return { error }
     }
-  }, [checkProfileAndRedirect, toast])
+  }, [checkProfileAndRedirect, toast, validatePasswordAgainstBreaches])
 
   const signIn = useCallback(async (email: string, password: string, captchaToken?: string) => {
     if (!email || !email.trim()) {
@@ -182,7 +212,7 @@ export const useAuth = () => {
       ? `${window.location.origin}/`
       : `${window.location.protocol}//${window.location.host}/`
     const redirectUrl = redirectTo || defaultRedirectUrl
-    
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: redirectUrl }
@@ -223,6 +253,9 @@ export const useAuth = () => {
 
 
   const updatePassword = useCallback(async (password: string) => {
+    const passwordCheck = await validatePasswordAgainstBreaches(password)
+    if (passwordCheck.error) return passwordCheck
+
     const { error } = await supabase.auth.updateUser({ password })
     if (error) {
       toast({ title: "Password update failed", description: error.message, variant: "destructive" })
@@ -231,7 +264,7 @@ export const useAuth = () => {
       navigate('/feed')
     }
     return { error }
-  }, [toast, navigate])
+  }, [toast, navigate, validatePasswordAgainstBreaches])
 
   const signOut = useCallback(async () => {
     sessionStorage.removeItem('hasAuthRedirect')
