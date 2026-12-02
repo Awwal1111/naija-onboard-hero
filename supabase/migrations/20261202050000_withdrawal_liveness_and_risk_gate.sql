@@ -1,4 +1,5 @@
 -- Require trusted provider-backed face liveness for withdrawals.
+-- Preserve existing verification flags and records; this migration is additive.
 -- Legacy client-side selfie checks are deliberately invalidated: they did not prove liveness or face ownership.
 
 CREATE TABLE IF NOT EXISTS public.withdrawal_face_verifications (
@@ -14,6 +15,11 @@ CREATE TABLE IF NOT EXISTS public.withdrawal_face_verifications (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (provider, provider_reference)
 );
+ALTER TABLE public.identity_verifications ADD COLUMN IF NOT EXISTS id_number_fingerprint text;
+CREATE UNIQUE INDEX IF NOT EXISTS identity_verifications_fingerprint_unique
+  ON public.identity_verifications (id_number_fingerprint)
+  WHERE id_number_fingerprint IS NOT NULL;
+
 CREATE INDEX IF NOT EXISTS withdrawal_face_verifications_user_status_idx
   ON public.withdrawal_face_verifications(user_id, status, verified_at DESC);
 ALTER TABLE public.withdrawal_face_verifications ENABLE ROW LEVEL SECURITY;
@@ -36,10 +42,7 @@ REVOKE ALL ON public.withdrawal_security_events FROM PUBLIC, anon, authenticated
 GRANT ALL ON public.withdrawal_security_events TO service_role;
 
 -- A previous client-side pixel heuristic could set this flag directly.
--- Clear legacy flags before installing the guard; no existing selfie-only result is accepted as liveness.
-UPDATE public.profiles
-SET face_verified = false, face_verified_at = NULL
-WHERE face_verified IS DISTINCT FROM false OR face_verified_at IS NOT NULL;
+-- Preserve existing profile face-verification state; legacy results are not promoted to provider-backed liveness.
 
 CREATE OR REPLACE FUNCTION public.guard_trusted_face_verification()
 RETURNS trigger
