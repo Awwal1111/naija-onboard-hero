@@ -64,7 +64,7 @@ export const AIExpertRecommendations: React.FC<AIExpertRecommendationsProps> = (
         }
 
         // Verified expert
-        if (expert.expert_verified_at) {
+        if (expert.is_verified_expert) {
           score += 30
           reasons.push({
             icon: <Shield className="h-3 w-3 text-green-500" />,
