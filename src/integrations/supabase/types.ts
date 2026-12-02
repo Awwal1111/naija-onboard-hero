@@ -4384,6 +4384,8 @@ export type Database = {
       }
       mini_apps: {
         Row: {
+          support_email: string | null
+          support_phone: string | null
           admin_notes: string | null
           app_description: string
           app_icon_url: string | null
@@ -4411,6 +4413,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          support_email?: string | null
+          support_phone?: string | null
           admin_notes?: string | null
           app_description: string
           app_icon_url?: string | null
@@ -4437,6 +4441,8 @@ export type Database = {
           webhook_url?: string | null
         }
         Update: {
+          support_email?: string | null
+          support_phone?: string | null
           admin_notes?: string | null
           app_description?: string
           app_icon_url?: string | null
