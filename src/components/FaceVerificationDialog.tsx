@@ -2,9 +2,6 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { Camera, CheckCircle, RefreshCw, X, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-import { useProfile } from '@/hooks/useProfile';
 
 interface FaceVerificationDialogProps {
   isVerified?: boolean;
@@ -29,8 +26,6 @@ export const FaceVerificationDialog: React.FC<FaceVerificationDialogProps> = ({
   const [detectionResult, setDetectionResult] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const { toast } = useToast();
-  const { refetch } = useProfile();
 
   const startCamera = useCallback(async () => {
     try {
@@ -119,41 +114,7 @@ export const FaceVerificationDialog: React.FC<FaceVerificationDialogProps> = ({
   };
 
   const verifyFace = async () => {
-    if (!capturedImage) return;
-    setIsVerifying(true);
-    setError(null);
-
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-
-      // EGRESS OPTIMIZATION: no longer upload the selfie to Supabase Storage.
-      // Face check is performed client-side (skin-tone detection above) and we
-      // simply mark the profile as face-verified. This eliminates the storage
-      // egress cost while keeping the liveness gate in place.
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({
-          face_verified: true,
-          face_verified_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        })
-        .eq('user_id', user.id);
-
-      if (updateError) throw updateError;
-
-      toast({
-        title: "Face Verified!",
-        description: "Your identity selfie has been verified.",
-      });
-      refetch();
-      onVerified?.();
-      setIsOpen(false);
-    } catch (err: any) {
-      setError(err.message || 'Verification failed');
-    } finally {
-      setIsVerifying(false);
-    }
+    setError('Camera capture and local pixel checks cannot prove liveness or match a person to an identity. Complete provider-backed face verification when it is available; this selfie will not authorize withdrawals.');
   };
 
 
@@ -189,7 +150,7 @@ export const FaceVerificationDialog: React.FC<FaceVerificationDialogProps> = ({
             Face Verification
           </DialogTitle>
           <DialogDescription>
-            Take a clear selfie to verify your identity. No external API - processed locally.
+            Camera preview only. Withdrawal verification requires trusted provider-backed liveness and face matching.
           </DialogDescription>
         </DialogHeader>
         
@@ -207,11 +168,11 @@ export const FaceVerificationDialog: React.FC<FaceVerificationDialogProps> = ({
                 <Camera className="h-12 w-12 text-muted-foreground" />
               </div>
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">Open-source face verification</p>
+                <p className="text-sm text-muted-foreground">Camera preview only — not identity verification</p>
                 <ul className="text-xs text-muted-foreground list-disc list-inside text-left">
                   <li>Ensure good lighting</li>
                   <li>Look directly at the camera</li>
-                  <li>Photo stored securely</li>
+                  <li>A trusted verification provider must confirm liveness and face match</li>
                 </ul>
               </div>
               <Button onClick={startCamera} className="w-full">
@@ -255,11 +216,7 @@ export const FaceVerificationDialog: React.FC<FaceVerificationDialogProps> = ({
                   <RefreshCw className="h-4 w-4 mr-2" /> Retake
                 </Button>
                 <Button onClick={verifyFace} disabled={isVerifying} className="flex-1">
-                  {isVerifying ? (
-                    <><RefreshCw className="h-4 w-4 mr-2 animate-spin" /> Verifying...</>
-                  ) : (
-                    <><CheckCircle className="h-4 w-4 mr-2" /> Verify</>
-                  )}
+                  <><AlertCircle className="h-4 w-4 mr-2" /> Liveness provider required</>
                 </Button>
               </div>
             </div>
