@@ -67,7 +67,16 @@ export async function assertWithdrawalEligible(
   }
   if (risk >= 70) throw new Error("This withdrawal requires security review. Please contact support.");
   if (risk >= 50) throw new Error("This withdrawal is on hold for a security review.");
-  if (risk >= 30 && profile.identity_verified !== true) {
-    throw new Error("Additional identity verification is required before this withdrawal.");
+  if (risk >= 30) {
+    const { data: governmentIdCheck, error: identityError } = await admin
+      .from("identity_verifications")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("status", "verified")
+      .in("verification_type", ["nin", "bvn"])
+      .limit(1)
+      .maybeSingle();
+    if (identityError) throw new Error("Unable to verify additional identity requirements. Please try again.");
+    if (!governmentIdCheck) throw new Error("Additional NIN or BVN verification is required for this withdrawal.");
   }
 }
