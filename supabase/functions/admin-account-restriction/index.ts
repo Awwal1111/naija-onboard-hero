@@ -22,8 +22,8 @@ serve(async (req) => {
     const caller = createClient(url, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
     const { data: authData, error: authError } = await caller.auth.getUser();
     if (authError || !authData.user) return json({ error: "Invalid session" }, 401);
-    const { data: isAdmin, error: roleError } = await caller.rpc("is_admin_user");
-    if (roleError || isAdmin !== true) return json({ error: "Admin access required" }, 403);
+    const { data: isAdmin, error: roleError } = await caller.rpc("get_user_admin_role");
+    if (roleError || !["admin", "super_admin"].includes(isAdmin)) return json({ error: "Admin access required" }, 403);
 
     const body = await req.json();
     const userId = typeof body.userId === "string" ? body.userId : "";
