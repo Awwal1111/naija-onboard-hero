@@ -12,10 +12,12 @@ INSERT INTO auth.users(id,email,created_at) VALUES
  ('00000000-0000-0000-0000-000000000009','risk@test.local',now()-interval '48 hours'),
  ('00000000-0000-0000-0000-000000000010','recipient5@test.local',now()-interval '48 hours'),
  ('00000000-0000-0000-0000-000000000011','foreign@test.local',now()-interval '48 hours'),
- ('00000000-0000-0000-0000-000000000012','recipient6@test.local',now()-interval '48 hours');
+ ('00000000-0000-0000-0000-000000000012','recipient6@test.local',now()-interval '48 hours'),
+ ('00000000-0000-0000-0000-000000000013','ng_missing_location@test.local',now()-interval '48 hours'),
+ ('00000000-0000-0000-0000-000000000014','recipient7@test.local',now()-interval '48 hours');
 INSERT INTO public.profiles(user_id,full_name,profession,state_name,lga_name,country_code,risk_score,wallet_balance,balance_withdrawable,balance_non_withdrawable)
 SELECT id,'Test User','Designer','Lagos','Ikeja','NG',0,100,100,0 FROM auth.users
-WHERE id IN ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002');
+WHERE id = '00000000-0000-0000-0000-000000000001';
 INSERT INTO public.profiles(user_id,full_name,profession,state_name,lga_name,country_code,risk_score,wallet_balance,balance_withdrawable,balance_non_withdrawable)
 VALUES
  ('00000000-0000-0000-0000-000000000003','Sender 2','Designer','Lagos','Ikeja','NG',0,100,0,100),
@@ -27,7 +29,9 @@ VALUES
  ('00000000-0000-0000-0000-000000000009','Risky','Designer','Lagos','Ikeja','NG',21,100,100,0),
  ('00000000-0000-0000-0000-000000000010','Recipient 5','Designer',null,null,'US',0,0,0,0),
  ('00000000-0000-0000-0000-000000000011','Foreign','Designer',null,null,'US',20,100,100,0),
- ('00000000-0000-0000-0000-000000000012','Recipient 6','Designer',null,null,'GB',0,0,0,0);
+ ('00000000-0000-0000-0000-000000000012','Recipient 6','Designer',null,null,'GB',0,0,0,0),
+ ('00000000-0000-0000-0000-000000000013','NG Missing Location','Designer',null,null,'NG',0,100,100,0),
+ ('00000000-0000-0000-0000-000000000014','Recipient 7','Designer',null,null,'US',0,0,0,0);
 INSERT INTO public.user_secrets(user_id,transaction_pin_hash)
 SELECT id, public.crypt('1234', public.gen_salt('bf')) FROM auth.users;
 DO $$
@@ -48,6 +52,8 @@ BEGIN
  r:=public.transfer_funds('00000000-0000-0000-0000-000000000009','recipient5@test.local',10,'1234');
  IF coalesce((r->>'success')::boolean,false) THEN RAISE EXCEPTION 'risk score 21 was allowed'; END IF;
  r:=public.transfer_funds('00000000-0000-0000-0000-000000000011','recipient6@test.local',10,'1234');
- IF NOT coalesce((r->>'success')::boolean,false) THEN RAISE EXCEPTION 'foreign account without Nigerian state/LGA was blocked: %',r; END IF;
- RAISE NOTICE 'PASS: withdrawable, non-withdrawable, mixed, 24h, risk >20, and foreign profile cases';
+ IF NOT coalesce((r->>'success')::boolean,false) THEN RAISE EXCEPTION 'foreign account with risk score 20 and no Nigerian state/LGA was blocked: %',r; END IF;
+ r:=public.transfer_funds('00000000-0000-0000-0000-000000000013','recipient7@test.local',10,'1234');
+ IF coalesce((r->>'success')::boolean,false) THEN RAISE EXCEPTION 'Nigerian account missing state/LGA was allowed'; END IF;
+ RAISE NOTICE 'PASS: balance classification, 24h, risk threshold, Nigerian location, and foreign profile cases';
 END $$;
