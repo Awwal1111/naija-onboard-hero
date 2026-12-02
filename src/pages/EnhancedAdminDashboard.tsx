@@ -1291,6 +1291,7 @@ const EnhancedAdminDashboard = () => {
                   <TabsTrigger value="referral">Tasks</TabsTrigger>
                   <TabsTrigger value="withdrawals">Withdrawals</TabsTrigger>
                   <TabsTrigger value="disputes">Disputes</TabsTrigger>
+                  <TabsTrigger value="escrows">Escrows</TabsTrigger>
                 </TabsList>
               </div>
 
@@ -1336,6 +1337,10 @@ const EnhancedAdminDashboard = () => {
                     <AdminDisputeManagement />
                   </CardContent>
                 </Card>
+              </TabsContent>
+
+              <TabsContent value="escrows">
+                <AdminEscrowOverview />
               </TabsContent>
             </Tabs>
           </TabsContent>
