@@ -129,6 +129,7 @@ export interface PersonalizedExpert {
   connections_count: number
   is_expert: boolean
   expert_verified_at?: string | null
+  is_verified_expert?: boolean
   is_boosted: boolean
   boost_expires_at?: string | null
   is_premium: boolean
