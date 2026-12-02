@@ -32,13 +32,13 @@ CREATE INDEX IF NOT EXISTS idx_safepay_payment_links_seller_created
 CREATE INDEX IF NOT EXISTS idx_safepay_payment_links_pending_expiry
   ON public.safepay_payment_links (expires_at)
   WHERE status = 'pending';
-CREATE INDEX IF NOT EXISTS idx_safepay_transactions_payment_link
-  ON public.safepay_transactions (payment_link_id)
-  WHERE payment_link_id IS NOT NULL;
-
 ALTER TABLE public.safepay_transactions
   ADD COLUMN IF NOT EXISTS payment_link_id uuid,
   ADD COLUMN IF NOT EXISTS funding_wallet_transaction_id uuid;
+
+CREATE INDEX IF NOT EXISTS idx_safepay_transactions_payment_link
+  ON public.safepay_transactions (payment_link_id)
+  WHERE payment_link_id IS NOT NULL;
 
 DO $$
 BEGIN
