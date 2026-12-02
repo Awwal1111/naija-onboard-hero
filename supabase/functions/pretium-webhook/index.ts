@@ -73,17 +73,22 @@ serve(async (req) => {
       return new Response("ok", { headers: corsHeaders });
     }
 
-    // Claim the on-ramp release atomically: only the first request that moves the row
-    // to "released" may credit NC. A replayed or simultaneous webhook finds the row
-    // already released and credits nothing.
-    let claimedRelease = false;
+    // Settle on-ramp release, wallet balance, and ledger entry in one DB transaction.
+    // The RPC locks the provider row and safely returns duplicate on replay.
     if (row.type === "onramp" && isReleased) {
-      const { data: claimedRows } = await supabase.from("pretium_transactions")
-        .update({ status: "released", updated_at: new Date().toISOString() })
-        .eq("id", row.id)
-        .neq("status", "released")
-        .select("id");
-      claimedRelease = (claimedRows?.length ?? 0) > 0;
+      const { data: settled, error: settlementError } = await supabase.rpc("settle_pretium_onramp_release_once", {
+        p_reference: reference,
+        p_receipt: receipt,
+        p_transaction_code: txCode,
+        p_webhook_payload: payload,
+      });
+      if (settlementError || !settled?.success) {
+        console.error("[PRETIUM-WEBHOOK] atomic on-ramp settlement failed", {
+          reference, error: settlementError?.message || settled?.error,
+        });
+        return new Response("settlement failed; retry required", { status: 500, headers: corsHeaders });
+      }
+      return new Response("ok", { headers: corsHeaders });
     }
 
     // Update the pretium tx itself
@@ -116,38 +121,6 @@ serve(async (req) => {
           reference, error: walletUpdateError.message,
         });
         return new Response("reconciliation required", { status: 500, headers: corsHeaders });
-      }
-    }
-
-    // ===== On-ramp: when funds released to user wallet, credit NC balance =====
-    if (row.type === "onramp" && (isReleased || status === "COMPLETE")) {
-      // Only credit on the asset-release event (final), not the first collection event.
-      const shouldCredit = claimedRelease;
-      if (shouldCredit) {
-        const fiat = Number(row.fiat_amount || 0);
-        const usdt = fiat * (USDT_PER_FIAT[row.currency] || 0);
-        const nc = Math.round(usdt * NC_PER_USDT);
-
-        if (nc > 0) {
-          // Atomic credit (the old read-then-write could lose or double a credit).
-          const { data: credited } = await supabase.rpc("credit_user_balances", {
-            p_user_id: row.user_id, p_wallet: nc, p_withdrawable: nc,
-          });
-          if (credited === true) {
-            await supabase.from("wallet_transactions").insert({
-              user_id: row.user_id,
-              amount: nc,
-              currency: "NC",
-              kind: "deposit",
-              status: "completed",
-              reference: reference || crypto.randomUUID(),
-              metadata: {
-                provider: "pretium", fiat_currency: row.currency, fiat_amount: fiat,
-                receipt_number: receipt, transaction_code: txCode,
-              },
-            });
-          }
-        }
       }
     }
 
