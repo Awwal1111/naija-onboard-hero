@@ -68,7 +68,7 @@ CORE FEATURES:
 💰 WALLET SYSTEM (NaijaCoin - NC)
 - Platform currency: 1 NC ≈ 1 Naira
 - Two balances: Withdrawable vs Non-Withdrawable
-- Deposit via Paystack (cards, bank transfer, USDT on Celo blockchain)
+- Deposits: use only payment methods currently enabled in the Wallet screen (including supported crypto rails where available)
 - Withdraw to bank account (minimum withdrawal amounts apply)
 - Transfer NC to other users by email
 - Transaction PIN required for all transfers/withdrawals
