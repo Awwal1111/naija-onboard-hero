@@ -191,9 +191,9 @@ export const useWallet = () => {
       }))
 
       const all = [...(walletData || []), ...cryptoAsWallet]
-      const unique = all.filter((tx, i, self) =>
-        i === self.findIndex((t) => t.reference === tx.reference || t.id === tx.id)
-      )
+      // References are labels, not unique identifiers. Keep distinct rows even when
+      // two legitimate transactions share the same reference text.
+      const unique = all.filter((tx, i, self) => self.findIndex((t) => t.id === tx.id) === i)
       unique.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
       const result = unique.slice(0, 50)
       txCache.set(user.id, { data: result, ts: Date.now() })
@@ -208,6 +208,55 @@ export const useWallet = () => {
     } finally {
       txInflight.delete(user.id)
     }
+  }
+
+  // Fetch every page for exports; the on-screen feed remains capped at 50
+  // to keep normal wallet loading lightweight.
+  const fetchAllTransactions = async (): Promise<WalletTransaction[]> => {
+    if (!user) return []
+    const pageSize = 500
+    const [walletRows, cryptoRows] = await Promise.all([
+      (async () => {
+        const rows: any[] = []
+        for (let from = 0; ; from += pageSize) {
+          const { data, error } = await supabase.from('wallet_transactions')
+            .select('id, user_id, amount, kind, reference, status, created_at, currency, metadata')
+            .eq('user_id', user.id).order('created_at', { ascending: false }).range(from, from + pageSize - 1)
+          if (error) throw error
+          rows.push(...(data || []))
+          if (!data || data.length < pageSize) break
+        }
+        return rows
+      })(),
+      (async () => {
+        const rows: any[] = []
+        for (let from = 0; ; from += pageSize) {
+          const { data, error } = await supabase.from('crypto_transactions')
+            .select('id, user_id, nc_amount, crypto_amount, crypto_currency, transaction_type, status, created_at, tx_hash, wallet_address, exchange_rate')
+            .eq('user_id', user.id).neq('wallet_address', 'ivorypay_checkout')
+            .order('created_at', { ascending: false }).range(from, from + pageSize - 1)
+          if (error) throw error
+          rows.push(...(data || []))
+          if (!data || data.length < pageSize) break
+        }
+        return rows
+      })()
+    ])
+    const cryptoAsWallet: WalletTransaction[] = cryptoRows.map((ct: any) => ({
+      id: ct.id, user_id: ct.user_id,
+      amount: ct.transaction_type === 'deposit' ? ct.nc_amount : -ct.nc_amount,
+      kind: ct.transaction_type === 'deposit' ? 'crypto_deposit' : 'crypto_withdrawal',
+      reference: ct.transaction_type === 'deposit'
+        ? `Crypto deposit: ${ct.crypto_amount} ${ct.crypto_currency}`
+        : `Crypto withdrawal: ${ct.crypto_amount} ${ct.crypto_currency} to ${ct.wallet_address?.substring(0, 10)}...`,
+      status: ct.status, created_at: ct.created_at, currency: 'NGN',
+      metadata: { tx_hash: ct.tx_hash, crypto_amount: ct.crypto_amount,
+        crypto_currency: ct.crypto_currency, wallet_address: ct.wallet_address,
+        exchange_rate: ct.exchange_rate }
+    }))
+    return [...walletRows, ...cryptoAsWallet]
+      .filter((tx, i, all) => all.findIndex((row) => row.id === tx.id) === i)
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
   }
 
   const fetchEscrowPayments = async () => {
@@ -362,6 +411,7 @@ export const useWallet = () => {
     formatCurrency,
     refreshWallet: initializeWallet,
     refreshTransactions: fetchTransactions,
+    fetchAllTransactions,
     refreshEscrow: fetchEscrowPayments
   }
 }
