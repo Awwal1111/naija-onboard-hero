@@ -31,7 +31,8 @@ export function AdminEscrowOverview() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (roleLoading || !authorized) return;
+    if (roleLoading) return;
+    if (!authorized) { setLoading(false); return; }
     setLoading(true); setError(null);
     try {
       const { data, error: queryError, count } = await supabase.from("safepay_transactions")
@@ -52,8 +53,9 @@ export function AdminEscrowOverview() {
   }, [authorized, roleLoading]);
 
   useEffect(() => { void load(); }, [load]);
-  if (roleLoading || loading) return <Card><CardContent className="py-10 text-center text-muted-foreground">Loading escrow records…</CardContent></Card>;
+  if (roleLoading) return <Card><CardContent className="py-10 text-center text-muted-foreground">Checking admin access…</CardContent></Card>;
   if (!authorized) return <Alert><ShieldAlert className="h-4 w-4" /><AlertDescription>Admin access is required to view escrow records.</AlertDescription></Alert>;
+  if (loading) return <Card><CardContent className="py-10 text-center text-muted-foreground">Loading escrow records…</CardContent></Card>;
 
   const active = rows.filter(row => !["released", "complete", "cancelled", "refunded"].includes(row.status));
   const disputed = rows.filter(row => row.status === "disputed" || !!row.disputed_at);
