@@ -374,7 +374,6 @@ serve(async (req) => {
 
     if (selfieUrl) {
       profileUpdate.face_selfie_url = selfieUrl;
-      profileUpdate.face_verified = true;
     }
 
     const { error: profileError } = await supabase
