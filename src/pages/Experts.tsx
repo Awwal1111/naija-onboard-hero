@@ -111,7 +111,7 @@ const Experts = () => {
     if (user) {
       supabase
         .from('profiles')
-        .select('user_id, full_name, profile_picture_url, state_name, area, verification_level, is_expert')
+        .select('user_id, full_name, profile_picture_url, state_name, area, verification_level, is_expert, verification_status')
         .eq('user_id', user.id)
         .single()
         .then(({ data }) => setUserProfile(data))
@@ -132,8 +132,8 @@ const Experts = () => {
     relevance_score: expert.relevance_score,
     is_premium: expert.is_premium,
     is_boosted: expert.is_boosted,
-    // Derive verification_status from expert_verified_at so the badge reflects reality
-    verification_status: (expert.expert_verified_at ? 'verified' : 'unverified') as 'verified' | 'unverified',
+    // The paid verification status is separate from admin approval as an Expert.
+    verification_status: (expert.is_verified_expert ? 'verified' : 'unverified') as 'verified' | 'unverified',
     profiles: {
       full_name: expert.full_name,
       bio: expert.bio || '',
@@ -141,7 +141,7 @@ const Experts = () => {
       profile_picture_url: expert.profile_picture_url || '',
       average_rating: expert.average_rating,
       rating_count: expert.rating_count,
-      verification_status: (expert.expert_verified_at ? 'verified' : 'unverified') as 'verified' | 'unverified',
+      verification_status: (expert.is_verified_expert ? 'verified' : 'unverified') as 'verified' | 'unverified',
       connections_count: expert.connections_count,
       is_expert: expert.is_expert,
     }
@@ -228,8 +228,9 @@ const Experts = () => {
                            expert.skill_category.toLowerCase().includes(searchQuery.toLowerCase())
       const matchesState = !stateFilter || stateFilter === 'all' || expert.location_state === stateFilter
       const matchesSkill = !skillFilter || skillFilter === 'all' || expert.skill_category === skillFilter
+      const matchesVerified = !verifiedOnly || expert.verification_status === 'verified'
       
-      return matchesSearch && matchesState && matchesSkill
+      return matchesSearch && matchesState && matchesSkill && matchesVerified
     })
 
     // Sort
@@ -240,7 +241,7 @@ const Experts = () => {
     }
 
     return result
-  }, [experts, searchQuery, stateFilter, skillFilter, sortBy])
+  }, [experts, searchQuery, stateFilter, skillFilter, sortBy, verifiedOnly])
 
   const activeFiltersCount = [stateFilter !== 'all', verifiedOnly].filter(Boolean).length
 
