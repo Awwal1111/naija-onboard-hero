@@ -20,20 +20,31 @@ interface MiniApp {
   sdk_app_id: string
   install_count: number
   is_featured: boolean | null
+  approved_at: string | null
+  approved_by: string | null
+  admin_notes: string | null
 }
 
 export const AdminMiniAppsSection = () => {
   const { user } = useAuth()
   const [apps, setApps] = useState<MiniApp[]>([])
-  const [filter, setFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending')
+  const [filter, setFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('all')
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   const fetchApps = async () => {
+    setLoadError(null)
     let query = supabase.from('mini_apps').select('*').order('created_at', { ascending: false })
     if (filter !== 'all') query = query.eq('status', filter)
-    const { data } = await query
-    if (data) setApps(data as MiniApp[])
+    const { data, error } = await query
+    if (error) {
+      setApps([])
+      setLoadError(error.message)
+      toast.error(`Could not load Mini Apps: ${error.message}`)
+      return
+    }
+    setApps((data || []) as MiniApp[])
   }
 
   useEffect(() => { fetchApps() }, [filter])
@@ -101,7 +112,13 @@ export const AdminMiniAppsSection = () => {
         ))}
       </div>
 
-      {apps.length === 0 && (
+      {loadError && (
+        <p role="alert" className="text-sm text-destructive rounded-lg border border-destructive/30 p-3">
+          Mini App submissions could not be loaded: {loadError}
+        </p>
+      )}
+
+      {apps.length === 0 && !loadError && (
         <p className="text-center text-muted-foreground py-8">No {filter} apps</p>
       )}
 
@@ -120,6 +137,9 @@ export const AdminMiniAppsSection = () => {
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold text-foreground">{app.app_name}</h3>
                   <Badge className={statusColor(app.status)}>{app.status}</Badge>
+                  {app.status === 'approved' && (!app.approved_at || !app.approved_by) && (
+                    <Badge variant="destructive">Missing approval audit</Badge>
+                  )}
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">{app.app_description}</p>
                 <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
@@ -130,6 +150,15 @@ export const AdminMiniAppsSection = () => {
                   </a>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">SDK ID: {app.sdk_app_id}</p>
+                {app.status === 'approved' && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Approved: {app.approved_at ? new Date(app.approved_at).toLocaleString() : 'No timestamp'}
+                    {' · '}Admin: {app.approved_by || 'Not recorded'}
+                  </p>
+                )}
+                {app.admin_notes && (
+                  <p className="text-xs text-muted-foreground mt-1">Admin note: {app.admin_notes}</p>
+                )}
                 {app.status === 'approved' && (
                   <div className="mt-3">
                     <Button
