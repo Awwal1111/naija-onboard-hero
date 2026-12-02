@@ -31,6 +31,7 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
   const [filterPeriod, setFilterPeriod] = useState<string>('all')
   const [filterType, setFilterType] = useState<string>('all')
   const [isExporting, setIsExporting] = useState(false)
+  const [isLoadingAllHistory, setIsLoadingAllHistory] = useState(false)
 
   const handleTransactionClick = (transaction: WalletTransaction) => {
     setSelectedTransaction(transaction)
@@ -344,6 +345,29 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
                 })
               )}
             </div>
+            {transactions.length >= 50 && (
+              <div className="flex justify-center pt-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isLoadingAllHistory || isExporting}
+                  onClick={async () => {
+                    setIsLoadingAllHistory(true)
+                    try {
+                      const allRows = await fetchAllTransactions()
+                      toast({ title: 'Transaction history loaded', description: `${allRows.length} transactions found` })
+                    } catch (error) {
+                      console.error('Full history load failed:', error)
+                      toast({ title: 'Could not load full history', variant: 'destructive' })
+                    } finally {
+                      setIsLoadingAllHistory(false)
+                    }
+                  }}
+                >
+                  {isLoadingAllHistory ? 'Loading full history...' : 'Load full transaction history'}
+                </Button>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>
