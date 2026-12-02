@@ -10,6 +10,7 @@ import { BrandButton } from './ui/brand-button'
 import { Button } from './ui/button'
 import { format, startOfMonth, endOfMonth, startOfYear, subMonths, isWithinInterval } from 'date-fns'
 import { exportToCSV, generatePDFData } from '@/lib/exportTransactions'
+import { isCreditTransaction } from '@/lib/transactionDirection'
 import { pdf } from '@react-pdf/renderer'
 import TransactionsPDFDocument from './TransactionsPDFDocument'
 import { useToast } from '@/hooks/use-toast'
@@ -24,7 +25,7 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
   onOpenChange
 }) => {
   const { toast } = useToast()
-  const { transactions, loading } = useWallet()
+  const { transactions, loading, fetchAllTransactions } = useWallet()
   const [selectedTransaction, setSelectedTransaction] = useState<WalletTransaction | null>(null)
   const [detailDialogOpen, setDetailDialogOpen] = useState(false)
   const [filterPeriod, setFilterPeriod] = useState<string>('all')
@@ -94,25 +95,13 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
 
     if (filterType === 'credit') {
       return transactions.filter(t => 
-        t.kind === 'credit' || 
-        t.kind.includes('win') || 
-        t.kind.includes('received') ||
-        t.kind.includes('reward') ||
-        t.kind.includes('deposit') ||
-        t.kind === 'transfer_in' ||
-        t.kind === 'crypto_deposit' ||
-        t.amount > 0
+        isCreditTransaction(t)
       )
     }
 
     if (filterType === 'debit') {
       return transactions.filter(t => 
-        !['credit', 'transfer_in', 'crypto_deposit'].includes(t.kind) &&
-        !t.kind.includes('win') &&
-        !t.kind.includes('received') &&
-        !t.kind.includes('reward') &&
-        !t.kind.includes('deposit') &&
-        t.amount < 0
+        !isCreditTransaction(t) && t.amount < 0
       )
     }
 
@@ -133,22 +122,13 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
   const calculateTotals = () => {
     const credit = filteredTransactions
       .filter(t => 
-        t.kind === 'credit' || 
-        t.kind.includes('win') || 
-        t.kind.includes('received') ||
-        t.kind.includes('reward') ||
-        t.kind.includes('deposit') ||
-        t.kind === 'transfer_in'
+        isCreditTransaction(t)
       )
       .reduce((sum, t) => sum + Math.abs(t.amount), 0)
 
     const debit = filteredTransactions
       .filter(t => 
-        !['credit', 'transfer_in'].includes(t.kind) &&
-        !t.kind.includes('win') &&
-        !t.kind.includes('received') &&
-        !t.kind.includes('reward') &&
-        !t.kind.includes('deposit')
+        !isCreditTransaction(t)
       )
       .reduce((sum, t) => sum + Math.abs(t.amount), 0)
 
@@ -157,13 +137,23 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
 
   const totals = calculateTotals()
 
-  const handleExportCSV = () => {
-    if (filteredTransactions.length === 0) {
-      toast({ title: 'No transactions to export', variant: 'destructive' })
-      return
+  const handleExportCSV = async () => {
+    setIsExporting(true)
+    try {
+      const allTransactions = await fetchAllTransactions()
+      const exportRows = filterTransactionsByType(filterTransactionsByPeriod(allTransactions))
+      if (exportRows.length === 0) {
+        toast({ title: 'No transactions to export', variant: 'destructive' })
+        return
+      }
+      exportToCSV(exportRows, 'naijalancers_transactions')
+      toast({ title: 'CSV exported successfully', description: `${exportRows.length} transactions included` })
+    } catch (error) {
+      console.error('CSV export error:', error)
+      toast({ title: 'Failed to export CSV', variant: 'destructive' })
+    } finally {
+      setIsExporting(false)
     }
-    exportToCSV(filteredTransactions, 'naijalancers_transactions')
-    toast({ title: 'CSV exported successfully' })
   }
 
   const handleExportPDF = async () => {
@@ -174,7 +164,13 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
     
     setIsExporting(true)
     try {
-      const pdfData = generatePDFData(filteredTransactions)
+      const allTransactions = await fetchAllTransactions()
+      const exportRows = filterTransactionsByType(filterTransactionsByPeriod(allTransactions))
+      if (exportRows.length === 0) {
+        toast({ title: 'No transactions to export', variant: 'destructive' })
+        return
+      }
+      const pdfData = generatePDFData(exportRows)
       const blob = await pdf(<TransactionsPDFDocument data={pdfData} />).toBlob()
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
@@ -206,7 +202,7 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
                   variant="outline"
                   size="sm"
                   onClick={handleExportCSV}
-                  disabled={filteredTransactions.length === 0}
+                  disabled={filteredTransactions.length === 0 || isExporting}
                   className="gap-1"
                 >
                   <FileSpreadsheet className="h-4 w-4" />
