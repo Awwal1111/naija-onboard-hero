@@ -348,7 +348,9 @@ export const useWallet = () => {
         body: {
           amount,
           method: 'bank',
-          bank_details: bankDetails
+          bank_details: bankDetails,
+          // Replays of this exact request return the original payout without a second debit.
+          idempotency_key: crypto.randomUUID()
         }
       })
 
