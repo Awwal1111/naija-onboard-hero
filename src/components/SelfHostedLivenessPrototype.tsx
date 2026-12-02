@@ -145,6 +145,7 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
         throw new Error(session?.error || 'The server returned an invalid liveness session.');
       }
       const order = session.challenge_order as Challenge[];
+      const sessionDeadline = Date.parse(session.expires_at);
       setSessionExpiresAt(session.expires_at);
       setSessionId(session.session_id);
       orderRef.current = order;
@@ -157,6 +158,11 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
       setStarting(false);
 
       const detect = () => {
+        if (Date.now() >= sessionDeadline) {
+          setError('This server-issued test session has expired. Start a new test.');
+          stop();
+          return;
+        }
         const currentVideo = videoRef.current;
         const detector = landmarkerRef.current;
         if (!currentVideo || !detector || currentVideo.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || busyRef.current) {
