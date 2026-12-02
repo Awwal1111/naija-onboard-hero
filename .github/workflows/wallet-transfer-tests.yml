@@ -6,7 +6,7 @@ on:
       - 'supabase/tests/wallet-transfer/**'
       - '.github/workflows/wallet-transfer-tests.yml'
   push:
-    branches: [main]
+    branches: [main, test/wallet-transfer-no-cost-ci]
     paths:
       - 'supabase/migrations/**'
       - 'supabase/tests/wallet-transfer/**'
