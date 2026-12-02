@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { requestDeposit } from '@/lib/depositPrompt'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from './useAuth'
@@ -106,6 +106,7 @@ function ensureWalletChannel(userId: string) {
 }
 
 export const useWallet = () => {
+  const withdrawalRequestRef = useRef<{ fingerprint: string; key: string } | null>(null)
   const { user } = useAuth()
   const { toast } = useToast()
   const { formatPreferred } = useCurrency()
@@ -344,18 +345,23 @@ export const useWallet = () => {
     }
 
     try {
+      const fingerprint = JSON.stringify({ amount, bankDetails })
+      if (!withdrawalRequestRef.current || withdrawalRequestRef.current.fingerprint !== fingerprint) {
+        withdrawalRequestRef.current = { fingerprint, key: crypto.randomUUID() }
+      }
       const { data, error } = await supabase.functions.invoke('create-payout', {
         body: {
           amount,
           method: 'bank',
           bank_details: bankDetails,
-          // Replays of this exact request return the original payout without a second debit.
-          idempotency_key: crypto.randomUUID()
+          // Keep the key after an uncertain network failure so retry cannot debit twice.
+          idempotency_key: withdrawalRequestRef.current.key
         }
       })
 
       if (error) throw error
 
+      withdrawalRequestRef.current = null
       toast({
         title: "Withdrawal Initiated",
         description: "Your withdrawal request is being processed"
