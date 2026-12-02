@@ -53,11 +53,13 @@ export const useFeed = () => {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (user) {
-      fetchFeedData()
-      setupRealtimeSubscriptions()
-    }
-  }, [user])
+    if (!user) return
+
+    fetchFeedData()
+    const cleanupRealtime = setupRealtimeSubscriptions()
+
+    return cleanupRealtime
+  }, [user?.id])
 
   const fetchFeedData = async () => {
     try {
