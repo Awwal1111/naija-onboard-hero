@@ -171,6 +171,7 @@ DECLARE
   v_user uuid := auth.uid();
   v_profile public.profiles%ROWTYPE;
   v_prize numeric := 0;
+  v_roll numeric := random();
   v_deduct_non_withdrawable numeric := 0;
   v_deduct_withdrawable numeric := 0;
 BEGIN
@@ -199,11 +200,11 @@ BEGIN
 
   -- Prize selection is performed by PostgreSQL, never by the browser.
   -- 70% no prize, 20% NC 5, 9% NC 10, 1% NC 100.
-  IF random() > 0.99 THEN
+  IF v_roll > 0.99 THEN
     v_prize := 100;
-  ELSIF random() > 0.91 THEN
+  ELSIF v_roll > 0.91 THEN
     v_prize := 10;
-  ELSIF random() > 0.70 THEN
+  ELSIF v_roll > 0.70 THEN
     v_prize := 5;
   END IF;
 
