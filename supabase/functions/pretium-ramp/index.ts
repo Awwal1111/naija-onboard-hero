@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ethers } from "https://esm.sh/ethers@6.7.0";
 import CryptoJS from "https://esm.sh/crypto-js@4.1.1";
 import { commitWithdrawal, refundWithdrawal, reserveWithdrawal } from "../_shared/withdrawal-security.ts";
-import { getWithdrawalAccountAgeError } from "../_shared/account-age.ts";
+import { assertWithdrawalEligible } from "../_shared/withdrawal-eligibility.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -142,8 +142,7 @@ serve(async (req) => {
 
     // ---------- Off-ramp NGN: convert NC → bank ----------
     if (action === "offrampNGN") {
-      const accountAgeError = getWithdrawalAccountAgeError(user.created_at);
-      if (accountAgeError) return json({ error: accountAgeError }, 403);
+      await assertWithdrawalEligible(supabaseAdmin, user.id, user.created_at);
 
       // Enforce the same withdrawal verification requirement server-side.
       // The UI check is for feedback only and must not be the security boundary.

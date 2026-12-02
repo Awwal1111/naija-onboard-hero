@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { assertWithdrawalEligible } from "../_shared/withdrawal-eligibility.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -63,6 +64,14 @@ serve(async (req) => {
 
     if (payout.status !== 'pending') {
       throw new Error(`Payout already ${payout.status}`);
+    }
+
+    if (action === 'approve') {
+      const { data: authUserResult, error: authUserError } = await supabaseService.auth.admin.getUserById(payout.user_id);
+      if (authUserError || !authUserResult?.user) {
+        throw new Error("Unable to verify payout owner's account status");
+      }
+      await assertWithdrawalEligible(supabaseService, payout.user_id, authUserResult.user.created_at);
     }
 
     if (action === 'reject') {
