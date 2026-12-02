@@ -31,7 +31,7 @@ function eyeAspectRatio(points: Landmark[], indexes: number[]): number {
 
 interface SelfHostedLivenessPrototypeProps {
   /** This prototype only reports local challenge completion. It never verifies an account. */
-  onChallengeComplete?: (result: { completed: true; challengeOrder: Challenge[]; completedAt: string }) => void;
+  onChallengeComplete?: (result: { completed: true; sessionId: string; challengeOrder: Challenge[]; completedAt: string }) => void;
 }
 
 /**
@@ -46,6 +46,7 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
   const [error, setError] = useState<string | null>(null);
   const [challengeOrder, setChallengeOrder] = useState<Challenge[]>([]);
   const [sessionExpiresAt, setSessionExpiresAt] = useState<string | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [faceVisible, setFaceVisible] = useState(false);
@@ -79,6 +80,7 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
     setError(null);
     setChallengeOrder([]);
     setSessionExpiresAt(null);
+    setSessionId(null);
     orderRef.current = [];
     stepRef.current = 0;
     setStep(0);
@@ -89,11 +91,11 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
   };
 
   const finishChallenge = useCallback(() => {
-    const result = { completed: true as const, challengeOrder: orderRef.current, completedAt: new Date().toISOString() };
+    const result = { completed: true as const, sessionId: sessionId ?? '', challengeOrder: orderRef.current, completedAt: new Date().toISOString() };
     setCompleted(true);
     stop();
     onChallengeComplete?.(result);
-  }, [onChallengeComplete, stop]);
+  }, [onChallengeComplete, sessionId, stop]);
 
   const advanceChallenge = useCallback(() => {
     actionFramesRef.current = 0;
@@ -144,6 +146,7 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
       }
       const order = session.challenge_order as Challenge[];
       setSessionExpiresAt(session.expires_at);
+      setSessionId(session.session_id);
       orderRef.current = order;
       setChallengeOrder(order);
       stepRef.current = 0;
