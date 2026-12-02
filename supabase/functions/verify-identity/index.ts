@@ -373,11 +373,7 @@ serve(async (req) => {
     // Update profile
     // Determine verification level based on what's been verified
     // NIN/BVN + selfie = fully_verified, NIN/BVN only = verified
-    const hasSelfi = !!selfieUrl;
-    const newLevel = hasSelfi ? 'fully_verified' : 'verified';
-
     const profileUpdate: Record<string, any> = {
-      verification_level: 'basic',
       verification_country: 'NG',
       risk_score: riskScore,
       updated_at: new Date().toISOString(),
@@ -396,7 +392,7 @@ serve(async (req) => {
       console.error('[verify-identity] Profile update error:', profileError);
     }
 
-    console.log(`[verify-identity] Successfully verified ${type} for user: ${user.id}`);
+    console.log(`[verify-identity] Identity provider check submitted for manual review for user: ${user.id}`);
 
     return new Response(
       JSON.stringify({
