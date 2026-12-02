@@ -31,6 +31,7 @@ import { AdminAnalyticsCharts } from '@/components/AdminAnalyticsCharts'
 import { AdminBroadcastDialog } from '@/components/AdminBroadcastDialog'
 import { AdminExpertVerification } from '@/components/AdminExpertVerification'
 import { AdminIdentityReview } from '@/components/AdminIdentityReview'
+import { SelfHostedLivenessPrototype } from '@/components/SelfHostedLivenessPrototype'
 import AdminAdsSection from '@/components/AdminAdsSection'
 import AdminAPISalesSection from '@/components/AdminAPISalesSection'
 import { CommunicationAnalyticsCard } from '@/components/admin/CommunicationAnalyticsCard'
@@ -1289,6 +1290,7 @@ const EnhancedAdminDashboard = () => {
                   <TabsTrigger value="expert">Expert Applications</TabsTrigger>
                   <TabsTrigger value="verification">Expert Verification</TabsTrigger>
                   <TabsTrigger value="identity-review">Identity Review</TabsTrigger>
+                  {adminRole === "super_admin" && <TabsTrigger value="liveness-lab">Liveness Lab</TabsTrigger>}
                   <TabsTrigger value="referral">Tasks</TabsTrigger>
                   <TabsTrigger value="withdrawals">Withdrawals</TabsTrigger>
                   <TabsTrigger value="disputes">Disputes</TabsTrigger>
