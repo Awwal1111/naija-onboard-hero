@@ -681,85 +681,12 @@ serve(async (req) => {
     // ===========================================
     // TRANSFER COMMAND
     // ===========================================
+    // Money transfers must use the authenticated website flow. This bot uses
+    // a service-role client and must never mutate wallet balances directly.
     if (text.startsWith("/transfer")) {
-      const parts = text.split(" ");
-      if (parts.length < 3) {
-        await sendTelegramMessage(chatId, `Usage: /transfer [amount] [referral_code]`);
-        return new Response("OK", { status: 200 });
-      }
-
-      const amount = parseFloat(parts[1]);
-      const recipientCode = parts[2].toUpperCase();
-
-      if (isNaN(amount) || amount <= 0) {
-        await sendTelegramMessage(chatId, `❌ Invalid amount.`);
-        return new Response("OK", { status: 200 });
-      }
-
-      if (amount > (profile.balance_withdrawable || 0)) {
-        await sendTelegramMessage(chatId, `❌ Insufficient balance.`);
-        return new Response("OK", { status: 200 });
-      }
-
-      const { data: recipient } = await supabase
-        .from("profiles")
-        .select("user_id, full_name")
-        .eq("referral_code", recipientCode)
-        .maybeSingle();
-
-      if (!recipient) {
-        await sendTelegramMessage(chatId, `❌ Recipient not found.`);
-        return new Response("OK", { status: 200 });
-      }
-
-      if (recipient.user_id === profile.user_id) {
-        await sendTelegramMessage(chatId, `❌ Cannot transfer to yourself.`);
-        return new Response("OK", { status: 200 });
-      }
-
-      await supabase
-        .from("profiles")
-        .update({
-          wallet_balance: (profile.wallet_balance || 0) - amount,
-          balance_withdrawable: (profile.balance_withdrawable || 0) - amount
-        })
-        .eq("user_id", profile.user_id);
-
-      const { data: recipientProfile } = await supabase
-        .from("profiles")
-        .select("wallet_balance, balance_withdrawable")
-        .eq("user_id", recipient.user_id)
-        .single();
-
-      await supabase
-        .from("profiles")
-        .update({
-          wallet_balance: (recipientProfile?.wallet_balance || 0) + amount,
-          balance_withdrawable: (recipientProfile?.balance_withdrawable || 0) + amount
-        })
-        .eq("user_id", recipient.user_id);
-
-      await supabase.from("wallet_transactions").insert([
-        {
-          user_id: profile.user_id,
-          kind: 'transfer_out',
-          amount: -amount,
-          status: 'completed',
-          reference: `Transfer to ${recipient.full_name}`
-        },
-        {
-          user_id: recipient.user_id,
-          kind: 'transfer_in',
-          amount: amount,
-          status: 'completed',
-          reference: `Transfer from ${profile.full_name}`
-        }
-      ]);
-
       await sendTelegramMessage(
         chatId,
-        `✅ *Sent ₦${amount} NC to ${recipient.full_name}*\n\n` +
-        `New Balance: ₦${(profile.wallet_balance || 0) - amount} NC`,
+        `🔐 For your security, wallet transfers are available only through the NaijaLancers website. Open https://naijalancers.name.ng, go to Wallet → Transfer, and complete the account checks there. Transfers from non-withdrawable funds remain non-withdrawable for the recipient.`,
         true
       );
       return new Response("OK", { status: 200 });
