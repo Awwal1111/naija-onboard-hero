@@ -549,7 +549,7 @@ serve(async (req) => {
         `/phone - Verify phone\n\n` +
         `*💰 Wallet*\n` +
         `/balance | /deposit | /withdraw\n` +
-        `/transactions | /transfer\n\n` +
+        `/transactions\n\n` +
         `*📋 Discover*\n` +
         `/jobs [category] - Find jobs\n` +
         `/gigs [category] - Browse gigs\n` +
