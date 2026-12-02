@@ -32,11 +32,12 @@ export async function assertWithdrawalEligible(
     .select("is_banned, ban_expires_at")
     .eq("user_id", userId)
     .eq("is_banned", true)
-    .or("ban_expires_at.is.null,ban_expires_at.gt.now()")
     .limit(1)
     .maybeSingle();
   if (banError) throw new Error("Unable to verify account restrictions. Please try again.");
-  if (ban) throw new Error("Withdrawals are unavailable while your account is restricted. Contact support.");
+  if (ban && (!ban.ban_expires_at || Date.parse(ban.ban_expires_at) > Date.now())) {
+    throw new Error("Withdrawals are unavailable while your account is restricted. Contact support.");
+  }
 
   const { data: faceCheck, error: faceError } = await admin
     .from("withdrawal_face_verifications")
