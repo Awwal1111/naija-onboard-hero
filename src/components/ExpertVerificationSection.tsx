@@ -81,46 +81,13 @@ export const ExpertVerificationSection: React.FC = () => {
   // Pay verification fee mutation
   const payFeeMutation = useMutation({
     mutationFn: async () => {
-      // Check balance
-      if ((profile?.wallet_balance || 0) < VERIFICATION_FEE) {
-        throw new Error('Insufficient balance');
+      const { data, error } = await supabase.rpc('pay_expert_verification_fee' as any);
+      if (error) throw error;
+      if (!(data as any)?.success) {
+        throw new Error((data as any)?.error || 'Expert verification payment failed');
       }
+      return data;
 
-      // Deduct from wallet
-      const { error: walletError } = await supabase
-        .from('profiles')
-        .update({
-          wallet_balance: (profile?.wallet_balance || 0) - VERIFICATION_FEE,
-          verification_payment_status: 'paid',
-        })
-        .eq('user_id', user!.id);
-      
-      if (walletError) throw walletError;
-
-      // Create transaction record
-      const { error: txError } = await supabase
-        .from('transactions')
-        .insert({
-          user_id: user!.id,
-          amount: VERIFICATION_FEE,
-          balance_type: 'nc',
-          type: 'expert_verification_fee',
-          status: 'completed',
-          description: 'Expert Verification Fee',
-        });
-
-      if (txError) console.error('Transaction record error:', txError);
-
-      // Record payment
-      await supabase
-        .from('expert_verification_payments')
-        .insert({
-          user_id: user!.id,
-          amount: VERIFICATION_FEE,
-          status: 'completed',
-          payment_method: 'wallet',
-          completed_at: new Date().toISOString(),
-        });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['expert-verification'] });

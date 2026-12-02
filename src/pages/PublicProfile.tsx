@@ -87,8 +87,8 @@ export default function PublicProfile() {
                 {profile.profession && <p className="text-primary font-medium mt-2 flex items-center gap-2"><Briefcase className="h-4 w-4" />{profile.profession}</p>}
                 <div className="flex flex-wrap gap-2 mt-3">
                   {location && <Badge variant="outline"><MapPin className="h-3 w-3 mr-1" />{location}</Badge>}
-                  {profile.is_expert && <Badge variant="secondary">Freelancer</Badge>}
-                  {profile.expert_verified_at && <Badge variant="outline">Verified expert</Badge>}
+                  {profile.is_expert && <Badge variant="secondary">Expert</Badge>}
+                  {profile.is_verified_expert && <Badge variant="outline">Verified Expert</Badge>}
                   {Number(profile.rating_count || 0) > 0 && <Badge variant="outline"><Star className="h-3 w-3 mr-1" />{Number(profile.average_rating || 0).toFixed(1)} ({profile.rating_count})</Badge>}
                 </div>
               </div>

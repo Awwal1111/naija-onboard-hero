@@ -215,107 +215,27 @@ export const useWallet = () => {
     setEscrowPayments([])
   }
 
-  // Play spin wheel
+  // The database selects the prize, debits the fee and records the result atomically.
   const playSpinWheel = async () => {
-    const cost = 10
-    
-    // Check available balance (prefer non-withdrawable first)
-    let deductFrom: 'withdrawable' | 'non_withdrawable' = 'non_withdrawable'
-    let availableBalance = balance.non_withdrawable
-    
-    if (availableBalance < cost) {
-      deductFrom = 'withdrawable'
-      availableBalance = balance.withdrawable
-    }
-    
-    if (availableBalance < cost) {
-      requestDeposit({ needed: cost, available: availableBalance })
-      return null
-    }
-
-    // Determine winnings (70% = 0, 20% = 5, 9% = 10, 1% = 100)
-    const random = Math.random()
-    let winnings = 0
-    
-    if (random > 0.99) {
-      winnings = 100 // 1%
-    } else if (random > 0.91) {
-      winnings = 10 // 9%
-    } else if (random > 0.70) {
-      winnings = 5 // 20%
-    }
-    // else 0 (70%)
-
+    if (!user) return null
     try {
-      // Deduct cost from appropriate balance and update total
-      const columnName = deductFrom === 'withdrawable' ? 'balance_withdrawable' : 'balance_non_withdrawable'
-      const currentBalance = balance[deductFrom]
-      const newBalance = currentBalance - cost
-      const newTotal = balance.total - cost
-
-      await supabase
-        .from('profiles')
-        .update({ 
-          [columnName]: newBalance,
-          wallet_balance: newTotal
-        })
-        .eq('user_id', user.id)
-
-      // Log cost transaction
-      await supabase
-        .from('wallet_transactions')
-        .insert({
-          user_id: user.id,
-          kind: 'game_loss',
-          amount: cost,
-          status: 'completed',
-          reference: 'Spin Wheel entry fee'
-        })
-
-      // Add winnings if any
-      if (winnings > 0) {
-        const newWithdrawableBalance = balance.withdrawable + winnings
-        const newTotal = balance.total - cost + winnings // Total after deducting cost and adding winnings
-        
-        await supabase
-          .from('profiles')
-          .update({ 
-            balance_withdrawable: newWithdrawableBalance,
-            wallet_balance: newTotal
-          })
-          .eq('user_id', user.id)
-
-        await supabase
-          .from('wallet_transactions')
-          .insert({
-            user_id: user.id,
-            kind: 'game_win',
-            amount: winnings,
-            status: 'completed',
-            reference: 'Spin Wheel winnings'
-          })
-
-        toast({
-          title: "Congratulations!",
-          description: `You won NC ${winnings}!`,
-        })
-      } else {
-        toast({
-          title: "Better luck next time!",
-          description: "No winnings this time",
-        })
-      }
-
-      // Refresh balance
+      const { data, error } = await supabase.rpc('play_spin_wheel')
+      if (error) throw error
+      const result = data as { success?: boolean; winnings?: number; error?: string }
+      if (!result?.success) throw new Error(result?.error || 'Spin failed')
       await initializeWallet()
       await fetchTransactions()
-
+      const winnings = Number(result.winnings || 0)
+      toast({
+        title: winnings > 0 ? "Congratulations!" : "Better luck next time!",
+        description: winnings > 0 ? `You won NC ${winnings}!` : "No winnings this time",
+      })
       return winnings
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error playing spin wheel:', error)
       toast({
         title: "Game Error",
-        description: "Please try again later",
+        description: error.message || "Please try again later",
         variant: "destructive",
       })
       return null

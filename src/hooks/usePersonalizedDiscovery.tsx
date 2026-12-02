@@ -129,6 +129,7 @@ export interface PersonalizedExpert {
   connections_count: number
   is_expert: boolean
   expert_verified_at?: string | null
+  is_verified_expert?: boolean
   is_boosted: boolean
   boost_expires_at?: string | null
   is_premium: boolean
@@ -163,7 +164,7 @@ export const usePersonalizedExperts = (limit = 20, offset = 0) => {
       // Fallback for guests OR on RPC error - show all approved experts
       const { data: fallback } = await supabase
         .from('expert_applications')
-        .select('*, profiles!inner(full_name, bio, profession, profile_picture_url, average_rating, rating_count, is_expert)')
+        .select('*, profiles!inner(full_name, bio, profession, profile_picture_url, average_rating, rating_count, is_expert, verification_status)')
         .eq('status', 'approved')
         .order('submitted_at', { ascending: false })
         .limit(limit)
@@ -176,6 +177,7 @@ export const usePersonalizedExperts = (limit = 20, offset = 0) => {
         average_rating: e.profiles?.average_rating || 0,
         rating_count: e.profiles?.rating_count || 0,
         is_expert: e.profiles?.is_expert || false,
+        is_verified_expert: e.profiles?.verification_status === 'verified',
         relevance_score: 0
       }))
     },

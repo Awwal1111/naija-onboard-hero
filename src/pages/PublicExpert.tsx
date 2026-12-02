@@ -181,6 +181,8 @@ export default function PublicExpert() {
             <div className="flex-1">
               <div className="flex items-center gap-2 flex-wrap mb-2">
                 <h1 className="text-3xl font-bold">{expert.full_name}</h1>
+                <Badge variant="secondary">Expert</Badge>
+                {expert.is_verified_expert && <Badge variant="outline">Verified Expert</Badge>}
                 <ExpertLevelBadge level={expert.expert_level} size="md" />
               </div>
 

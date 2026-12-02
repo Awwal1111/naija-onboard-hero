@@ -8938,6 +8938,7 @@ export type Database = {
           full_name: string
           is_boosted: boolean
           is_expert: boolean
+          is_verified_expert: boolean
           is_premium: boolean
           lga_name: string
           premium_expires_at: string
@@ -9116,6 +9117,7 @@ export type Database = {
           user_id: string
           username: string
           years_experience: number
+          is_verified_expert: boolean
         }[]
       }
       get_public_experts: {
@@ -9134,6 +9136,7 @@ export type Database = {
           user_id: string
           username: string
           years_experience: number
+          is_verified_expert: boolean
         }[]
       }
       get_public_gigs: {
@@ -9217,6 +9220,7 @@ export type Database = {
           user_id: string
           username: string
           years_experience: number
+          is_verified_expert: boolean
         }[]
       }
       get_public_profile_by_username: {

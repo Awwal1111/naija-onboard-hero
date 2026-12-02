@@ -50,8 +50,8 @@ export const AIExpertCarousel = ({
           reasons.push('Featured');
         }
 
-        // Verified expert (based on expert_verified_at)
-        if (expert.expert_verified_at) {
+        // Verified Expert status requires the paid verification review.
+        if (expert.is_verified_expert) {
           score += 20;
           reasons.push('Verified');
         }
@@ -153,7 +153,7 @@ export const AIExpertCarousel = ({
                     <Crown className="h-3 w-3 text-white" />
                   </div>
                 )}
-                {expert.expert_verified_at && !expert.is_premium && (
+                {expert.is_verified_expert && !expert.is_premium && (
                   <div className="absolute -bottom-1 -right-1 bg-green-500 rounded-full p-0.5">
                     <CheckCircle className="h-3 w-3 text-white" />
                   </div>

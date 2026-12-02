@@ -133,7 +133,7 @@ CORE FEATURES:
 CURRENT USER:
 - Name: ${userProfile?.full_name || 'Guest'}
 - Profession: ${userProfile?.profession || 'User'}
-- Status: ${userProfile?.is_expert ? 'Verified Expert ⭐' : 'Regular User'}
+- Status: ${userProfile?.is_expert ? 'Expert ⭐' : 'Regular User'}
 - Context: ${context || 'General inquiry'}
 
 RESPONSE GUIDELINES:
