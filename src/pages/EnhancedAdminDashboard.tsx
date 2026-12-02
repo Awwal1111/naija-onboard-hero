@@ -1323,6 +1323,18 @@ const EnhancedAdminDashboard = () => {
                 <AdminIdentityReview />
               </TabsContent>
 
+              {adminRole === "super_admin" && (
+                <TabsContent value="liveness-lab">
+                  <Card>
+                    <CardHeader><CardTitle>Self-hosted liveness test lab</CardTitle></CardHeader>
+                    <CardContent className="space-y-4">
+                      <p className="text-sm text-muted-foreground">Internal prototype only. This test does not approve identity, set verification flags, or authorize withdrawals.</p>
+                      <SelfHostedLivenessPrototype />
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+              )}
+
               <TabsContent value="referral">
                 <AdminReferralTasksSection />
               </TabsContent>
