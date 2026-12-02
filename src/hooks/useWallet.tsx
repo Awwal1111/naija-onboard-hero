@@ -254,9 +254,12 @@ export const useWallet = () => {
         crypto_currency: ct.crypto_currency, wallet_address: ct.wallet_address,
         exchange_rate: ct.exchange_rate }
     }))
-    return [...walletRows, ...cryptoAsWallet]
+    const allRows = [...walletRows, ...cryptoAsWallet]
       .filter((tx, i, all) => all.findIndex((row) => row.id === tx.id) === i)
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    txCache.set(user.id, { data: allRows, ts: Date.now() })
+    setTransactions(allRows)
+    return allRows
   }
 
   const fetchEscrowPayments = async () => {
