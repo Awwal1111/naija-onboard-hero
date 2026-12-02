@@ -44,6 +44,7 @@ serve(async (req) => {
     }
 
     const { type, id_number, consent, selfie_base64, country } = await req.json();
+    const IDENTITY_HMAC_SECRET = Deno.env.get('IDENTITY_HMAC_SECRET');
 
     if (!consent) {
       return new Response(
@@ -52,7 +53,7 @@ serve(async (req) => {
       );
     }
 
-    // International selfie-only verification
+    // International selfie submission: never treat a static selfie as identity or liveness verification.
     if (type === 'selfie_only' || country === 'INTL') {
       console.log(`[verify-identity] International selfie verification for user: ${user.id}`);
 
@@ -109,13 +110,13 @@ serve(async (req) => {
       const record = {
         user_id: user.id,
         verification_type: 'selfie',
-        status: 'verified',
-        verified_first_name: profile?.full_name?.split(' ')[0] || 'International',
-        verified_last_name: profile?.full_name?.split(' ').slice(1).join(' ') || 'User',
+        status: 'pending',
+        verified_first_name: null,
+        verified_last_name: null,
         verification_photo_url: selfieUrl,
         ai_risk_score: riskScore,
         ai_risk_factors: riskFactors,
-        verified_at: new Date().toISOString(),
+        verified_at: null,
         updated_at: new Date().toISOString(),
       };
 
@@ -126,11 +127,8 @@ serve(async (req) => {
       }
 
       await supabase.from('profiles').update({
-        identity_verified: true,
-        identity_verified_at: new Date().toISOString(),
         verification_country: 'INTL',
         risk_score: riskScore,
-        verification_level: 'verified',
         updated_at: new Date().toISOString(),
         ...(selfieUrl ? { face_selfie_url: selfieUrl } : {}),
       }).eq('user_id', user.id);
@@ -138,11 +136,12 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({
           success: true,
-          verified: true,
+          verified: false,
+          status: 'pending',
           verification_type: 'selfie',
           verified_name: profile?.full_name || 'International User',
           risk_score: riskScore,
-          message: 'Identity selfie received. Provider-backed face liveness is still required before withdrawals.',
+          message: 'Selfie received. Identity verification is pending administrator review; this selfie does not prove liveness.',
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
@@ -226,11 +225,24 @@ serve(async (req) => {
 
     const verifiedData = apiResult.data;
 
-    // Hash the NIN/BVN for storage (never store plaintext)
+    // Use a keyed HMAC fingerprint so low-entropy government ID numbers cannot
+    // be recovered by an offline SHA-256 dictionary attack. Fail closed if the
+    // server-side secret has not been configured.
+    if (!IDENTITY_HMAC_SECRET || IDENTITY_HMAC_SECRET.length < 32) {
+      return new Response(
+        JSON.stringify({ success: false, error: 'Identity verification is temporarily unavailable. Please try again later.' }),
+        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
     const encoder = new TextEncoder();
-    const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(cleanId));
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const idHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    const hmacKey = await crypto.subtle.importKey(
+      'raw', encoder.encode(IDENTITY_HMAC_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    );
+    const fingerprintBytes = new Uint8Array(await crypto.subtle.sign('HMAC', hmacKey, encoder.encode(`${country || 'NG'}: ${type}:${cleanId}`)));
+    const idFingerprint = Array.from(fingerprintBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    // Check legacy SHA-256 rows too, to prevent reusing identities already on file.
+    const legacyHashBytes = await crypto.subtle.digest('SHA-256', encoder.encode(cleanId));
+    const legacyHash = Array.from(new Uint8Array(legacyHashBytes)).map(b => b.toString(16).padStart(2, '0')).join('');
 
     // Store verification photo if provided by API
     let verificationPhotoUrl = null;
@@ -307,7 +319,7 @@ serve(async (req) => {
     const { data: duplicateCheck } = await supabase
       .from('identity_verifications')
       .select('user_id')
-      .eq('id_number_hash', idHash)
+      .or(`id_number_fingerprint.eq.${idFingerprint},id_number_hash.eq.${legacyHash}`)
       .neq('user_id', user.id)
       .single();
 
@@ -329,8 +341,9 @@ serve(async (req) => {
     const verificationRecord = {
       user_id: user.id,
       verification_type: type,
-      status: 'verified',
-      id_number_hash: idHash,
+      status: 'pending',
+      id_number_hash: null,
+      id_number_fingerprint: idFingerprint,
       id_number_last4: cleanId.slice(-4),
       verified_first_name: verifiedData.firstname,
       verified_last_name: verifiedData.surname || verifiedData.lastname,
@@ -342,7 +355,7 @@ serve(async (req) => {
       ai_risk_score: riskScore,
       ai_risk_factors: riskFactors,
       api_report_id: apiResult.reportID,
-      verified_at: new Date().toISOString(),
+      verified_at: null,
       updated_at: new Date().toISOString(),
     };
 
@@ -364,9 +377,7 @@ serve(async (req) => {
     const newLevel = hasSelfi ? 'fully_verified' : 'verified';
 
     const profileUpdate: Record<string, any> = {
-      identity_verified: true,
-      identity_verified_at: new Date().toISOString(),
-      verification_level: newLevel,
+      verification_level: 'basic',
       verification_country: 'NG',
       risk_score: riskScore,
       updated_at: new Date().toISOString(),
@@ -390,12 +401,13 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: true,
-        verified: true,
+        verified: false,
+        status: 'pending',
         verification_type: type,
         verified_name: `${verifiedData.firstname} ${verifiedData.surname || verifiedData.lastname || ''}`.trim(),
         risk_score: riskScore,
         risk_factors: riskFactors.length > 0 ? riskFactors : undefined,
-        message: `${type.toUpperCase()} verified successfully!`
+        message: `${type.toUpperCase()} provider check passed. Your identity is awaiting administrator review.`
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
