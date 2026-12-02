@@ -299,14 +299,7 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
                 </div>
               ) : (
                 filteredTransactions.map((transaction) => {
-                  const isCredit = transaction.kind === 'credit' || 
-                                 transaction.kind.includes('win') || 
-                                 transaction.kind.includes('received') ||
-                                 transaction.kind.includes('reward') ||
-                                 transaction.kind.includes('deposit') ||
-                                 transaction.kind === 'transfer_in' ||
-                                 transaction.kind === 'crypto_deposit' ||
-                                 transaction.amount > 0
+                  const isCredit = isCreditTransaction(transaction)
                   
                   return (
                     <button
