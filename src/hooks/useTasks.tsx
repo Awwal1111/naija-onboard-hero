@@ -225,73 +225,15 @@ export const useTasks = () => {
     const totalCost = taskData.reward * taskData.total_slots
 
     try {
-      // Check user's withdrawable balance
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('balance_withdrawable, wallet_balance')
-        .eq('user_id', user.id)
-        .single()
-
-      if (profileError) throw profileError
-
-      if (!profile || profile.balance_withdrawable < totalCost) {
-        toast({
-          title: "Insufficient Balance",
-          description: `You need ${totalCost.toLocaleString()} NC withdrawable balance (${taskData.total_slots} slots × ${taskData.reward} NC)`,
-          variant: "destructive",
-        })
-        return { success: false, error: 'Insufficient withdrawable balance' }
-      }
-
-      // Deduct from user's withdrawable balance
-      const { error: deductError } = await supabase
-        .from('profiles')
-        .update({
-          wallet_balance: profile.wallet_balance - totalCost,
-          balance_withdrawable: profile.balance_withdrawable - totalCost
-        })
-        .eq('user_id', user.id)
-
-      if (deductError) throw deductError
-
-      // Create the task
-      const { error: taskError } = await supabase
-        .from('referral_tasks')
-        .insert({
-          title: taskData.title,
-          description: taskData.description,
-          reward: taskData.reward,
-          total_slots: taskData.total_slots,
-          done_slots: 0,
-          creator_id: user.id,
-          is_admin_created: false,
-          fee_paid: totalCost,
-          status: 'active'
-        })
-
-      if (taskError) {
-        // Refund if task creation failed
-        await supabase
-          .from('profiles')
-          .update({
-            wallet_balance: profile.wallet_balance,
-            balance_withdrawable: profile.balance_withdrawable
-          })
-          .eq('user_id', user.id)
-        throw taskError
-      }
-
-      // Log the transaction
-      await supabase
-        .from('wallet_transactions')
-        .insert({
-          user_id: user.id,
-          amount: -totalCost,
-          kind: 'task_creation_fee',
-          status: 'completed',
-          reference: `Task creation: ${taskData.title} (${taskData.total_slots} slots × ${taskData.reward} NC)`
-        })
-
+      const { data, error } = await supabase.rpc('create_user_referral_task', {
+        p_title: taskData.title,
+        p_description: taskData.description,
+        p_reward: taskData.reward,
+        p_total_slots: taskData.total_slots,
+      })
+      if (error) throw error
+      const result = data as { success?: boolean; error?: string; amount?: number }
+      if (!result?.success) throw new Error(result?.error || 'Task creation failed')
       toast({
         title: "Task Created!",
         description: `${totalCost.toLocaleString()} NC deducted. Your task is now live.`,
@@ -365,96 +307,18 @@ export const useTasks = () => {
     if (!user) return { success: false, error: 'Not authenticated' }
 
     try {
-      // Get submission details
-      const { data: submission, error: fetchError } = await supabase
-        .from('referral_submissions')
-        .select(`
-          *,
-          task:referral_tasks!referral_submissions_task_id_fkey(reward, creator_id, title)
-        `)
-        .eq('id', submissionId)
-        .single()
-
-      if (fetchError) throw fetchError
-
-      const task = submission.task as any
-
-      // Verify caller is task creator
-      if (task.creator_id !== user.id) {
-        toast({
-          title: "Error",
-          description: "You can only approve submissions for your own tasks",
-          variant: "destructive",
-        })
-        return { success: false, error: 'Not authorized' }
-      }
-
-      // Update submission status
-      const { error: updateError } = await supabase
-        .from('referral_submissions')
-        .update({
-          status: 'approved',
-          approved_by: user.id,
-          approved_at: new Date().toISOString(),
-          admin_comment: 'Approved by task creator'
-        })
-        .eq('id', submissionId)
-
-      if (updateError) throw updateError
-
-      // Credit submitter's wallet (withdrawable)
-      const { data: submitterProfile } = await supabase
-        .from('profiles')
-        .select('wallet_balance, balance_withdrawable')
-        .eq('user_id', submission.user_id)
-        .single()
-
-      if (submitterProfile) {
-        await supabase
-          .from('profiles')
-          .update({
-            wallet_balance: (submitterProfile.wallet_balance || 0) + task.reward,
-            balance_withdrawable: (submitterProfile.balance_withdrawable || 0) + task.reward
-          })
-          .eq('user_id', submission.user_id)
-
-        // Log transaction
-        await supabase
-          .from('wallet_transactions')
-          .insert({
-            user_id: submission.user_id,
-            amount: task.reward,
-            kind: 'task_reward',
-            status: 'completed',
-            reference: `Task reward: ${task.title}`
-          })
-      }
-
-      // Update task done_slots
-      await supabase
-        .from('referral_tasks')
-        .update({ done_slots: supabase.rpc as any })
-        .eq('id', submission.task_id)
-
-      // Actually increment done_slots
-      const { data: currentTask } = await supabase
-        .from('referral_tasks')
-        .select('done_slots')
-        .eq('id', submission.task_id)
-        .single()
-
-      if (currentTask) {
-        await supabase
-          .from('referral_tasks')
-          .update({ done_slots: (currentTask.done_slots || 0) + 1 })
-          .eq('id', submission.task_id)
-      }
+      const { data, error } = await supabase.rpc('approve_referral_submission', {
+        p_submission_id: submissionId,
+        p_admin_comment: 'Approved by task creator',
+      })
+      if (error) throw error
+      const result = data as { success?: boolean; reward?: number; error?: string }
+      if (!result?.success) throw new Error(result?.error || 'Approval failed')
 
       toast({
         title: "Approved!",
-        description: `${task.reward} NC credited to the submitter`,
+        description: `${Number(result.reward || 0)} NC credited to the submitter`,
       })
-
       fetchMyTaskSubmissions()
       fetchTasks()
       return { success: true }
