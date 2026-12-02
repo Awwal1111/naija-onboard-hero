@@ -343,58 +343,20 @@ export const useAdminReferralTasks = () => {
     }
   }
 
-  const approveSubmission = async (submissionId: string, reward: number) => {
+  const approveSubmission = async (submissionId: string, _reward: number) => {
     try {
-      const { error: updateError } = await supabase
-        .from('referral_submissions')
-        .update({ 
-          status: 'approved',
-          admin_comment: 'Task approved and reward credited'
-        })
-        .eq('id', submissionId)
-
-      if (updateError) throw updateError
-
-      // Credit user wallet
-      const submission = submissions.find(s => s.id === submissionId)
-      if (submission) {
-        const { error: walletError } = await supabase
-          .from('wallet_transactions')
-          .insert({
-            user_id: submission.user_id,
-            amount: reward,
-            kind: 'credit',
-            reference: `Referral task reward: ${submission.task?.title}`,
-            status: 'completed'
-          })
-
-        if (walletError) throw walletError
-
-        // Update user wallet balance - referral task rewards go to WITHDRAWABLE
-        const { data: currentProfile } = await supabase
-          .from('profiles')
-          .select('wallet_balance, balance_withdrawable')
-          .eq('user_id', submission.user_id)
-          .single()
-
-        if (currentProfile) {
-          const newTotalBalance = (currentProfile.wallet_balance || 0) + reward
-          const newWithdrawable = (currentProfile.balance_withdrawable || 0) + reward
-          await supabase
-            .from('profiles')
-            .update({ 
-              wallet_balance: newTotalBalance,
-              balance_withdrawable: newWithdrawable
-            })
-            .eq('user_id', submission.user_id)
-        }
-      }
+      const { data, error } = await supabase.rpc('approve_referral_submission', {
+        p_submission_id: submissionId,
+        p_admin_comment: 'Approved by admin; reward credited',
+      })
+      if (error) throw error
+      const result = data as { success?: boolean; reward?: number; error?: string }
+      if (!result?.success) throw new Error(result?.error || 'Approval failed')
 
       toast({
         title: "Success",
-        description: "Submission approved and reward credited!",
+        description: `Submission approved and ${Number(result.reward || 0)} NC credited!`,
       })
-
       fetchAllSubmissions()
       return { success: true }
     } catch (error: any) {
