@@ -275,3 +275,9 @@ GRANT EXECUTE ON FUNCTION public.increment_wallet_balance(uuid, numeric) TO serv
 -- Remove obsolete INSERT policies as well as the table privilege.
 DROP POLICY IF EXISTS "Wallet insert by owner" ON public.wallet_transactions;
 DROP POLICY IF EXISTS "wallet_owner_insert" ON public.wallet_transactions;
+
+-- Remove inherited broad table privileges too. Wallet history is private:
+-- authenticated users may SELECT through RLS; only trusted server operations write.
+REVOKE ALL ON TABLE public.wallet_transactions FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.wallet_transactions TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.wallet_transactions TO service_role;
