@@ -238,7 +238,7 @@ serve(async (req) => {
     const hmacKey = await crypto.subtle.importKey(
       'raw', encoder.encode(IDENTITY_HMAC_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
     );
-    const fingerprintBytes = new Uint8Array(await crypto.subtle.sign('HMAC', hmacKey, encoder.encode(`${country || 'NG'}: ${type}:${cleanId}`)));
+    const fingerprintBytes = new Uint8Array(await crypto.subtle.sign('HMAC', hmacKey, encoder.encode(`NG:${type}:${cleanId}`)));
     const idFingerprint = Array.from(fingerprintBytes).map(b => b.toString(16).padStart(2, '0')).join('');
     // Check legacy SHA-256 rows too, to prevent reusing identities already on file.
     const legacyHashBytes = await crypto.subtle.digest('SHA-256', encoder.encode(cleanId));
