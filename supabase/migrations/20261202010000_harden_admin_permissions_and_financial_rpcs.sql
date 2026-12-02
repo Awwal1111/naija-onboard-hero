@@ -276,7 +276,7 @@ BEGIN
 
   INSERT INTO public.wallet_transactions(user_id, amount, currency, kind, status, reference, metadata)
   VALUES (
-    p_user_id, v_delta, 'NC,
+    p_user_id, v_delta, 'NC',
     CASE WHEN p_direction = 'credit' THEN 'admin_credit' ELSE 'admin_debit' END,
     'completed', trim(p_reason),
     jsonb_build_object('performed_by', auth.uid(), 'source', 'admin_wallet_adjustment')
@@ -349,7 +349,7 @@ BEGIN
 
   INSERT INTO public.wallet_transactions(user_id, amount, currency, kind, status, reference, metadata)
   VALUES (
-    v_deposit.user_id, p_amount, 'NC, 'deposit', 'completed',
+    v_deposit.user_id, p_amount, 'NC', 'deposit', 'completed',
     'Manual deposit via Telegram - Approved by admin',
     jsonb_build_object(
       'manual_deposit_id', p_deposit_id,
