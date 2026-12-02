@@ -16,7 +16,6 @@ interface Payout {
   status: string;
   bank_details: any;
   created_at: string;
-  paystack_transfer_ref: string;
   profiles: {
     full_name: string;
     phone_number: string;
