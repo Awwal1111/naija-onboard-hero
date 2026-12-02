@@ -58,6 +58,12 @@ Deno.serve(async (req: Request) => {
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return json({ success: false, error: "Unauthorized" }, 401);
 
+    // Keep this prototype endpoint restricted to super admins while it is an internal test lab.
+    const { data: adminRole, error: roleError } = await userClient.rpc("get_user_admin_role");
+    if (roleError || adminRole !== "super_admin") {
+      return json({ success: false, error: "Forbidden" }, 403);
+    }
+
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
