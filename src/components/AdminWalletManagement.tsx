@@ -102,63 +102,43 @@ export const AdminWalletManagement = () => {
 
   const adjustWallet = async (type: 'add' | 'remove') => {
     if (!selectedUser || !amount || Number(amount) <= 0) return
+    if (!reason.trim()) {
+      toast({ title: 'Reason required', description: 'Enter an audit reason for this adjustment.', variant: 'destructive' })
+      return
+    }
 
     setProcessing(true)
     try {
       const amountNum = Number(amount)
-      const finalAmount = type === 'remove' ? -amountNum : amountNum
+      const { data, error } = await supabase.rpc('admin_adjust_user_wallet', {
+        p_user_id: selectedUser.user_id,
+        p_amount: amountNum,
+        p_direction: type === 'add' ? 'credit' : 'debit',
+        p_reason: reason.trim()
+      })
 
-      // Get current balance first
-      const { data: currentProfile, error: fetchError } = await supabase
-        .from('profiles')
-        .select('wallet_balance, balance_withdrawable')
-        .eq('user_id', selectedUser.user_id)
-        .single()
-
-      if (fetchError) throw fetchError
-
-      // Update wallet balance
-      const newBalance = (currentProfile.wallet_balance || 0) + finalAmount
-      const newWithdrawable = Math.max(0, (currentProfile.balance_withdrawable || 0) + finalAmount)
-
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ 
-          wallet_balance: newBalance,
-          balance_withdrawable: newWithdrawable
-        })
-        .eq('user_id', selectedUser.user_id)
-
-      if (updateError) throw updateError
-
-      // Log transaction
-      const { error: txError } = await supabase
-        .from('wallet_transactions')
-        .insert({
-          user_id: selectedUser.user_id,
-          amount: finalAmount,
-          kind: type === 'add' ? 'admin_credit' : 'admin_debit',
-          status: 'completed',
-          reference: reason || `Admin ${type === 'add' ? 'added' : 'removed'} funds`
-        })
-
-      if (txError) throw txError
+      if (error) throw error
+      const result = data as { success?: boolean; wallet_balance?: number; balance_withdrawable?: number }
+      if (!result?.success) throw new Error('Wallet adjustment was not completed')
 
       toast({
-        title: "Success",
+        title: 'Success',
         description: `Successfully ${type === 'add' ? 'added' : 'removed'} ${amountNum} NC ${type === 'add' ? 'to' : 'from'} user's wallet`,
       })
 
-      // Refresh user data
-      setSelectedUser({ ...selectedUser, wallet_balance: newBalance, balance_withdrawable: newWithdrawable })
+      setSelectedUser({
+        ...selectedUser,
+        wallet_balance: result.wallet_balance ?? selectedUser.wallet_balance,
+        balance_withdrawable: result.balance_withdrawable ?? selectedUser.balance_withdrawable
+      })
       setAmount('')
       setReason('')
     } catch (error: any) {
       console.error('Error adjusting wallet:', error)
       toast({
-        title: "Error",
-        description: error.message || "Failed to adjust wallet",
-        variant: "destructive"
+        title: 'Error',
+        description: error.message || 'Failed to adjust wallet',
+        variant: 'destructive'
       })
     } finally {
       setProcessing(false)

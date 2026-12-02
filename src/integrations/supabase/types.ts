@@ -8592,6 +8592,18 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_adjust_user_wallet: {
+        Args: { p_amount: number; p_direction: string; p_reason: string; p_user_id: string }
+        Returns: Json
+      }
+      admin_approve_manual_deposit: {
+        Args: { p_admin_notes?: string | null; p_amount: number; p_deposit_id: string }
+        Returns: Json
+      }
+      admin_reject_manual_deposit: {
+        Args: { p_admin_notes?: string | null; p_deposit_id: string }
+        Returns: Json
+      }
       admin_lookup_profile_by_wallet: {
         Args: { _wallet: string }
         Returns: {
