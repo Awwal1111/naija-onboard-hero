@@ -24,6 +24,7 @@ import { StorageMigrationCard } from '@/components/admin/StorageMigrationCard'
 import { StorageOrphanScannerCard } from '@/components/admin/StorageOrphanScannerCard'
 import { AdminWithdrawalsSection } from '@/components/AdminWithdrawalsSection'
 import { AdminDisputeManagement } from '@/components/AdminDisputeManagement'
+import { AdminEscrowOverview } from '@/components/AdminEscrowOverview'
 import { AdminManualDepositsSection } from '@/components/AdminManualDepositsSection'
 import { AdminSetup } from '@/components/AdminSetup'
 import { AdminAnalyticsCharts } from '@/components/AdminAnalyticsCharts'
@@ -1291,6 +1292,7 @@ const EnhancedAdminDashboard = () => {
                   <TabsTrigger value="referral">Tasks</TabsTrigger>
                   <TabsTrigger value="withdrawals">Withdrawals</TabsTrigger>
                   <TabsTrigger value="disputes">Disputes</TabsTrigger>
+                  <TabsTrigger value="escrows">Escrows</TabsTrigger>
                 </TabsList>
               </div>
 
@@ -1336,6 +1338,10 @@ const EnhancedAdminDashboard = () => {
                     <AdminDisputeManagement />
                   </CardContent>
                 </Card>
+              </TabsContent>
+
+              <TabsContent value="escrows">
+                <AdminEscrowOverview />
               </TabsContent>
             </Tabs>
           </TabsContent>
