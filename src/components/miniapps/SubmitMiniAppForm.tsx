@@ -21,6 +21,8 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
     app_icon_url: '',
     category: 'utility',
     webhook_url: '',
+    support_email: user?.email || '',
+    support_phone: '',
   })
   const [generatedSecret, setGeneratedSecret] = useState<string | null>(null)
 
@@ -33,6 +35,11 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
 
     if (!form.app_name || !form.app_url || !form.app_description) {
       toast.error('Please fill all required fields')
+      return
+    }
+
+    if (!form.support_phone.trim()) {
+      toast.error('A developer support phone number is required so users can call you if something goes wrong')
       return
     }
 
@@ -55,6 +62,8 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
         app_url: form.app_url,
         app_icon_url: form.app_icon_url || null,
         category: form.category,
+        support_email: form.support_email.trim() || null,
+        support_phone: form.support_phone.trim() || null,
         webhook_url: null,
       }).select('id').single()
 
@@ -73,7 +82,7 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
       } else {
         toast.success('Mini App submitted for review! Admin will approve it shortly.')
       }
-      setForm({ app_name: '', app_description: '', app_url: '', app_icon_url: '', category: 'utility', webhook_url: '' })
+      setForm({ app_name: '', app_description: '', app_url: '', app_icon_url: '', category: 'utility', webhook_url: '', support_email: user.email || '', support_phone: '' })
       onSuccess?.()
     } catch (err: any) {
       toast.error(err.message || 'Failed to submit')
@@ -116,6 +125,15 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
         <p className="text-xs text-muted-foreground mt-1">Your app will load inside NaijaLancers via iframe</p>
       </div>
 
+      <div>
+        <Label>Developer Support Email</Label>
+        <Input type="email" value={form.support_email} onChange={e => setForm(f => ({ ...f, support_email: e.target.value }))} placeholder="support@your-app.com" />
+      </div>
+      <div>
+        <Label>Developer Support Phone *</Label>
+        <Input type="tel" value={form.support_phone} onChange={e => setForm(f => ({ ...f, support_phone: e.target.value }))} placeholder="+234…" required />
+        <p className="text-xs text-muted-foreground mt-1">Required. Users must be able to call the developer if a problem occurs.</p>
+      </div>
       <div>
         <Label>App Icon URL</Label>
         <Input

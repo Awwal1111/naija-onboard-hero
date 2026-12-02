@@ -15,6 +15,8 @@ interface MiniApp {
   category: string
   rating: number
   sdk_app_id: string
+  support_email?: string | null
+  support_phone?: string | null
   developer_id: string
   is_internal?: boolean
   internal_action?: string

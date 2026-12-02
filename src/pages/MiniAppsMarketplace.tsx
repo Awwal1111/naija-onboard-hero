@@ -31,6 +31,8 @@ interface MiniApp {
   rating: number
   review_count: number
   sdk_app_id: string
+  support_email?: string | null
+  support_phone?: string | null
   developer_id: string
   status: string
   is_featured: boolean | null
@@ -108,7 +110,7 @@ const MiniAppsMarketplace = () => {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const MINI_APP_COLS = 'id, app_name, app_description, app_icon_url, app_url, category, rating, review_count, sdk_app_id, developer_id, status, is_featured'
+  const MINI_APP_COLS = 'id, app_name, app_description, app_icon_url, app_url, category, rating, review_count, sdk_app_id, developer_id, status, is_featured, support_email, support_phone'
 
   // Approved external apps — cached aggressively (rarely changes)
   const { data: externalAppsData } = useQuery({

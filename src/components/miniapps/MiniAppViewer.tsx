@@ -20,6 +20,8 @@ interface MiniApp {
   app_icon_url: string | null
   app_url: string
   sdk_app_id: string
+  support_email?: string | null
+  support_phone?: string | null
 }
 
 const formatAmount = (amt: number, currency: Currency) =>
@@ -36,6 +38,11 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
   const { hasPin, transactionPin } = useUserSecrets()
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [consentLoading, setConsentLoading] = useState(true)
+  const [consent, setConsent] = useState<{ identity: boolean; transactions: boolean } | null>(null)
+  const [identityConsent, setIdentityConsent] = useState(true)
+  const [transactionConsent, setTransactionConsent] = useState(true)
+  const [savingConsent, setSavingConsent] = useState(false)
   const [showChargeDialog, setShowChargeDialog] = useState(false)
   const [isProcessingCharge, setIsProcessingCharge] = useState(false)
   const [showPayoutDialog, setShowPayoutDialog] = useState(false)
@@ -64,6 +71,70 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
     }
   }, [app.app_url])
 
+  // Load the user's per-app permissions before the iframe can execute.
+  useEffect(() => {
+    let active = true
+    const loadConsent = async () => {
+      setConsentLoading(true)
+      setConsent(null)
+      if (!user?.id) { if (active) setConsentLoading(false); return }
+      const { data, error } = await supabase
+        .from('mini_app_consents' as any)
+        .select('identity_access, transaction_access')
+        .eq('user_id', user.id)
+        .eq('mini_app_id', app.id)
+        .is('revoked_at', null)
+        .maybeSingle()
+      if (!active) return
+      if (error) {
+        console.error('[miniapp consent] Could not load consent', error)
+        toast.error('We could not verify your permissions. Please try again later.')
+        setConsent(null)
+      } else if (data) {
+        setConsent({ identity: Boolean((data as any).identity_access), transactions: Boolean((data as any).transaction_access) })
+      }
+      setConsentLoading(false)
+    }
+    void loadConsent()
+    return () => { active = false }
+  }, [user?.id, app.id])
+
+  const revokeConsent = async () => {
+    if (!user?.id || !consent) return
+    const { error } = await supabase.from('mini_app_consents' as any)
+      .update({ revoked_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq('user_id', user.id)
+      .eq('mini_app_id', app.id)
+    if (error) {
+      toast.error('Could not revoke mini-app access. Please try again.')
+      return
+    }
+    setConsent(null)
+    setIdentityConsent(false)
+    setTransactionConsent(false)
+    toast.success('Mini-app access revoked.')
+  }
+
+  const saveConsent = async () => {
+    if (!user?.id || savingConsent) return
+    setSavingConsent(true)
+    const { error } = await supabase.from('mini_app_consents' as any).upsert({
+      user_id: user.id,
+      mini_app_id: app.id,
+      identity_access: identityConsent,
+      transaction_access: transactionConsent,
+      consented_at: new Date().toISOString(),
+      revoked_at: null,
+    }, { onConflict: 'user_id,mini_app_id' })
+    setSavingConsent(false)
+    if (error) {
+      toast.error('Could not save your permissions. The mini app will remain blocked.')
+      return
+    }
+    setConsent({ identity: identityConsent, transactions: transactionConsent })
+    toast.success('Your mini-app permissions have been saved.')
+  }
+
   // Only send identity and payment messages to the app's approved HTTPS origin.
   const postToIframe = useCallback((data: Record<string, unknown>) => {
     const win = iframeRef.current?.contentWindow
@@ -89,7 +160,7 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
 
   // Build identify payload - works even with partial profile
   const buildIdentify = useCallback(() => {
-    if (!user) return null
+    if (!user || !consent?.identity) return null
     return {
       type: 'njl_identify',
       user: {
@@ -105,7 +176,7 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
       sdk_version: '2.1',
       timestamp: Date.now(),
     }
-  }, [user, profile?.full_name, profile?.profile_picture_url, app.sdk_app_id])
+  }, [user, profile?.full_name, profile?.profile_picture_url, app.sdk_app_id, consent?.identity])
 
   const sendIdentify = useCallback(() => {
     const payload = buildIdentify()
@@ -221,6 +292,20 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
       if (!normType) return
 
       const rid = getRid(data)
+      if (!consent) {
+        postToIframe(withIds(rid, { type: `${normalizeType(rawType)}_result`, success: false, error: 'User permission is required before this mini app can access NaijaLancers data or transactions.' }))
+        return
+      }
+      const identityEvents = ['njl_ready', 'njl_get_profile', 'njl_get_skills', 'njl_get_portfolio']
+      const transactionEvents = ['njl_balance', 'njl_charge', 'njl_payout']
+      if (identityEvents.includes(normType) && !consent.identity) {
+        postToIframe(withIds(rid, { type: normType === 'njl_ready' ? 'njl_identify' : `${normType.replace('njl_get_', 'njl_').replace('profile', 'profile').replace('skills', 'skills').replace('portfolio', 'portfolio')}_result`, success: false, error: 'The user has not granted identity/profile access to this mini app.' }))
+        return
+      }
+      if (transactionEvents.includes(normType) && !consent.transactions) {
+        postToIframe(withIds(rid, { type: `${normType}_result`, success: false, currency: getCurrency(data), error: 'The user has not granted transaction permission to this mini app.' }))
+        return
+      }
       if (normType === 'njl_charge') {
         const suppliedRequestId = getField(data, ['requestId', 'request_id'])
         const requestId = typeof suppliedRequestId === 'string' ? suppliedRequestId.trim() : ''
@@ -483,7 +568,7 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
 
     window.addEventListener('message', handler)
     return () => window.removeEventListener('message', handler)
-  }, [allowedOrigin, handleBalance, postToIframe, hasPin, withIds, user, app.app_icon_url, app.id, sendIdentify])
+  }, [allowedOrigin, handleBalance, postToIframe, hasPin, withIds, user, app.app_icon_url, app.id, sendIdentify, consent])
 
   // Re-send identify when profile loads (covers late-loading profile)
   useEffect(() => {
@@ -683,6 +768,11 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
               </div>
             </div>
           </div>
+          {consent && (
+            <Button variant="ghost" size="sm" onClick={revokeConsent} className="text-xs">
+              Revoke access
+            </Button>
+          )}
           <Button variant="ghost" size="icon" onClick={onClose}>
             <X className="h-5 w-5" />
           </Button>
@@ -701,12 +791,12 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
         {/* Iframe */}
         <iframe
           ref={iframeRef}
-          src={allowedOrigin ? app.app_url : 'about:blank'}
+          src={allowedOrigin && consent && !consentLoading ? app.app_url : 'about:blank'}
           className="flex-1 w-full border-0"
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
           onLoad={() => {
             setIsLoading(false)
-            if (!allowedOrigin) return
+            if (!allowedOrigin || !consent || consentLoading) return
             console.log('[SDK] iframe loaded, sending staggered identify')
             // Staggered identify sends to handle different app loading speeds
             sendIdentify()
@@ -717,6 +807,25 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
             setTimeout(sendIdentify, 8000) // Late-loading apps
           }}
         />
+
+        {/* First-run consent gate: third-party code is not loaded until permissions are saved. */}
+        {!consent && (
+          <div className="absolute inset-0 z-[105] flex items-center justify-center bg-background/95 p-5">
+            <div className="w-full max-w-md rounded-2xl border bg-card p-5 shadow-xl space-y-4">
+              <div className="flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /><h2 className="font-semibold">{consentLoading ? 'Checking permissions…' : `Allow ${app.app_name}?`}</h2></div>
+              <p className="text-sm text-muted-foreground">This mini app is operated by its developer, not NaijaLancers. Choose exactly what it may access. You can close the app if you do not agree.</p>
+              <div className="rounded-lg bg-muted p-3 space-y-1 text-sm">
+                <p className="font-medium">Developer support</p>
+                <p>{app.support_email || 'No support email provided'}</p>
+                <p>{app.support_phone || 'No support phone provided'}</p>
+              </div>
+              <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={identityConsent} onChange={e => setIdentityConsent(e.target.checked)} /><span><strong>Allow identity and profile access.</strong> The app may receive your NaijaLancers user ID, name, email, profile photo, and any profile, skills or portfolio data you request from it.</span></label>
+              <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={transactionConsent} onChange={e => setTransactionConsent(e.target.checked)} /><span><strong>Allow wallet and transaction requests.</strong> The app may request your NC balance and ask you to approve payments or other supported wallet actions. Every deduction still requires a separate confirmation from you.</span></label>
+              <p className="text-xs text-muted-foreground">NaijaLancers will show the amount and app name before an NC payment. Your PIN and login password are never shared with the developer.</p>
+              <div className="flex gap-2"><Button variant="outline" className="flex-1" onClick={onClose}>Not now</Button><Button className="flex-1" disabled={consentLoading || savingConsent || (!identityConsent && !transactionConsent)} onClick={saveConsent}>{savingConsent ? 'Saving…' : 'Agree and open'}</Button></div>
+            </div>
+          </div>
+        )}
 
         {/* Charge Dialog */}
         <Dialog open={showChargeDialog} onOpenChange={(open) => {
