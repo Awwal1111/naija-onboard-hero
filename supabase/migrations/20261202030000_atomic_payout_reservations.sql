@@ -38,7 +38,7 @@ BEGIN
   IF p_amount IS NULL OR p_amount <= 0 THEN
     RAISE EXCEPTION 'Invalid payout amount' USING ERRCODE = '22023';
   END IF;
-  IF p_method NOT IN ('bank', 'airtime') THEN
+  IF p_method IS NULL OR p_method NOT IN ('bank', 'airtime') THEN
     RAISE EXCEPTION 'Unsupported payout method' USING ERRCODE = '22023';
   END IF;
   IF p_method = 'bank' AND (
