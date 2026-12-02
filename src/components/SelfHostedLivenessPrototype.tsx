@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Camera, CheckCircle2, Loader2, RefreshCw, ShieldAlert, X } from 'lucide-react';
+import { Camera, CheckCircle2, Loader2, RefreshCw, ShieldAlert, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
@@ -63,7 +63,6 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
   const busyRef = useRef(false);
   const previousEarRef = useRef<number | null>(null);
   const actionFramesRef = useRef(0);
-  const neutralFramesRef = useRef(0);
   const orderRef = useRef<Challenge[]>([]);
   const stepRef = useRef(0);
 
@@ -72,6 +71,7 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
     animationRef.current = null;
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
     landmarkerRef.current?.close();
     landmarkerRef.current = null;
     busyRef.current = false;
@@ -92,7 +92,6 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
     setFaceVisible(false);
     previousEarRef.current = null;
     actionFramesRef.current = 0;
-    neutralFramesRef.current = 0;
   };
 
   const finishChallenge = useCallback(() => {
@@ -104,7 +103,6 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
 
   const advanceChallenge = useCallback(() => {
     actionFramesRef.current = 0;
-    neutralFramesRef.current = 0;
     const next = stepRef.current + 1;
     stepRef.current = next;
     setStep(next);
@@ -182,10 +180,8 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
               previousEarRef.current = ear;
             } else if (current === 'turn_left') {
               actionDetected = noseRatio > 0.59;
-              neutralFramesRef.current = noseRatio > 0.44 && noseRatio < 0.56 ? neutralFramesRef.current + 1 : 0;
             } else if (current === 'turn_right') {
               actionDetected = noseRatio < 0.41;
-              neutralFramesRef.current = noseRatio > 0.44 && noseRatio < 0.56 ? neutralFramesRef.current + 1 : 0;
             }
 
             actionFramesRef.current = actionDetected ? actionFramesRef.current + 1 : 0;
