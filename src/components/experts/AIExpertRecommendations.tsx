@@ -238,7 +238,7 @@ export const AIExpertRecommendations: React.FC<AIExpertRecommendationsProps> = (
                       <span className="text-[10px] font-medium">{expert.average_rating.toFixed(1)}</span>
                     </div>
                   )}
-                  {expert.expert_verified_at && (
+                  {expert.is_verified_expert && (
                     <Badge className="bg-green-500/10 text-green-600 text-[8px] h-4 px-1 border-0">
                       <Shield className="h-2.5 w-2.5 mr-0.5" />
                       Verified
