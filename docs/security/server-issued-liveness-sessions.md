@@ -1,7 +1,7 @@
 # Server-issued liveness challenge sessions
 
 ## What this adds
-- An authenticated Edge Function issues a random order of blink / left-turn / right-turn challenges.
+- An authenticated Edge Function restricted to super admins issues a random order of blink / left-turn / right-turn challenges.
 - Each session is tied to the authenticated user and expires after five minutes. The Edge Function checks for a maximum of five session creations per user in 15 minutes; this count-then-insert check is not atomic under concurrent requests and must be replaced with an atomic database-backed limiter before production.
 - A random one-time challenge token is returned once; only its SHA-256 hash is stored.
 - The session table has RLS enabled and no direct access for anon or authenticated clients. Only the service role can access it.
