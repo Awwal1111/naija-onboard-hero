@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3'
 import { ethers } from 'https://esm.sh/ethers@6.13.4'
 import CryptoJS from "https://esm.sh/crypto-js@4.1.1"
 import { commitWithdrawal, refundWithdrawal, reserveWithdrawal } from "../_shared/withdrawal-security.ts"
+import { assertWithdrawalEligible } from "../_shared/withdrawal-eligibility.ts"
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,7 +28,10 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
-    const encryptionSecret = Deno.env.get('WALLET_ENCRYPTION_SECRET') || 'default_secret_change_in_production'
+    const encryptionSecret = Deno.env.get('WALLET_ENCRYPTION_SECRET')
+    if (!encryptionSecret || encryptionSecret.length < 32) {
+      throw new Error('WALLET_ENCRYPTION_SECRET must be configured with at least 32 characters')
+    }
 
     // Get master wallet from database (encrypted)
     const { data: masterWalletData, error: masterWalletError } = await supabase
@@ -66,6 +70,8 @@ serve(async (req) => {
     if (authError || !user) {
       throw new Error('Unauthorized')
     }
+
+    await assertWithdrawalEligible(supabase, user.id, user.created_at)
 
     const { reference, details, amount, transactionPin } = await req.json()
 
