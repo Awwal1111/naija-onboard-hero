@@ -5,7 +5,7 @@ import { isCreditTransaction } from '@/lib/transactionDirection'
 const csvCell = (value: unknown): string => {
   let text = String(value ?? '')
   // Prevent spreadsheet formula execution from user-controlled references.
-  if (/^[\\s\\u0000-\\u001f]*[=+@-]/.test(text)) text = `'${text}`
+  if (/^[\s\u0000-\u001f]*[=+@-]/.test(text)) text = `'${text}`
   return `"${text.replace(/"/g, '""')}"`
 }
 
@@ -15,7 +15,7 @@ export const exportToCSV = (transactions: WalletTransaction[], filename: string 
     const isCredit = isCreditTransaction(t)
     return [
       format(new Date(t.created_at), 'yyyy-MM-dd HH:mm:ss'),
-      t.kind.replace(/_/g, ' ').replace(/\\b\\w/g, l => l.toUpperCase()),
+      t.kind.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
       t.reference || '',
       isCredit ? Math.abs(t.amount) : -Math.abs(t.amount),
       t.status
@@ -41,7 +41,7 @@ export const generatePDFData = (transactions: WalletTransaction[]) => {
     return {
       date: format(new Date(t.created_at), 'MMM dd, yyyy'),
       time: format(new Date(t.created_at), 'HH:mm'),
-      type: t.kind.replace(/_/g, ' ').replace(/\\b\\w/g, l => l.toUpperCase()),
+      type: t.kind.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
       reference: t.reference || '-',
       amount: isCredit ? `+${amount.toLocaleString()}` : `-${amount.toLocaleString()}`,
       isCredit, status: t.status
