@@ -266,3 +266,12 @@ DROP TRIGGER IF EXISTS trg_guard_profile_wallet_balances ON public.profiles;
 CREATE TRIGGER trg_guard_profile_wallet_balances
 BEFORE INSERT OR UPDATE ON public.profiles
 FOR EACH ROW EXECUTE FUNCTION public.guard_profile_wallet_balances();
+
+-- The legacy balance adjustment RPC is no longer a browser API. Trusted Edge Functions
+-- use the service role; all browser purchases/rewards use purpose-built RPCs above.
+REVOKE ALL ON FUNCTION public.increment_wallet_balance(uuid, numeric) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.increment_wallet_balance(uuid, numeric) TO service_role;
+
+-- Remove obsolete INSERT policies as well as the table privilege.
+DROP POLICY IF EXISTS "Wallet insert by owner" ON public.wallet_transactions;
+DROP POLICY IF EXISTS "wallet_owner_insert" ON public.wallet_transactions;
