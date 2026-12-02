@@ -70,9 +70,6 @@ BEGIN
   UPDATE public.profiles
   SET identity_verified = (p_decision = 'approved'),
       identity_verified_at = CASE WHEN p_decision = 'approved' THEN now() ELSE NULL END,
-      verification_reviewed_at = now(),
-      verification_reviewed_by = v_reviewer,
-      verification_status = CASE WHEN p_decision = 'approved' THEN 'verified' ELSE 'unverified' END,
       updated_at = now()
   WHERE user_id = v_user_id;
 
