@@ -224,3 +224,6 @@ verify_jwt = false
 
 [functions.job-curator]
 verify_jwt = false
+
+[functions.admin-account-restriction]
+verify_jwt = true
