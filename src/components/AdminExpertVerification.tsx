@@ -54,34 +54,32 @@ export const AdminExpertVerification: React.FC = () => {
   // Approve/Reject mutation
   const updateVerificationMutation = useMutation({
     mutationFn: async ({ userId, status }: { userId: string; status: 'verified' | 'unverified' }) => {
-      const { error } = await supabase
-        .from('profiles')
-        .update({
-          verification_status: status,
-          verification_reviewed_at: new Date().toISOString(),
-          verification_reviewed_by: user!.id,
-        })
-        .eq('user_id', userId);
-      
+      const { data, error } = await supabase.rpc('admin_review_expert_verification' as any, {
+        p_user_id: userId,
+        p_status: status,
+      });
       if (error) throw error;
+      if (!(data as any)?.success) {
+        throw new Error((data as any)?.error || 'Expert verification review failed');
+      }
 
-      // Send notification to user (userId is the correct field name for send-notification)
       await supabase.functions.invoke('send-notification', {
         body: {
-          userId: userId,
+          userId,
           type: 'expert_verification',
           title: status === 'verified' ? 'Verification Approved! ✅' : 'Verification Update',
-          message: status === 'verified' 
-            ? 'Congratulations! Your expert status has been verified. You now have access to all expert benefits including priority visibility and verified badge.'
-            : `Your verification was not approved. ${feedback || 'Please contact support for more information.'}`,
+          message: status === 'verified'
+            ? 'Congratulations! Your expert verification has been approved. Your premium expert benefits are now unlocked.'
+            : `Your expert verification was not approved. ${feedback || 'Please contact support for more information.'}`,
           sendEmail: true,
           emailTemplate: 'general',
           metadata: {
             actionUrl: 'https://naijalancers.name.ng/expert-profile',
             actionText: status === 'verified' ? 'View Your Expert Profile' : 'Update Your Profile',
-          }
-        }
+          },
+        },
       });
+
     },
     onSuccess: (_, { status }) => {
       queryClient.invalidateQueries({ queryKey: ['admin-expert-verifications'] });
