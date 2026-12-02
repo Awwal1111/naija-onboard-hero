@@ -11,6 +11,7 @@ import { ArrowUpRight, ArrowDownLeft, Calendar, Hash, FileText, CheckCircle, Clo
 import { WalletTransaction } from '@/hooks/useWallet'
 import { format } from 'date-fns'
 import { useDisputes } from '@/hooks/useDisputes'
+import { isCreditTransaction } from '@/lib/transactionDirection'
 
 interface TransactionDetailDialogProps {
   transaction: WalletTransaction | null
@@ -32,19 +33,21 @@ export const TransactionDetailDialog: React.FC<TransactionDetailDialogProps> = (
 
   const existingDispute = getDisputeForTransaction(transaction.id);
 
-  const handleDisputeSubmit = () => {
-    if (!disputeReason.trim()) return;
-    
-    createDispute({
-      transactionId: transaction.id,
-      reason: disputeReason,
-      details: disputeDetails,
-    });
-    
-    setShowDisputeForm(false);
-    setDisputeReason("");
-    setDisputeDetails("");
-    onOpenChange(false);
+  const handleDisputeSubmit = async () => {
+    if (!disputeReason.trim() || isCreatingDispute) return
+    try {
+      await createDispute({
+        transactionId: transaction.id,
+        reason: disputeReason.trim(),
+        details: disputeDetails.trim(),
+      })
+      setShowDisputeForm(false)
+      setDisputeReason("")
+      setDisputeDetails("")
+      onOpenChange(false)
+    } catch {
+      // Keep the form open so the user can retry after the error toast.
+    }
   };
 
   const getStatusIcon = () => {
@@ -77,12 +80,7 @@ export const TransactionDetailDialog: React.FC<TransactionDetailDialogProps> = (
     )
   }
 
-  const isCredit = transaction.kind === 'credit' || 
-                   transaction.kind.includes('win') || 
-                   transaction.kind.includes('received') ||
-                   transaction.kind.includes('reward') ||
-                   transaction.kind.includes('deposit') ||
-                   transaction.kind === 'transfer_in'
+  const isCredit = isCreditTransaction(transaction)
 
   const formatTransactionType = (kind: string) => {
     return kind

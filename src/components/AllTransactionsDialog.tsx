@@ -10,6 +10,7 @@ import { BrandButton } from './ui/brand-button'
 import { Button } from './ui/button'
 import { format, startOfMonth, endOfMonth, startOfYear, subMonths, isWithinInterval } from 'date-fns'
 import { exportToCSV, generatePDFData } from '@/lib/exportTransactions'
+import { isCreditTransaction } from '@/lib/transactionDirection'
 import { pdf } from '@react-pdf/renderer'
 import TransactionsPDFDocument from './TransactionsPDFDocument'
 import { useToast } from '@/hooks/use-toast'
@@ -24,12 +25,13 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
   onOpenChange
 }) => {
   const { toast } = useToast()
-  const { transactions, loading } = useWallet()
+  const { transactions, loading, fetchAllTransactions } = useWallet()
   const [selectedTransaction, setSelectedTransaction] = useState<WalletTransaction | null>(null)
   const [detailDialogOpen, setDetailDialogOpen] = useState(false)
   const [filterPeriod, setFilterPeriod] = useState<string>('all')
   const [filterType, setFilterType] = useState<string>('all')
   const [isExporting, setIsExporting] = useState(false)
+  const [isLoadingAllHistory, setIsLoadingAllHistory] = useState(false)
 
   const handleTransactionClick = (transaction: WalletTransaction) => {
     setSelectedTransaction(transaction)
@@ -58,14 +60,16 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
 
     const now = new Date()
     let startDate: Date
-    let endDate: Date = now
+    let endDate: Date = new Date(now)
 
     switch (filterPeriod) {
       case 'today':
-        startDate = new Date(now.setHours(0, 0, 0, 0))
+        startDate = new Date(now)
+        startDate.setHours(0, 0, 0, 0)
         break
       case 'this_week':
-        startDate = new Date(now.setDate(now.getDate() - 7))
+        startDate = new Date(now)
+        startDate.setDate(startDate.getDate() - 7)
         break
       case 'this_month':
         startDate = startOfMonth(now)
@@ -94,25 +98,13 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
 
     if (filterType === 'credit') {
       return transactions.filter(t => 
-        t.kind === 'credit' || 
-        t.kind.includes('win') || 
-        t.kind.includes('received') ||
-        t.kind.includes('reward') ||
-        t.kind.includes('deposit') ||
-        t.kind === 'transfer_in' ||
-        t.kind === 'crypto_deposit' ||
-        t.amount > 0
+        isCreditTransaction(t)
       )
     }
 
     if (filterType === 'debit') {
       return transactions.filter(t => 
-        !['credit', 'transfer_in', 'crypto_deposit'].includes(t.kind) &&
-        !t.kind.includes('win') &&
-        !t.kind.includes('received') &&
-        !t.kind.includes('reward') &&
-        !t.kind.includes('deposit') &&
-        t.amount < 0
+        !isCreditTransaction(t) && t.amount < 0
       )
     }
 
@@ -133,22 +125,13 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
   const calculateTotals = () => {
     const credit = filteredTransactions
       .filter(t => 
-        t.kind === 'credit' || 
-        t.kind.includes('win') || 
-        t.kind.includes('received') ||
-        t.kind.includes('reward') ||
-        t.kind.includes('deposit') ||
-        t.kind === 'transfer_in'
+        isCreditTransaction(t)
       )
       .reduce((sum, t) => sum + Math.abs(t.amount), 0)
 
     const debit = filteredTransactions
       .filter(t => 
-        !['credit', 'transfer_in'].includes(t.kind) &&
-        !t.kind.includes('win') &&
-        !t.kind.includes('received') &&
-        !t.kind.includes('reward') &&
-        !t.kind.includes('deposit')
+        !isCreditTransaction(t)
       )
       .reduce((sum, t) => sum + Math.abs(t.amount), 0)
 
@@ -157,24 +140,35 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
 
   const totals = calculateTotals()
 
-  const handleExportCSV = () => {
-    if (filteredTransactions.length === 0) {
-      toast({ title: 'No transactions to export', variant: 'destructive' })
-      return
+  const handleExportCSV = async () => {
+    setIsExporting(true)
+    try {
+      const allTransactions = await fetchAllTransactions()
+      const exportRows = filterTransactionsByType(filterTransactionsByPeriod(allTransactions))
+      if (exportRows.length === 0) {
+        toast({ title: 'No transactions to export', variant: 'destructive' })
+        return
+      }
+      exportToCSV(exportRows, 'naijalancers_transactions')
+      toast({ title: 'CSV exported successfully', description: `${exportRows.length} transactions included` })
+    } catch (error) {
+      console.error('CSV export error:', error)
+      toast({ title: 'Failed to export CSV', variant: 'destructive' })
+    } finally {
+      setIsExporting(false)
     }
-    exportToCSV(filteredTransactions, 'naijalancers_transactions')
-    toast({ title: 'CSV exported successfully' })
   }
 
   const handleExportPDF = async () => {
-    if (filteredTransactions.length === 0) {
-      toast({ title: 'No transactions to export', variant: 'destructive' })
-      return
-    }
-    
     setIsExporting(true)
     try {
-      const pdfData = generatePDFData(filteredTransactions)
+      const allTransactions = await fetchAllTransactions()
+      const exportRows = filterTransactionsByType(filterTransactionsByPeriod(allTransactions))
+      if (exportRows.length === 0) {
+        toast({ title: 'No transactions to export', variant: 'destructive' })
+        return
+      }
+      const pdfData = generatePDFData(exportRows)
       const blob = await pdf(<TransactionsPDFDocument data={pdfData} />).toBlob()
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
@@ -206,7 +200,7 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
                   variant="outline"
                   size="sm"
                   onClick={handleExportCSV}
-                  disabled={filteredTransactions.length === 0}
+                  disabled={filteredTransactions.length === 0 || isExporting}
                   className="gap-1"
                 >
                   <FileSpreadsheet className="h-4 w-4" />
@@ -306,14 +300,7 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
                 </div>
               ) : (
                 filteredTransactions.map((transaction) => {
-                  const isCredit = transaction.kind === 'credit' || 
-                                 transaction.kind.includes('win') || 
-                                 transaction.kind.includes('received') ||
-                                 transaction.kind.includes('reward') ||
-                                 transaction.kind.includes('deposit') ||
-                                 transaction.kind === 'transfer_in' ||
-                                 transaction.kind === 'crypto_deposit' ||
-                                 transaction.amount > 0
+                  const isCredit = isCreditTransaction(transaction)
                   
                   return (
                     <button
@@ -358,6 +345,29 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
                 })
               )}
             </div>
+            {transactions.length >= 50 && (
+              <div className="flex justify-center pt-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isLoadingAllHistory || isExporting}
+                  onClick={async () => {
+                    setIsLoadingAllHistory(true)
+                    try {
+                      const allRows = await fetchAllTransactions()
+                      toast({ title: 'Transaction history loaded', description: `${allRows.length} transactions found` })
+                    } catch (error) {
+                      console.error('Full history load failed:', error)
+                      toast({ title: 'Could not load full history', variant: 'destructive' })
+                    } finally {
+                      setIsLoadingAllHistory(false)
+                    }
+                  }}
+                >
+                  {isLoadingAllHistory ? 'Loading full history...' : 'Load full transaction history'}
+                </Button>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>

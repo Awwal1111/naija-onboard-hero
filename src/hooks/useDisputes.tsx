@@ -53,14 +53,11 @@ export const useDisputes = () => {
 
       const { data, error } = await supabase
         .from("transaction_disputes")
-        .insert({
-          user_id: user.id,
-          transaction_id: transactionId,
-          dispute_reason: reason,
-          dispute_details: details,
-        })
-        .select()
-        .single();
+        .rpc('submit_transaction_dispute', {
+          p_transaction_id: transactionId,
+          p_reason: reason,
+          p_details: details || null,
+        });
 
       if (error) throw error;
       return data;
@@ -88,7 +85,7 @@ export const useDisputes = () => {
   return {
     disputes,
     isLoading,
-    createDispute: createDisputeMutation.mutate,
+    createDispute: createDisputeMutation.mutateAsync,
     isCreatingDispute: createDisputeMutation.isPending,
     getDisputeForTransaction,
   };
