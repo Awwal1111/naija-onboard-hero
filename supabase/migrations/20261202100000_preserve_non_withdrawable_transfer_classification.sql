@@ -29,6 +29,8 @@ DECLARE
   v_profession text;
   v_state_name text;
   v_lga_name text;
+  v_country_code text;
+  v_phone_country_code text;
   v_risk_score numeric := 0;
   v_reference text := 'transfer:' || gen_random_uuid()::text;
 BEGIN
@@ -81,11 +83,13 @@ BEGIN
 
   SELECT u.created_at,
          p.full_name, p.profession, p.state_name, p.lga_name,
+         p.country_code, p.phone_country_code,
          coalesce(p.risk_score, 0),
          coalesce(p.balance_withdrawable, 0),
          coalesce(p.balance_non_withdrawable, 0),
          coalesce(p.wallet_balance, 0)
     INTO v_created_at, v_full_name, v_profession, v_state_name, v_lga_name,
+         v_country_code, v_phone_country_code,
          v_risk_score, v_sender_withdrawable, v_sender_non_withdrawable, v_sender_wallet
   FROM auth.users u
   JOIN public.profiles p ON p.user_id = u.id
@@ -100,11 +104,20 @@ BEGIN
     RETURN jsonb_build_object('success', false, 'error', 'Transfers are available after your account is at least 24 hours old.');
   END IF;
 
-  -- Require the core onboarding fields before allowing wallet-to-wallet transfers.
+  -- Core profile fields apply globally. State and LGA are required only for Nigeria,
+  -- where the product's location fields represent Nigerian administrative areas.
+  -- For older Nigerian profiles with a blank country_code, +234 is a safe fallback.
   IF nullif(btrim(coalesce(v_full_name, '')), '') IS NULL
      OR nullif(btrim(coalesce(v_profession, '')), '') IS NULL
-     OR nullif(btrim(coalesce(v_state_name, '')), '') IS NULL
-     OR nullif(btrim(coalesce(v_lga_name, '')), '') IS NULL THEN
+     OR (
+       coalesce(nullif(upper(btrim(v_country_code)), ''),
+                CASE WHEN btrim(coalesce(v_phone_country_code, '')) = '+234' THEN 'NG' END,
+                '') IN ('NG', 'NIGERIA')
+       AND (
+         nullif(btrim(coalesce(v_state_name, '')), '') IS NULL
+         OR nullif(btrim(coalesce(v_lga_name, '')), '') IS NULL
+       )
+     ) THEN
     RETURN jsonb_build_object('success', false, 'error', 'Complete your profile before transferring funds.');
   END IF;
 
