@@ -39,16 +39,17 @@ serve(async (req) => {
   }
 
   try {
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader) throw new Error('Unauthorized')
+    const token = authHeader.replace(/^Bearer\\s+/i, '')
+    // Authenticate the caller's JWT, then use the server key for the
+    // validated wallet mutation and ledger write (never expose this key).
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-      { global: { headers: { Authorization: req.headers.get('Authorization')! } } }
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
-
-    const { data: { user } } = await supabaseClient.auth.getUser()
-    if (!user) {
-      throw new Error('Unauthorized')
-    }
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser(token)
+    if (authError || !user) throw new Error('Unauthorized')
 
     const { provider, meter_number, meter_type, amount, pin }: ElectricityRequest = await req.json()
 
