@@ -68,6 +68,11 @@ ON public.admin_wallet FOR ALL TO authenticated
 USING (public.is_super_admin())
 WITH CHECK (public.is_super_admin());
 
+DROP POLICY IF EXISTS "Admins can view stats" ON public.admin_stats;
+CREATE POLICY "Admins can view stats"
+ON public.admin_stats FOR SELECT TO authenticated
+USING (public.is_admin_user());
+
 DROP POLICY IF EXISTS "Admins view platform revenue" ON public.platform_revenue;
 CREATE POLICY "Admins view platform revenue"
 ON public.platform_revenue FOR SELECT TO authenticated
