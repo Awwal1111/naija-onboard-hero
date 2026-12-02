@@ -38,8 +38,8 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
       return
     }
 
-    if (!form.support_email.trim() && !form.support_phone.trim()) {
-      toast.error('Add a support email or phone number so users can contact you')
+    if (!form.support_phone.trim()) {
+      toast.error('A developer support phone number is required so users can call you if something goes wrong')
       return
     }
 
@@ -130,9 +130,9 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
         <Input type="email" value={form.support_email} onChange={e => setForm(f => ({ ...f, support_email: e.target.value }))} placeholder="support@your-app.com" />
       </div>
       <div>
-        <Label>Developer Support Phone</Label>
-        <Input type="tel" value={form.support_phone} onChange={e => setForm(f => ({ ...f, support_phone: e.target.value }))} placeholder="+234…" />
-        <p className="text-xs text-muted-foreground mt-1">Provide at least one contact method so users can reach you if there is a problem.</p>
+        <Label>Developer Support Phone *</Label>
+        <Input type="tel" value={form.support_phone} onChange={e => setForm(f => ({ ...f, support_phone: e.target.value }))} placeholder="+234…" required />
+        <p className="text-xs text-muted-foreground mt-1">Required. Users must be able to call the developer if a problem occurs.</p>
       </div>
       <div>
         <Label>App Icon URL</Label>
