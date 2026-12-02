@@ -96,15 +96,15 @@ export const IdentityVerificationDialog: React.FC<IdentityVerificationDialogProp
 
       if (fnError) throw fnError;
 
-      if (data?.success && data?.verified) {
+      if (data?.success) {
         setVerificationResult(data);
         setStep('result');
         toast({
-          title: '✅ Identity Verified!',
-          description: `Your ${verificationType.toUpperCase()} has been verified as ${data.verified_name}`,
+          title: 'Identity submitted for review',
+          description: data.message || 'Your identity submission is awaiting administrator review.',
         });
         refetch();
-        onVerified?.();
+        if (data.verified) onVerified?.();
       } else {
         setError(data?.error || 'Verification failed');
         setStep('input');
@@ -321,9 +321,9 @@ export const IdentityVerificationDialog: React.FC<IdentityVerificationDialogProp
               <ShieldCheck className="h-8 w-8 text-green-600 dark:text-green-400" />
             </div>
             <div>
-              <h3 className="font-semibold text-lg">Identity Verified!</h3>
+              <h3 className="font-semibold text-lg">{verificationResult.verified ? 'Identity Verified!' : 'Submitted for Review'}</h3>
               <p className="text-sm text-muted-foreground mt-1">
-                Verified as: {verificationResult.verified_name}
+                {verificationResult.verified ? `Verified as: ${verificationResult.verified_name}` : (verificationResult.message || 'Your submission is awaiting administrator review.')}
               </p>
             </div>
             {verificationResult.risk_score > 0 && (
