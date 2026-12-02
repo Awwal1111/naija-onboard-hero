@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -34,6 +34,8 @@ export const TransferDialog = ({ open, onOpenChange }: TransferDialogProps) => {
   const [pin, setPin] = useState('')
   const [recipient, setRecipient] = useState<RecipientInfo | null>(null)
   const [loading, setLoading] = useState(false)
+  // Keep one request key across network retries to prevent duplicate transfers.
+  const transferIdempotencyKey = useRef<string | null>(null)
 
   const resetDialog = () => {
     setStep('email')
@@ -41,6 +43,7 @@ export const TransferDialog = ({ open, onOpenChange }: TransferDialogProps) => {
     setAmount('')
     setPin('')
     setRecipient(null)
+    transferIdempotencyKey.current = null
   }
 
   const handleClose = () => {
@@ -145,22 +148,21 @@ export const TransferDialog = ({ open, onOpenChange }: TransferDialogProps) => {
 
     setLoading(true)
     try {
-      const { data, error } = await supabase.rpc('transfer_funds', {
-        sender_id: user?.id,
-        recipient_email: email.trim(),
-        amount: transferAmount,
-        pin_hash: pin
+      transferIdempotencyKey.current ||= crypto.randomUUID()
+      const { data, error } = await supabase.functions.invoke('pay-via-link', {
+        body: {
+          recipient_user_id: recipient.userId,
+          amount: transferAmount,
+          pin,
+          request_id: null,
+          idempotency_key: transferIdempotencyKey.current,
+        },
       })
 
-      if (error) {
-        throw error
-      }
+      if (error) throw error
 
       const result = data as any
-      
-      if (!result || !result.success) {
-        throw new Error(result?.error || 'Transfer failed')
-      }
+      if (!result?.success) throw new Error(result?.error || 'Transfer failed')
 
       toast({
         title: "Transfer Successful! 🎉",
@@ -168,6 +170,7 @@ export const TransferDialog = ({ open, onOpenChange }: TransferDialogProps) => {
       })
 
       await refreshWallet()
+      transferIdempotencyKey.current = null
       handleClose()
     } catch (error: any) {
       if (error.message?.includes('set up your transaction PIN')) {
@@ -200,7 +203,7 @@ export const TransferDialog = ({ open, onOpenChange }: TransferDialogProps) => {
                 type="email"
                 placeholder="Enter recipient's email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => { setEmail(e.target.value); transferIdempotencyKey.current = null }}
                 onKeyDown={(e) => e.key === 'Enter' && findRecipient()}
               />
             </div>
@@ -261,7 +264,7 @@ export const TransferDialog = ({ open, onOpenChange }: TransferDialogProps) => {
                 type="number"
                 placeholder="0"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => { setAmount(e.target.value); transferIdempotencyKey.current = null }}
                 min="1"
                 max={balance.withdrawable}
               />
