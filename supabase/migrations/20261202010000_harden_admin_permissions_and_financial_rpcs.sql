@@ -239,7 +239,7 @@ BEGIN
   IF auth.uid() IS NULL OR NOT public.is_admin_user() THEN
     RAISE EXCEPTION 'Admin access required' USING ERRCODE = '42501';
   END IF;
-  IF p_user_id IS NULL OR p_amount IS NULL OR p_amount <= 0 OR p_direction NOT IN ('credit', 'debit') THEN
+  IF p_user_id IS NULL OR p_amount IS NULL OR p_amount <= 0 OR p_direction IS NULL OR p_direction NOT IN ('credit', 'debit') THEN
     RAISE EXCEPTION 'A valid user, positive amount and credit/debit direction are required';
   END IF;
   IF NULLIF(trim(p_reason), '') IS NULL THEN
@@ -285,7 +285,7 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.admin_adjust_user_wallet(uuid, numeric, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.admin_adjust_user_wallet(uuid, numeric, text, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.admin_adjust_user_wallet(uuid, numeric, text, text) TO authenticated;
 
 -- Deposit approval locks the pending request and credits the wallet exactly once.
 CREATE OR REPLACE FUNCTION public.admin_approve_manual_deposit(
@@ -357,7 +357,7 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.admin_approve_manual_deposit(uuid, numeric, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.admin_approve_manual_deposit(uuid, numeric, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.admin_approve_manual_deposit(uuid, numeric, text) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.admin_reject_manual_deposit(
   p_deposit_id uuid,
@@ -397,7 +397,7 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.admin_reject_manual_deposit(uuid, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.admin_reject_manual_deposit(uuid, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.admin_reject_manual_deposit(uuid, text) TO authenticated;
 
 -- Keep manual deposit reads/writes scoped to verified authenticated admins.
 DROP POLICY IF EXISTS "Admins can update deposits" ON public.manual_deposits;
@@ -405,7 +405,4 @@ DROP POLICY IF EXISTS "Admins can view all deposits" ON public.manual_deposits;
 CREATE POLICY "Admins can view all deposits"
 ON public.manual_deposits FOR SELECT TO authenticated
 USING (public.is_admin_user());
-CREATE POLICY "Admins can update deposits"
-ON public.manual_deposits FOR UPDATE TO authenticated
-USING (public.is_admin_user())
-WITH CHECK (public.is_admin_user());
+-- No client UPDATE policy: all deposit decisions must pass through the atomic RPCs.
