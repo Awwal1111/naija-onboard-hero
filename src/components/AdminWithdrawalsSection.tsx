@@ -6,7 +6,7 @@ import { BrandButton } from '@/components/ui/brand-button';
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { CheckCircle, XCircle, Clock, DollarSign, User, Calendar } from 'lucide-react';
+import { XCircle, Clock, DollarSign, User, Calendar } from 'lucide-react';
 
 interface Payout {
   id: string;
@@ -200,14 +200,9 @@ export const AdminWithdrawalsSection = () => {
                   </div>
 
                   <div className="flex gap-2 lg:flex-col">
-                    <BrandButton
-                      onClick={() => handleAction(payout.id, 'approve')}
-                      disabled={processing === payout.id}
-                      className="flex-1 lg:flex-none"
-                    >
-                      <CheckCircle className="w-4 h-4 mr-2" />
-                      {processing === payout.id ? 'Processing...' : 'Approve'}
-                    </BrandButton>
+                    <div className="text-xs text-amber-600 max-w-40">
+                      Bank payout approvals are paused while a replacement provider is configured.
+                    </div>
                     <BrandButton
                       variant="outline"
                       onClick={() => {
