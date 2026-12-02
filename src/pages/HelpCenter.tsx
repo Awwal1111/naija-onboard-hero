@@ -29,8 +29,8 @@ const faqCategories = [
   {
     category: 'Payments & Wallet',
     questions: [
-      { q: 'How do I deposit money?', a: 'Go to Wallet → Deposit, enter amount, pay via Paystack. Funds are credited instantly.' },
-      { q: 'How do I withdraw?', a: 'Wallet → Withdraw, enter bank details and amount (min ₦1000). Processed within 24-48 hours.' },
+      { q: 'How do I deposit money?', a: 'Open Wallet → Deposit and use only a payment option currently shown as available in the app. Do not send funds to an unlisted account or address.' },
+      { q: 'How do I withdraw?', a: 'Bank withdrawals are temporarily paused while NaijaLancers replaces its payout provider. Existing requests remain recorded; contact support for help.' },
       { q: 'What is SafePay?', a: 'Escrow system that holds payment until work is delivered and approved. Protects both buyers and sellers.' },
     ]
   },
