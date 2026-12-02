@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, Loader2, RefreshCw, ShieldAlert, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog';
@@ -21,15 +22,6 @@ const challengeText: Record<Challenge, string> = {
   turn_left: 'Slowly turn your head to your left',
   turn_right: 'Slowly turn your head to your right',
 };
-
-function shuffleChallenges(): Challenge[] {
-  const values: Challenge[] = ['blink', 'turn_left', 'turn_right'];
-  for (let i = values.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [values[i], values[j]] = [values[j], values[i]];
-  }
-  return values;
-}
 
 function eyeAspectRatio(points: Landmark[], indexes: number[]): number {
   const distance = (a: Landmark, b: Landmark) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -53,6 +45,7 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [challengeOrder, setChallengeOrder] = useState<Challenge[]>([]);
+  const [sessionExpiresAt, setSessionExpiresAt] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [faceVisible, setFaceVisible] = useState(false);
@@ -85,6 +78,7 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
     stop();
     setError(null);
     setChallengeOrder([]);
+    setSessionExpiresAt(null);
     orderRef.current = [];
     stepRef.current = 0;
     setStep(0);
@@ -137,7 +131,19 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
       }) as FaceLandmarkerLike;
       landmarkerRef.current = landmarker;
 
-      const order = shuffleChallenges();
+      // The server is authoritative for challenge order and session expiry.
+      // The one-time token stays in memory and is not treated as proof.
+      const { data: session, error: sessionError } = await supabase.functions.invoke('start-liveness-session', { method: 'POST' });
+      if (sessionError) throw new Error(sessionError.message || 'Could not create a secure test session.');
+      const validChallenges: Challenge[] = ['blink', 'turn_left', 'turn_right'];
+      if (!session?.success || !session.session_id || !session.challenge_token ||
+          !Array.isArray(session.challenge_order) || session.challenge_order.length !== 3 ||
+          !validChallenges.every((challenge) => session.challenge_order.includes(challenge)) ||
+          !session.expires_at || session.verified !== false) {
+        throw new Error(session?.error || 'The server returned an invalid liveness session.');
+      }
+      const order = session.challenge_order as Challenge[];
+      setSessionExpiresAt(session.expires_at);
       orderRef.current = order;
       setChallengeOrder(order);
       stepRef.current = 0;
@@ -238,7 +244,8 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
 
           {running && currentChallenge && (
             <div className="rounded-lg border p-4">
-              <p className="text-xs text-muted-foreground">Random challenge {step + 1} of {challengeOrder.length}</p>
+              <p className="text-xs text-muted-foreground">Server-issued challenge {step + 1} of {challengeOrder.length}</p>
+              {sessionExpiresAt && <p className="mt-1 text-xs text-muted-foreground">Session expires: {new Date(sessionExpiresAt).toLocaleTimeString()}</p>}
               <p className="mt-1 font-medium">{challengeText[currentChallenge]}</p>
               <div className="mt-3 flex gap-1">
                 {challengeOrder.map((challenge, index) => (
@@ -257,7 +264,7 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
 
           <div className="rounded-md bg-muted p-3 text-xs text-muted-foreground">
             <div className="mb-1 flex items-center gap-2 font-semibold"><ShieldAlert className="h-4 w-4" /> Prototype safety notice</div>
-            Camera frames are processed locally and are not uploaded by this component. MediaPipe movement checks can be spoofed and are not a production anti-spoofing solution.
+            Camera frames are processed locally and are not uploaded by this component. The challenge order comes from an authenticated, short-lived server session. MediaPipe movement checks can still be spoofed; the session and browser result are not identity verification or a production anti-spoofing solution.
           </div>
 
           <div className="flex gap-2">
