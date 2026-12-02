@@ -36,3 +36,10 @@ CREATE TABLE public.wallet_transactions (
     CHECK (status IN ('pending','completed','failed')),
   reference text, metadata jsonb, created_at timestamptz DEFAULT now()
 );
+
+CREATE TABLE public.transfer_idempotency (
+  sender_id uuid NOT NULL, idempotency_key uuid NOT NULL,
+  request_fingerprint text NOT NULL, result jsonb NOT NULL,
+  created_at timestamptz DEFAULT now(),
+  PRIMARY KEY(sender_id,idempotency_key)
+);
