@@ -288,19 +288,8 @@ serve(async (req) => {
       if (status === 'completed' || status === 'success') {
         console.log(`[QUIDAX_WEBHOOK] ✅ Off-ramp completed: ${token_amount || transaction.token_amount} USDT → ${fiat_amount || transaction.fiat_amount} NGN`);
 
-        // Update wallet transaction to completed
-        const { error: wtError } = await supabase
-          .from('wallet_transactions')
-          .update({ status: 'completed' })
-          .eq('user_id', transaction.user_id)
-          .eq('kind', 'quidax_withdrawal')
-          .eq('status', 'pending')
-          .order('created_at', { ascending: false })
-          .limit(1);
-
-        if (wtError) {
-          console.error("[QUIDAX_WEBHOOK] Failed to update wallet transaction:", wtError);
-        }
+        // Quidax cash-out is completed externally. This flow does not debit the NaijaLancers wallet,
+        // so never mark an unrelated pending wallet transaction as paid.
 
         // Send notification with email
         try {
@@ -343,51 +332,15 @@ serve(async (req) => {
       } else if (status === 'failed' || status === 'cancelled') {
         console.log(`[QUIDAX_WEBHOOK] ❌ Off-ramp failed: ${reference}`);
 
-        // Refund user
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('wallet_balance, balance_withdrawable')
-          .eq('user_id', transaction.user_id)
-          .single();
-
-        if (profile) {
-          const refundAmount = transaction.fiat_amount || 0;
-          
-          await supabase
-            .from('profiles')
-            .update({
-              wallet_balance: profile.wallet_balance + refundAmount,
-              balance_withdrawable: profile.balance_withdrawable + refundAmount
-            })
-            .eq('user_id', transaction.user_id);
-
-          // Update wallet transaction to failed
-          await supabase
-            .from('wallet_transactions')
-            .update({ status: 'failed' })
-            .eq('user_id', transaction.user_id)
-            .eq('kind', 'quidax_withdrawal')
-            .eq('status', 'pending')
-            .order('created_at', { ascending: false })
-            .limit(1);
-
-          // Log refund
-          await supabase.from('wallet_transactions').insert({
-            user_id: transaction.user_id,
-            kind: 'refund',
-            amount: refundAmount,
-            status: 'completed',
-            reference: `Quidax Off-Ramp Refund (Failed): ${reference}`
-          });
-          
-          console.log(`[QUIDAX_WEBHOOK] Refunded ${refundAmount} NC to user`);
-        }
+        // This Quidax cash-out flow does not reserve or debit NC internally.
+        // Crediting fiat_amount here would mint wallet balance on a failed external order.
+        // Do not refund automatically; users charged by Quidax must be reconciled against provider records.
 
         await supabase.from('notifications').insert({
           user_id: transaction.user_id,
           type: 'transaction',
           title: 'Withdrawal Failed',
-          message: `Your withdrawal of ₦${transaction.fiat_amount} could not be completed. Funds have been refunded to your wallet.`,
+          message: `Quidax reported that your cash-out of ₦${transaction.fiat_amount} failed. No NaijaLancers wallet refund was issued automatically. If Quidax charged you, contact support with reference ${reference}.`,
           metadata: { reference, status }
         });
       } else {
