@@ -11,14 +11,15 @@ DECLARE
   v_user uuid := auth.uid();
   v_wallet numeric;
   v_withdrawable numeric;
+  v_payment_status text;
   v_payment_id uuid;
 BEGIN
   IF v_user IS NULL THEN
     RETURN jsonb_build_object('success', false, 'error', 'Authentication required');
   END IF;
 
-  SELECT wallet_balance, balance_withdrawable
-  INTO v_wallet, v_withdrawable
+  SELECT wallet_balance, balance_withdrawable, verification_payment_status
+  INTO v_wallet, v_withdrawable, v_payment_status
   FROM public.profiles
   WHERE user_id = v_user
   FOR UPDATE;
@@ -47,6 +48,10 @@ BEGIN
     SET verification_payment_status = 'paid'
     WHERE user_id = v_user;
     RETURN jsonb_build_object('success', true, 'already_paid', true, 'payment_id', v_payment_id);
+  END IF;
+
+  IF v_payment_status = 'paid' THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Your payment is marked as paid but has no matching completed payment record. Please contact support before trying again.');
   END IF;
 
   IF COALESCE(v_wallet, 0) < 5000 OR COALESCE(v_withdrawable, 0) < 5000 THEN
@@ -97,7 +102,7 @@ BEGIN
   IF auth.uid() IS NULL OR NOT public.is_admin_user() THEN
     RAISE EXCEPTION 'Admin access required' USING ERRCODE = '42501';
   END IF;
-  IF p_user_id IS NULL OR p_status NOT IN ('verified', 'unverified') THEN
+  IF p_user_id IS NULL OR p_status IS NULL OR p_status NOT IN ('verified', 'unverified') THEN
     RETURN jsonb_build_object('success', false, 'error', 'Invalid verification review');
   END IF;
 
