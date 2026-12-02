@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS public.account_restrictions (
 CREATE INDEX IF NOT EXISTS account_restrictions_user_active_idx ON public.account_restrictions(user_id, expires_at) WHERE lifted_at IS NULL;
 ALTER TABLE public.account_restrictions ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Admins can view account restrictions" ON public.account_restrictions;
-CREATE POLICY "Admins can view account restrictions" ON public.account_restrictions FOR SELECT TO authenticated USING (public.is_admin_user());
+CREATE POLICY "Admins can view account restrictions" ON public.account_restrictions FOR SELECT TO authenticated USING (public.get_user_admin_role() IN ('admin','super_admin'));
 
 CREATE OR REPLACE FUNCTION public.is_account_restricted(p_user_id uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
@@ -25,7 +25,7 @@ CREATE OR REPLACE FUNCTION public.admin_set_account_restriction(p_user_id uuid,p
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 BEGIN
- IF auth.uid() IS NULL OR NOT public.is_admin_user() THEN RAISE EXCEPTION 'Admin access required' USING ERRCODE='42501'; END IF;
+ IF auth.uid() IS NULL OR public.get_user_admin_role() NOT IN ('admin','super_admin') THEN RAISE EXCEPTION 'Admin access required' USING ERRCODE='42501'; END IF;
  IF p_user_id IS NULL OR p_user_id=auth.uid() OR NOT EXISTS(SELECT 1 FROM auth.users WHERE id=p_user_id) THEN RAISE EXCEPTION 'A valid target account is required'; END IF;
  IF p_lift THEN
   UPDATE public.account_restrictions SET lifted_by=auth.uid(),lifted_at=now(),lift_reason=NULLIF(trim(p_lift_reason),'')
