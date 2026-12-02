@@ -179,3 +179,48 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.get_public_experts() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_public_profile_by_id(uuid) TO anon, authenticated;
+
+DROP FUNCTION IF EXISTS public.get_public_expert(text);
+CREATE FUNCTION public.get_public_expert(_slug text)
+RETURNS TABLE (
+  user_id uuid,
+  username text,
+  full_name text,
+  profession text,
+  bio text,
+  profile_picture_url text,
+  average_rating numeric,
+  state_name text,
+  area text,
+  lga_name text,
+  expert_level text,
+  portfolio_link text,
+  skill_category text,
+  years_experience integer,
+  is_verified_expert boolean
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT p.user_id, p.username, p.full_name, p.profession, p.bio,
+         p.profile_picture_url, p.average_rating, p.state_name, p.area,
+         p.lga_name, p.expert_level,
+         (SELECT ea.portfolio_link FROM public.expert_applications ea
+          WHERE ea.user_id = p.user_id AND ea.status = 'approved'
+          ORDER BY ea.reviewed_at DESC NULLS LAST LIMIT 1),
+         (SELECT ea.skill_category FROM public.expert_applications ea
+          WHERE ea.user_id = p.user_id AND ea.status = 'approved'
+          ORDER BY ea.reviewed_at DESC NULLS LAST LIMIT 1),
+         (SELECT ea.years_experience FROM public.expert_applications ea
+          WHERE ea.user_id = p.user_id AND ea.status = 'approved'
+          ORDER BY ea.reviewed_at DESC NULLS LAST LIMIT 1),
+         COALESCE(p.verification_status = 'verified', false)
+  FROM public.profiles p
+  WHERE p.is_expert = true
+    AND (p.user_id::text = _slug OR p.username = _slug)
+  LIMIT 1;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_public_expert(text) TO anon, authenticated;
