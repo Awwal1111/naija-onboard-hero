@@ -83,6 +83,7 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
         .select('identity_access, transaction_access')
         .eq('user_id', user.id)
         .eq('mini_app_id', app.id)
+        .is('revoked_at', null)
         .maybeSingle()
       if (!active) return
       if (error) {
@@ -97,6 +98,22 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
     void loadConsent()
     return () => { active = false }
   }, [user?.id, app.id])
+
+  const revokeConsent = async () => {
+    if (!user?.id || !consent) return
+    const { error } = await supabase.from('mini_app_consents' as any)
+      .update({ revoked_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq('user_id', user.id)
+      .eq('mini_app_id', app.id)
+    if (error) {
+      toast.error('Could not revoke mini-app access. Please try again.')
+      return
+    }
+    setConsent(null)
+    setIdentityConsent(false)
+    setTransactionConsent(false)
+    toast.success('Mini-app access revoked.')
+  }
 
   const saveConsent = async () => {
     if (!user?.id || savingConsent) return
@@ -751,6 +768,11 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
               </div>
             </div>
           </div>
+          {consent && (
+            <Button variant="ghost" size="sm" onClick={revokeConsent} className="text-xs">
+              Revoke access
+            </Button>
+          )}
           <Button variant="ghost" size="icon" onClick={onClose}>
             <X className="h-5 w-5" />
           </Button>
