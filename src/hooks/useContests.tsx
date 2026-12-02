@@ -59,14 +59,14 @@ export const useContests = () => {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('wallet_balance')
+        .select('wallet_balance, balance_withdrawable')
         .eq('user_id', user.id)
         .single()
       
       if (error) throw error
       const balance = Number(data?.wallet_balance || 0)
       setUserBalance(balance)
-      return balance
+      return Number(data?.balance_withdrawable || 0)
     } catch (error) {
       console.error('Error fetching balance:', error)
       return 0
@@ -137,11 +137,11 @@ export const useContests = () => {
     if (!user) return { error: 'Not authenticated' }
 
     // First check wallet balance
-    const currentBalance = await fetchUserBalance()
+    const currentWithdrawable = await fetchUserBalance()
     const prizeAmount = contestData.prize_amount || 5000
     
-    if (currentBalance < prizeAmount) {
-      requestDeposit({ needed: prizeAmount, available: currentBalance })
+    if (currentWithdrawable < prizeAmount) {
+      requestDeposit({ needed: prizeAmount, available: currentWithdrawable })
       return { error: 'Insufficient balance' }
     }
 
@@ -166,7 +166,7 @@ export const useContests = () => {
 
       if (error) {
         // Check for insufficient balance error from trigger
-        if (error.message.includes('Insufficient wallet balance')) {
+        if (error.message.includes('Insufficient withdrawable balance')) {
           requestDeposit({ message: error.message })
           return { error: error.message }
         }
@@ -198,12 +198,9 @@ export const useContests = () => {
     if (!user) return { error: 'Not authenticated' }
 
     try {
-      const { error } = await supabase
-        .from('contests')
-        .update({ status: 'cancelled' })
-        .eq('id', contestId)
-        .eq('client_id', user.id)
-        .is('winner_id', null) // Can only cancel if no winner
+      const { error } = await supabase.rpc('cancel_contest_escrow', {
+        p_contest_id: contestId
+      })
 
       if (error) throw error
 
@@ -349,28 +346,18 @@ export const useContests = () => {
     }
   }
 
-  const selectWinner = async (contestId: string, submissionId: string, winnerId: string) => {
+  const selectWinner = async (contestId: string, submissionId: string) => {
     if (!user) return { error: 'Not authenticated' }
 
     try {
-      // Update contest - this triggers prize distribution
-      const { error: contestError } = await supabase
-        .from('contests')
-        .update({
-          status: 'completed',
-          winner_id: winnerId,
-          winning_submission_id: submissionId
-        })
-        .eq('id', contestId)
-        .eq('client_id', user.id)
+      // The server verifies contest ownership and derives the winner from
+      // the selected submission before releasing the escrowed prize.
+      const { error: contestError } = await supabase.rpc('select_contest_winner', {
+        p_contest_id: contestId,
+        p_submission_id: submissionId
+      })
 
       if (contestError) throw contestError
-
-      // Update submission status
-      await supabase
-        .from('contest_submissions')
-        .update({ status: 'winner' })
-        .eq('id', submissionId)
 
       // Log activity
       await supabase.from('contest_activities').insert([{
