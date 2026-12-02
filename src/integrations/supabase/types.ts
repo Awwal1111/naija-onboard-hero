@@ -9134,6 +9134,7 @@ export type Database = {
           user_id: string
           username: string
           years_experience: number
+          is_verified_expert: boolean
         }[]
       }
       get_public_gigs: {
@@ -9217,6 +9218,7 @@ export type Database = {
           user_id: string
           username: string
           years_experience: number
+          is_verified_expert: boolean
         }[]
       }
       get_public_profile_by_username: {
