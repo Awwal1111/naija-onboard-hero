@@ -5,6 +5,7 @@ import { Logo } from '@/components/ui/logo'
 import { BrandButton } from '@/components/ui/brand-button'
 import { Eye, EyeOff, Lock, Mail, Sparkles, ShieldCheck, User } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
+import TurnstileCaptcha, { isTurnstileConfigured } from '@/components/auth/TurnstileCaptcha'
 
 const SignUp = () => {
   const { user, loading: authLoading, signUp, signInWithGoogle } = useAuth()
@@ -18,6 +19,8 @@ const SignUp = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [captchaToken, setCaptchaToken] = useState('')
+  const [captchaResetKey, setCaptchaResetKey] = useState(0)
 
   useEffect(() => {
     if (referralCode && referralCode.length <= 20) {
@@ -61,6 +64,11 @@ const SignUp = () => {
       return
     }
 
+    if (isTurnstileConfigured && !captchaToken) {
+      setError('Please complete the security check before creating your account.')
+      return
+    }
+
     setIsLoading(true)
     const consent = getConsent()
     try {
@@ -81,6 +89,7 @@ const SignUp = () => {
         formData.fullName.trim(),
         partnerSlug,
         consent,
+        captchaToken || undefined,
       )
       if (result?.error) {
         setError(result.error.message || 'We could not create your account. Please try again.')
@@ -90,6 +99,8 @@ const SignUp = () => {
       setError(signupError?.message || 'We could not complete registration. Please try again.')
     } finally {
       setIsLoading(false)
+      setCaptchaToken('')
+      setCaptchaResetKey(value => value + 1)
     }
   }
 
@@ -208,7 +219,9 @@ const SignUp = () => {
                 <span>I agree to the <Link to="/terms" className="text-primary hover:underline" target="_blank">Terms & Conditions</Link> and <Link to="/privacy" className="text-primary hover:underline" target="_blank">Privacy Policy</Link>.</span>
               </label>
 
-              <BrandButton type="submit" className="w-full py-6 text-base font-semibold" disabled={isLoading}>
+              {isTurnstileConfigured && <TurnstileCaptcha key={captchaResetKey} onVerify={setCaptchaToken} />}
+
+              <BrandButton type="submit" className="w-full py-6 text-base font-semibold" disabled={isLoading || (isTurnstileConfigured && !captchaToken)}>
                 {isLoading ? 'Creating account...' : 'Create account with email'}
               </BrandButton>
             </form>
