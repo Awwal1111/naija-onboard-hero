@@ -224,3 +224,7 @@ AS $$
 $$;
 
 GRANT EXECUTE ON FUNCTION public.get_public_expert(text) TO anon, authenticated;
+
+-- The personalized directory contains public marketplace fields only; authenticated users only.
+REVOKE ALL ON FUNCTION public.get_personalized_experts(uuid, integer, integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_personalized_experts(uuid, integer, integer) TO authenticated;
