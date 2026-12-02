@@ -9,160 +9,83 @@ const corsHeaders = {
 
 interface PayoutRequest {
   amount: number;
-  method: 'bank' | 'airtime';
+  method: "bank" | "airtime";
   bank_details?: {
     account_number: string;
     bank_code: string;
     account_name: string;
   };
+  idempotency_key: string;
 }
 
+const json = (body: Record<string, unknown>, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...corsHeaders },
+  });
+
 serve(async (req) => {
-  // Handle CORS preflight requests
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    // Get authenticated user
-    const supabaseClient = createClient(
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
+
+    const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_ANON_KEY") ?? ""
+      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+      { global: { headers: { Authorization: authHeader } } },
     );
 
-    const authHeader = req.headers.get("Authorization")!;
-    const token = authHeader.replace("Bearer ", "");
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser(token);
-
-    if (authError || !user) {
-      throw new Error("Unauthorized");
-    }
+    const token = authHeader.slice("Bearer ".length);
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !user) return json({ error: "Unauthorized" }, 401);
 
     const accountAgeError = getWithdrawalAccountAgeError(user.created_at);
-    if (accountAgeError) {
-      return new Response(JSON.stringify({ error: accountAgeError }), {
-        status: 403,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
+    if (accountAgeError) return json({ error: accountAgeError }, 403);
+
+    const body = await req.json() as PayoutRequest;
+    const amount = Number(body.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return json({ error: "Invalid payout amount" }, 400);
+    }
+    if (!["bank", "airtime"].includes(body.method)) {
+      return json({ error: "Unsupported payout method" }, 400);
+    }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.idempotency_key || "")) {
+      return json({ error: "A valid idempotency key is required" }, 400);
     }
 
-    const { amount, method, bank_details }: PayoutRequest = await req.json();
-
-    if (!amount || amount <= 0) {
-      throw new Error("Invalid payout amount");
-    }
-
-    // Use service role for wallet operations
-    const supabaseService = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
-
-    // Check wallet balance from profiles table
-    const { data: profile, error: profileError } = await supabaseService
-      .from('profiles')
-      .select('balance_withdrawable, wallet_balance')
-      .eq('user_id', user.id)
-      .single();
-
-    if (profileError || !profile) {
-      throw new Error("Profile not found");
-    }
-
-    if (profile.balance_withdrawable < amount) {
-      throw new Error(`Insufficient withdrawable balance. Available: ${profile.balance_withdrawable} NC`);
-    }
-
-    // Generate transfer reference
-    const transferRef = `payout_${Date.now()}_${Math.random().toString(36).substring(7)}`;
-
-    // Create payout record
-    const { data: payout, error: payoutError } = await supabaseService
-      .from('payouts')
-      .insert({
-        user_id: user.id,
-        amount,
-        method,
-        status: 'pending',
-        bank_details: method === 'bank' ? bank_details : null,
-        paystack_transfer_ref: transferRef
-      })
-      .select()
-      .single();
-
-    if (payoutError) {
-      console.error("Payout creation error:", payoutError);
-      throw new Error("Failed to create payout record");
-    }
-
-    // Debit wallet immediately (lock funds)
-    const { error: walletUpdateError } = await supabaseService
-      .from('profiles')
-      .update({ 
-        balance_withdrawable: profile.balance_withdrawable - amount,
-        wallet_balance: profile.wallet_balance - amount,
-        updated_at: new Date().toISOString()
-      })
-      .eq('user_id', user.id);
-
-    if (walletUpdateError) {
-      console.error("Wallet update error:", walletUpdateError);
-      // Rollback payout
-      await supabaseService
-        .from('payouts')
-        .delete()
-        .eq('id', payout.id);
-      throw new Error("Failed to debit wallet");
-    }
-
-    // Create wallet transaction record
-    await supabaseService
-      .from('wallet_transactions')
-      .insert({
-        user_id: user.id,
-        amount: -amount,
-        transaction_type: 'withdrawal_pending',
-        description: `Withdrawal request pending admin approval`,
-        reference: transferRef,
-        status: 'pending'
-      });
-
-    // DO NOT initiate Paystack transfer here - admin will do it after approval
-
-    console.log("Payout created successfully:", {
-      payout_id: payout.id,
-      user_id: user.id,
-      amount,
-      method
+    // Run the financial operation with the caller's JWT. The database function
+    // derives the user from auth.uid(), locks the profile row and commits all
+    // payout, balance and ledger changes as one transaction.
+    const { data, error } = await supabase.rpc("create_payout_request", {
+      p_amount: amount,
+      p_method: body.method,
+      p_bank_details: body.method === "bank" ? body.bank_details ?? null : null,
+      p_request_key: body.idempotency_key,
     });
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        payout_id: payout.id,
-        message: "Payout request created successfully"
-      }),
-      {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          ...corsHeaders,
-        },
-      }
-    );
-  } catch (error: any) {
+    if (error) {
+      console.error("Atomic payout reservation failed:", error.message);
+      const insufficient = error.code === "23514";
+      const invalid = error.code === "22023";
+      return json({ error: error.message }, insufficient ? 409 : invalid ? 400 : 500);
+    }
+
+    const result = Array.isArray(data) ? data[0] : data;
+    if (!result?.payout_id) return json({ error: "Payout reservation returned no payout" }, 500);
+
+    return json({
+      success: true,
+      payout_id: result.payout_id,
+      message: result.was_existing
+        ? "Existing payout request returned"
+        : "Payout request created successfully",
+    });
+  } catch (error) {
     console.error("Error in create-payout:", error);
-    return new Response(
-      JSON.stringify({
-        error: error.message || "Failed to create payout"
-      }),
-      {
-        status: 500,
-        headers: {
-          "Content-Type": "application/json",
-          ...corsHeaders,
-        },
-      }
-    );
+    return json({ error: "Failed to create payout request" }, 500);
   }
 });
