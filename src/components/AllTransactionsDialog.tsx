@@ -157,11 +157,6 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
   }
 
   const handleExportPDF = async () => {
-    if (filteredTransactions.length === 0) {
-      toast({ title: 'No transactions to export', variant: 'destructive' })
-      return
-    }
-    
     setIsExporting(true)
     try {
       const allTransactions = await fetchAllTransactions()
