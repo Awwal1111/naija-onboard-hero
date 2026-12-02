@@ -129,7 +129,6 @@ serve(async (req) => {
         identity_verified: true,
         identity_verified_at: new Date().toISOString(),
         verification_country: 'INTL',
-        face_verified: true,
         risk_score: riskScore,
         verification_level: 'verified',
         updated_at: new Date().toISOString(),
@@ -143,7 +142,7 @@ serve(async (req) => {
           verification_type: 'selfie',
           verified_name: profile?.full_name || 'International User',
           risk_score: riskScore,
-          message: 'Face verification completed successfully!',
+          message: 'Identity selfie received. Provider-backed face liveness is still required before withdrawals.',
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
