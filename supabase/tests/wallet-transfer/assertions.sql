@@ -20,6 +20,7 @@ SELECT id,'Test User','Designer','Lagos','Ikeja','NG',0,100,100,0 FROM auth.user
 WHERE id = '00000000-0000-0000-0000-000000000001';
 INSERT INTO public.profiles(user_id,full_name,profession,state_name,lga_name,country_code,risk_score,wallet_balance,balance_withdrawable,balance_non_withdrawable)
 VALUES
+ ('00000000-0000-0000-0000-000000000002','Recipient 1','Designer',null,null,'US',0,0,0,0),
  ('00000000-0000-0000-0000-000000000003','Sender 2','Designer','Lagos','Ikeja','NG',0,100,0,100),
  ('00000000-0000-0000-0000-000000000004','Recipient 2','Designer',null,null,'US',0,0,0,0),
  ('00000000-0000-0000-0000-000000000005','Sender 3','Designer','Lagos','Ikeja','NG',0,100,60,40),
