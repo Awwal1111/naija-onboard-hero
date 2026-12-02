@@ -29,12 +29,12 @@ const faqData: FAQItem[] = [
   {
     category: "Wallet & Payments",
     question: "How do I add money to my wallet?",
-    answer: "Go to your wallet, click 'Deposit', enter the amount, and complete payment through Paystack. Funds are instantly credited to your account."
+    answer: "Open Wallet → Deposit and use only a payment option currently shown as available in the app. Do not send funds to an unlisted account or address."
   },
   {
     category: "Wallet & Payments",
     question: "How do I withdraw money?",
-    answer: "Navigate to your wallet, click 'Withdraw', enter your bank details and amount (minimum ₦1000). Withdrawals are processed within 24-48 hours."
+    answer: "Bank withdrawals are temporarily paused while NaijaLancers replaces its payout provider. Existing requests remain recorded; contact support for help."
   },
   {
     category: "Wallet & Payments",
@@ -109,7 +109,7 @@ const faqData: FAQItem[] = [
   {
     category: "Community & Support",
     question: "Are there any fees?",
-    answer: "Account creation and browsing are free. Platform charges: 5% on SafePay releases, 3% on card deposits (Paystack fees), small commission on digital product sales. Withdrawals above ₦1000 are free."
+    answer: "Account creation and browsing are free. Platform charges may apply to SafePay releases and digital product sales. Check the app for current payment fees and withdrawal availability."
   }
 ];
 
