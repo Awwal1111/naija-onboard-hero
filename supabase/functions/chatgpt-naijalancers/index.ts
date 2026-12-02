@@ -66,7 +66,7 @@ const handler = createMcpHandler(() => {
     {
       title: "Search NaijaLancers freelancers",
       description:
-        "Find public freelancer and expert profiles on NaijaLancers. Search by skill, profession, name, bio, or location. The verified label is based on NaijaLancers' expert_verified_at field, the same field used by its public expert directory.",
+        "Find public freelancer and expert profiles on NaijaLancers. Search by skill, profession, name, bio, or location. The Expert label reflects admin-approved expert status; the separate Verified Expert label is based on the paid verification review.",
       inputSchema: z.object({
         query: z.string().max(80).optional().describe("Skill, profession, name, or keyword"),
         location: z.string().max(80).optional().describe("City, state, or region"),
@@ -100,7 +100,7 @@ const handler = createMcpHandler(() => {
           location: profile.state_name,
           rating: profile.average_rating,
           reviewCount: profile.rating_count,
-          verifiedExpert: Boolean(profile.expert_verified_at),
+          verifiedExpert: Boolean(profile.is_verified_expert),
           profileImage: profile.profile_picture_url,
           profileUrl: expertUrl(profile),
         }));
