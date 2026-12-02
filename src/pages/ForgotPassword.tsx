@@ -5,24 +5,30 @@ import { Logo } from '@/components/ui/logo'
 import { BrandButton } from '@/components/ui/brand-button'
 import { BrandInput } from '@/components/ui/brand-input'
 import { useAuth } from '@/hooks/useAuth'
+import TurnstileCaptcha, { isTurnstileConfigured } from '@/components/auth/TurnstileCaptcha'
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isEmailSent, setIsEmailSent] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState('')
+  const [captchaResetKey, setCaptchaResetKey] = useState(0)
   const { resetPassword } = useAuth()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isTurnstileConfigured && !captchaToken) return
     setIsLoading(true)
     
-    const { error } = await resetPassword(email)
+    const { error } = await resetPassword(email, captchaToken || undefined)
     
     if (!error) {
       setIsEmailSent(true)
     }
     
     setIsLoading(false)
+    setCaptchaToken('')
+    setCaptchaResetKey(value => value + 1)
   }
 
   if (isEmailSent) {
@@ -100,11 +106,13 @@ const ForgotPassword = () => {
               required
             />
 
+            {isTurnstileConfigured && <TurnstileCaptcha key={captchaResetKey} onVerify={setCaptchaToken} />}
+
             <BrandButton 
               type="submit" 
               className="w-full" 
               size="lg" 
-              disabled={isLoading || !email.trim()}
+              disabled={isLoading || !email.trim() || (isTurnstileConfigured && !captchaToken)}
             >
               {isLoading ? 'Sending...' : 'Send Reset Link'}
             </BrandButton>
