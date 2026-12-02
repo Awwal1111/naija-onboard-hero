@@ -39,7 +39,7 @@ ON public.admin_invitations FOR INSERT TO authenticated
 WITH CHECK (
   public.is_admin_user()
   AND auth.uid() = invited_by
-  AND (role <> 'super_admin'::public.user_role OR public.is_super_admin())
+  AND (role NOT IN ('admin'::public.user_role, 'super_admin'::public.user_role) OR public.is_super_admin())
 );
 CREATE POLICY "Admins can view all invitations"
 ON public.admin_invitations FOR SELECT TO authenticated
