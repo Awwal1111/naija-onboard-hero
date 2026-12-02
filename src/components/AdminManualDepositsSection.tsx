@@ -109,68 +109,27 @@ export const AdminManualDepositsSection = () => {
 
   const handleApprove = async () => {
     if (!selectedDeposit) return
-    
+
     const amount = parseFloat(approvedAmount) || selectedDeposit.amount_claimed
-    if (amount <= 0) {
-      toast.error('Please enter a valid amount')
+    if (amount <= 0 || amount > selectedDeposit.amount_claimed) {
+      toast.error('Enter a valid amount no greater than the claimed deposit')
       return
     }
 
     setProcessing(true)
     try {
-      // Get current balance
-      const { data: currentProfile } = await supabase
-        .from('profiles')
-        .select('wallet_balance, balance_withdrawable')
-        .eq('user_id', selectedDeposit.user_id)
-        .single()
-
-      if (!currentProfile) throw new Error('User not found')
-
-      // Update deposit status
-      const { error: updateError } = await supabase
-        .from('manual_deposits')
-        .update({
-          status: 'approved',
-          amount_approved: amount,
-          admin_notes: adminNotes,
-          reviewed_by: (await supabase.auth.getUser()).data.user?.id,
-          reviewed_at: new Date().toISOString()
-        })
-        .eq('id', selectedDeposit.id)
-
-      if (updateError) throw updateError
-
-      // Credit user wallet - deposits are WITHDRAWABLE
-      const newTotal = (currentProfile.wallet_balance || 0) + amount
-      const newWithdrawable = (currentProfile.balance_withdrawable || 0) + amount
-
-      const { error: walletError } = await supabase
-        .from('profiles')
-        .update({
-          wallet_balance: newTotal,
-          balance_withdrawable: newWithdrawable
-        })
-        .eq('user_id', selectedDeposit.user_id)
-
-      if (walletError) throw walletError
-
-      // Log transaction
-      await supabase
-        .from('wallet_transactions')
-        .insert({
-          user_id: selectedDeposit.user_id,
-          amount: amount,
-          kind: 'deposit',
-          status: 'completed',
-          reference: `Manual deposit via Telegram - Approved by admin`
-        })
+      const { error } = await supabase.rpc('admin_approve_manual_deposit', {
+        p_deposit_id: selectedDeposit.id,
+        p_amount: amount,
+        p_admin_notes: adminNotes.trim() || null
+      })
+      if (error) throw error
 
       toast.success(`Deposit approved! ₦${amount} NC credited`)
       setSelectedDeposit(null)
       setApprovedAmount('')
       setAdminNotes('')
-      fetchDeposits()
+      await fetchDeposits()
     } catch (error: any) {
       console.error('Error approving deposit:', error)
       toast.error(error.message || 'Failed to approve deposit')
@@ -184,22 +143,16 @@ export const AdminManualDepositsSection = () => {
 
     setProcessing(true)
     try {
-      const { error } = await supabase
-        .from('manual_deposits')
-        .update({
-          status: 'rejected',
-          admin_notes: adminNotes || 'Rejected by admin',
-          reviewed_by: (await supabase.auth.getUser()).data.user?.id,
-          reviewed_at: new Date().toISOString()
-        })
-        .eq('id', selectedDeposit.id)
-
+      const { error } = await supabase.rpc('admin_reject_manual_deposit', {
+        p_deposit_id: selectedDeposit.id,
+        p_admin_notes: adminNotes.trim() || null
+      })
       if (error) throw error
 
       toast.success('Deposit rejected')
       setSelectedDeposit(null)
       setAdminNotes('')
-      fetchDeposits()
+      await fetchDeposits()
     } catch (error: any) {
       console.error('Error rejecting deposit:', error)
       toast.error(error.message || 'Failed to reject deposit')
