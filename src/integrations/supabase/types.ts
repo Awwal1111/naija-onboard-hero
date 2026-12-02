@@ -8597,11 +8597,11 @@ export type Database = {
         Returns: Json
       }
       admin_approve_manual_deposit: {
-        Args: { p_admin_notes?: string; p_amount: number; p_deposit_id: string }
+        Args: { p_admin_notes?: string | null; p_amount: number; p_deposit_id: string }
         Returns: Json
       }
       admin_reject_manual_deposit: {
-        Args: { p_admin_notes?: string; p_deposit_id: string }
+        Args: { p_admin_notes?: string | null; p_deposit_id: string }
         Returns: Json
       }
       admin_lookup_profile_by_wallet: {
