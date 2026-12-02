@@ -38,7 +38,7 @@ SELECT id, public.crypt('1234', public.gen_salt('bf')) FROM auth.users;
 
 CREATE OR REPLACE FUNCTION public.transfer_funds_idempotent(
   p_sender_id uuid, p_recipient_email text, p_amount numeric, p_pin text, p_idempotency_key uuid
-) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$
 DECLARE
   v_fingerprint text;
   v_existing public.transfer_idempotency%ROWTYPE;
@@ -63,9 +63,9 @@ BEGIN
     VALUES(p_sender_id,p_idempotency_key,v_fingerprint,v_result);
   END IF;
   RETURN v_result;
-END $;
+END $function$;
 
-DO $
+DO $test$
 DECLARE r jsonb;
 BEGIN
  r:=public.transfer_funds('00000000-0000-0000-0000-000000000001','recipient1@test.local',30,'1234');
@@ -90,4 +90,4 @@ BEGIN
  r:=public.transfer_funds('00000000-0000-0000-0000-000000000013','recipient7@test.local',10,'1234');
  IF coalesce((r->>'success')::boolean,false) THEN RAISE EXCEPTION 'Nigerian account missing state/LGA was allowed'; END IF;
  RAISE NOTICE 'PASS: balance classification, 24h, risk threshold, Nigerian location, and foreign profile cases';
-END $$;
+END $test$;
