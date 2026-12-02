@@ -59,14 +59,16 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
 
     const now = new Date()
     let startDate: Date
-    let endDate: Date = now
+    let endDate: Date = new Date(now)
 
     switch (filterPeriod) {
       case 'today':
-        startDate = new Date(now.setHours(0, 0, 0, 0))
+        startDate = new Date(now)
+        startDate.setHours(0, 0, 0, 0)
         break
       case 'this_week':
-        startDate = new Date(now.setDate(now.getDate() - 7))
+        startDate = new Date(now)
+        startDate.setDate(startDate.getDate() - 7)
         break
       case 'this_month':
         startDate = startOfMonth(now)
