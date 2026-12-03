@@ -3,7 +3,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
-import { Zap, User, Users, ArrowUpRight, Gift, ChevronRight, Phone, Wifi, TrendingUp, Tv, Wallet, Clock, ShieldCheck } from 'lucide-react'
+import { Zap, User, Users, ArrowUpRight, Gift, ChevronRight, Phone, Wifi, TrendingUp, Tv, Wallet, Clock, ShieldCheck, Link as LinkIcon } from 'lucide-react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useWallet } from '@/hooks/useWallet'
 import { formatNCDisplay } from '@/components/CurrencyDisplay'
@@ -15,6 +15,7 @@ import { EscrowPaymentLinkButton } from '@/components/EscrowPaymentLinkButton'
 import { Input } from '@/components/ui/input'
 import { WithdrawalDialog } from '@/components/WithdrawalDialog'
 import { DepositDialog } from '@/components/DepositDialog'
+import { CreatePaymentLinkDialog } from '@/components/CreatePaymentLinkDialog'
 import { VTUAirtimeDialog } from '@/components/VTUAirtimeDialog'
 import { VTUDataDialog } from '@/components/VTUDataDialog'
 import { BettingFundDialog } from '@/components/BettingFundDialog'
@@ -34,6 +35,8 @@ const EnhancedEarn = () => {
   }, [queryClient])
   const [showWithdrawDialog, setShowWithdrawDialog] = useState(false)
   const [showDepositDialog, setShowDepositDialog] = useState(false)
+  const [showPayLinkDialog, setShowPayLinkDialog] = useState(false)
+  const [showSafePay, setShowSafePay] = useState(false)
   const [showAirtimeDialog, setShowAirtimeDialog] = useState(false)
   const [showDataDialog, setShowDataDialog] = useState(false)
   const [showBettingDialog, setShowBettingDialog] = useState(false)
@@ -183,58 +186,58 @@ const EnhancedEarn = () => {
           </TabsContent>
 
           <TabsContent value="wallet" className="space-y-6 mt-0 mx-auto max-w-2xl">
-            {/* 1. Balance */}
-            <NaijaLanceWalletCard balance={balance} />
+            {/* 1. Balance + the four everyday actions */}
+            <NaijaLanceWalletCard balance={balance} onWithdraw={() => setShowWithdrawDialog(true)} />
 
-            {/* 2. Add funds, Send, Receive and Payment Link live in the card above; these two are not there */}
-            <div className="grid grid-cols-2 gap-3">
-              <Button className="h-12" onClick={() => setShowWithdrawDialog(true)}>
-                <ArrowUpRight className="mr-2 h-4 w-4" /> Withdraw
-              </Button>
-              <Button variant="outline" className="h-12" onClick={() => navigate('/activity-log')}>
-                <Clock className="mr-2 h-4 w-4" /> Full history
-              </Button>
-            </div>
-
-            {/* 3. Get paid */}
+            {/* 2. Get paid */}
             <section>
-              <h3 className="mb-2 px-1 text-sm font-semibold">Request a SafePay payment</h3>
-              <Card className="border-border/50">
-                <CardContent className="space-y-3 p-4">
-                  <p className="text-xs text-muted-foreground">
-                    Money is held in escrow until the work is done. For a quick link with no escrow, use Payment Link above.
-                  </p>
-                  <Input
-                    type="number"
-                    min="1"
-                    step="1"
-                    inputMode="numeric"
-                    value={paymentLinkAmount}
-                    onChange={(event) => setPaymentLinkAmount(event.target.value)}
-                    placeholder="Amount in NC"
-                  />
-                  <EscrowPaymentLinkButton
-                    amount={Number(paymentLinkAmount)}
-                    note="NaijaLancers SafePay payment request"
-                    className="w-full"
-                    disabled={!paymentLinkAmount || !Number.isSafeInteger(Number(paymentLinkAmount)) || Number(paymentLinkAmount) <= 0}
-                  />
-                </CardContent>
-              </Card>
+              <h3 className="mb-2 px-1 text-sm font-semibold">Get paid</h3>
+              <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+                {[
+                  { label: 'Payment link', hint: 'Quick link anyone can pay', icon: LinkIcon, onClick: () => setShowPayLinkDialog(true) },
+                  { label: 'SafePay request', hint: 'Held in escrow until work is done', icon: ShieldCheck, onClick: () => setShowSafePay((v) => !v) },
+                ].map((row) => (
+                  <button key={row.label} type="button" onClick={row.onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><row.icon className="h-4 w-4" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium">{row.label}</span>
+                      <span className="block text-xs text-muted-foreground">{row.hint}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </button>
+                ))}
+                {showSafePay && (
+                  <div className="space-y-3 bg-muted/40 p-4">
+                    <Input
+                      type="number"
+                      min="1"
+                      step="1"
+                      inputMode="numeric"
+                      value={paymentLinkAmount}
+                      onChange={(event) => setPaymentLinkAmount(event.target.value)}
+                      placeholder="Amount in NC"
+                    />
+                    <EscrowPaymentLinkButton
+                      amount={Number(paymentLinkAmount)}
+                      note="NaijaLancers SafePay payment request"
+                      className="w-full"
+                      disabled={!paymentLinkAmount || !Number.isSafeInteger(Number(paymentLinkAmount)) || Number(paymentLinkAmount) <= 0}
+                    />
+                  </div>
+                )}
+              </div>
             </section>
 
-            {/* 4. More money tools, one tap each */}
+            {/* 3. Recent activity */}
+            <TransactionHistory />
+
+            {/* 4. More */}
             <section className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
               {[
-                { label: 'Payment links & escrow', hint: 'Track money held for jobs', icon: ShieldCheck, path: '/payments' },
+                { label: 'Escrow & payment links', hint: 'Track money held for jobs', icon: ShieldCheck, path: '/payments' },
                 { label: 'Rewards', hint: 'Daily sign-in and referrals', icon: Gift, path: '/rewards' },
               ].map((row) => (
-                <button
-                  key={row.path}
-                  type="button"
-                  onClick={() => navigate(row.path)}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent"
-                >
+                <button key={row.path} type="button" onClick={() => navigate(row.path)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent">
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><row.icon className="h-4 w-4" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">{row.label}</span>
@@ -244,14 +247,12 @@ const EnhancedEarn = () => {
                 </button>
               ))}
             </section>
-
-            {/* 5. Recent activity */}
-            <TransactionHistory />
           </TabsContent>
         </Tabs>
       </div>
 
       <DepositDialog open={showDepositDialog} onOpenChange={setShowDepositDialog} />
+      <CreatePaymentLinkDialog open={showPayLinkDialog} onOpenChange={setShowPayLinkDialog} />
 
       <WithdrawalDialog
         open={showWithdrawDialog}
