@@ -3,7 +3,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
-import { Zap, User, Users, ArrowUpRight, ArrowDownLeft, Gift, ChevronRight, Phone, Wifi, TrendingUp, Tv, Wallet, Clock, ShieldCheck } from 'lucide-react'
+import { Zap, User, Users, ArrowUpRight, Gift, ChevronRight, Phone, Wifi, TrendingUp, Tv, Wallet, Clock, ShieldCheck } from 'lucide-react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useWallet } from '@/hooks/useWallet'
 import { formatNCDisplay } from '@/components/CurrencyDisplay'
@@ -123,12 +123,12 @@ const EnhancedEarn = () => {
   return (
     <div className="min-h-screen bg-background pb-20">
       <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
-        <div className="text-center py-4 mb-2">
-          <h1 className="text-2xl font-bold text-foreground">{walletOnly ? 'Wallet' : 'Rewards'}</h1>
-          <p className="text-sm text-muted-foreground">
-            {walletOnly ? 'Your money: add, withdraw, get paid and see what happened' : 'Daily rewards and ways to earn extra'}
-          </p>
-        </div>
+        {!walletOnly && (
+          <div className="text-center py-4 mb-2">
+            <h1 className="text-2xl font-bold text-foreground">Rewards</h1>
+            <p className="text-sm text-muted-foreground">Daily rewards and ways to earn extra</p>
+          </div>
+        )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsContent value="earn" className="space-y-6 mt-0">
@@ -186,34 +186,23 @@ const EnhancedEarn = () => {
             {/* 1. Balance */}
             <NaijaLanceWalletCard balance={balance} />
 
-            {/* 2. The three things people do with a wallet */}
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                { label: 'Add money', icon: ArrowDownLeft, onClick: () => setShowDepositDialog(true), primary: true },
-                { label: 'Withdraw', icon: ArrowUpRight, onClick: () => setShowWithdrawDialog(true), primary: false },
-                { label: 'History', icon: Clock, onClick: () => navigate('/activity-log'), primary: false },
-              ].map((a) => (
-                <button
-                  key={a.label}
-                  type="button"
-                  onClick={a.onClick}
-                  className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card px-2 py-4 text-sm font-medium transition-colors hover:border-primary/40 hover:bg-accent"
-                >
-                  <span className={`flex h-11 w-11 items-center justify-center rounded-full ${a.primary ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
-                    <a.icon className="h-5 w-5" />
-                  </span>
-                  {a.label}
-                </button>
-              ))}
+            {/* 2. Add funds, Send, Receive and Payment Link live in the card above; these two are not there */}
+            <div className="grid grid-cols-2 gap-3">
+              <Button className="h-12" onClick={() => setShowWithdrawDialog(true)}>
+                <ArrowUpRight className="mr-2 h-4 w-4" /> Withdraw
+              </Button>
+              <Button variant="outline" className="h-12" onClick={() => navigate('/activity-log')}>
+                <Clock className="mr-2 h-4 w-4" /> Full history
+              </Button>
             </div>
 
             {/* 3. Get paid */}
             <section>
-              <h3 className="mb-2 px-1 text-sm font-semibold">Get paid safely</h3>
+              <h3 className="mb-2 px-1 text-sm font-semibold">Request a SafePay payment</h3>
               <Card className="border-border/50">
                 <CardContent className="space-y-3 p-4">
                   <p className="text-xs text-muted-foreground">
-                    Create a payment link. Your customer pays from their NC wallet and the money is held safely until the work is done.
+                    Money is held in escrow until the work is done. For a quick link with no escrow, use Payment Link above.
                   </p>
                   <Input
                     type="number"
@@ -257,10 +246,7 @@ const EnhancedEarn = () => {
             </section>
 
             {/* 5. Recent activity */}
-            <section>
-              <h3 className="mb-2 px-1 text-sm font-semibold">Recent transactions</h3>
-              <TransactionHistory />
-            </section>
+            <TransactionHistory />
           </TabsContent>
         </Tabs>
       </div>
