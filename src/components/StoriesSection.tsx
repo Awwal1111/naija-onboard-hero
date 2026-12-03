@@ -370,16 +370,16 @@ const StoriesSection: React.FC<StoriesSectionProps> = ({
   
   return (
     <>
-      <div className="bg-card">
-        <div className="px-4 py-4">
+      <section className="border-y border-border/50 bg-card/70">
+        <div className="px-4 py-5">
           <div className="flex gap-3 overflow-x-auto scrollbar-hide">
             {/* Your Story - Always First */}
             <div className="flex flex-col items-center gap-2 shrink-0">
               <button
                 onClick={onCreateStory}
-                className="relative w-20 h-20 rounded-full overflow-hidden group"
+                className="group relative h-[68px] w-[68px] overflow-hidden rounded-full ring-2 ring-background shadow-sm transition-transform hover:scale-[1.03] sm:h-20 sm:w-20"
               >
-                <div className="w-full h-full rounded-full border-2 border-dashed border-primary bg-muted flex items-center justify-center group-hover:bg-primary/10 group-hover:border-solid transition-all duration-200">
+                <div className="flex h-full w-full items-center justify-center rounded-full border-2 border-dashed border-primary/60 bg-primary/5 transition-all duration-200 group-hover:border-primary group-hover:bg-primary/10">
                   <Plus className="h-8 w-8 text-primary group-hover:scale-110 transition-transform duration-200" />
                 </div>
               </button>

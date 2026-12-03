@@ -301,9 +301,9 @@ const MainFeed = () => {
         onTouchMove={handleTouchMove}
       >
       {/* Main Content */}
-        <div className="flex-1 max-w-5xl mx-auto w-full">
+        <div className="mx-auto w-full max-w-6xl flex-1">
           {/* Header - Fixed at Top */}
-          <header className="bg-background/95 backdrop-blur-sm border-b border-border px-4 py-3 sticky top-0 z-10">
+          <header className="sticky top-0 z-20 border-b border-border/60 bg-background/90 px-4 py-3 backdrop-blur-xl">
             <div className="flex items-center justify-between gap-3">
               <Logo />
               <div className="flex-1 max-w-md hidden sm:block">
@@ -361,51 +361,38 @@ const MainFeed = () => {
             currentUserId={user?.id}
           />
 
-          {/* Fast paths keep essential actions visible without forcing users into menus. */}
-          <section aria-label="Quick actions" className="mx-4 my-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-            <button
-              onClick={() => navigate('/wallet')}
-              className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
-            >
+          {/* Welcome panel: the Feed now opens as a workspace, not a stack of unrelated cards. */}
+          <section className="mx-4 mt-5 mb-4 overflow-hidden rounded-[26px] bg-gradient-to-br from-emerald-950 via-emerald-800 to-teal-700 p-5 text-white shadow-lg sm:p-7">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+              <div className="max-w-xl">
+                <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-50">Your NaijaLancers workspace</span>
+                <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">Welcome back, {profile?.full_name?.split(' ')[0] || 'there'}.</h1>
+                <p className="mt-2 max-w-lg text-sm leading-relaxed text-emerald-50/85 sm:text-base">
+                  {isClient && isFreelancer
+                    ? 'Discover opportunities, find trusted experts and keep your work moving.'
+                    : isClient
+                      ? 'Find skilled professionals, manage your hiring and keep every project moving.'
+                      : 'Discover new work, showcase your skills and grow your professional network.'}
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {isFreelancer && <button onClick={() => navigate('/jobs?tab=jobs')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-emerald-900 shadow-sm transition hover:bg-emerald-50"><Briefcase className="h-4 w-4" /> Find work</button>}
+                {isClient && <button onClick={() => navigate('/experts')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-emerald-900 shadow-sm transition hover:bg-emerald-50"><Users className="h-4 w-4" /> Find experts</button>}
+                {!isClient && <button onClick={() => navigate('/post-gig')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"><Plus className="h-4 w-4" /> Create a gig</button>}
+              </div>
+            </div>
+          </section>
+
+          {/* Frequently used destinations stay visible without crowding the Feed. */}
+          <section aria-label="Quick actions" className="mx-4 mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <button onClick={() => navigate('/wallet')} className="group flex min-h-[64px] items-center gap-3 rounded-2xl border border-border/70 bg-card px-3 py-3 text-left shadow-sm transition hover:border-primary/40 hover:shadow-md">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600"><Wallet className="h-5 w-5" /></span>
-              <span className="min-w-0"><span className="block text-sm font-semibold">My Wallet</span><span className="block text-xs text-muted-foreground">Balance & payments</span></span>
+              <span className="min-w-0"><span className="block text-sm font-semibold">My Wallet</span><span className="block text-[11px] text-muted-foreground">Balance & payments</span></span>
             </button>
-            {isFreelancer && (
-              <button
-                onClick={() => navigate('/jobs?tab=jobs')}
-                className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600"><Briefcase className="h-5 w-5" /></span>
-                <span className="min-w-0"><span className="block text-sm font-semibold">Find Work</span><span className="block text-xs text-muted-foreground">Explore jobs</span></span>
-              </button>
-            )}
-            {isClient && (
-              <button
-                onClick={() => navigate('/experts')}
-                className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600"><Users className="h-5 w-5" /></span>
-                <span className="min-w-0"><span className="block text-sm font-semibold">Find Experts</span><span className="block text-xs text-muted-foreground">Discover talent</span></span>
-              </button>
-            )}
-            {isClient && (
-              <button
-                onClick={() => navigate('/post-job')}
-                className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Plus className="h-5 w-5" /></span>
-                <span className="min-w-0"><span className="block text-sm font-semibold">Post a Job</span><span className="block text-xs text-muted-foreground">Start hiring</span></span>
-              </button>
-            )}
-            {isFreelancer && (
-              <button
-                onClick={() => navigate('/post-gig')}
-                className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Plus className="h-5 w-5" /></span>
-                <span className="min-w-0"><span className="block text-sm font-semibold">Create a Gig</span><span className="block text-xs text-muted-foreground">Offer a service</span></span>
-              </button>
-            )}
+            {isFreelancer && <button onClick={() => navigate('/post-gig')} className="group flex min-h-[64px] items-center gap-3 rounded-2xl border border-border/70 bg-card px-3 py-3 text-left shadow-sm transition hover:border-primary/40 hover:shadow-md"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600"><Plus className="h-5 w-5" /></span><span className="min-w-0"><span className="block text-sm font-semibold">Create a Gig</span><span className="block text-[11px] text-muted-foreground">Offer a service</span></span></button>}
+            {isClient && <button onClick={() => navigate('/post-job')} className="group flex min-h-[64px] items-center gap-3 rounded-2xl border border-border/70 bg-card px-3 py-3 text-left shadow-sm transition hover:border-primary/40 hover:shadow-md"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600"><Plus className="h-5 w-5" /></span><span className="min-w-0"><span className="block text-sm font-semibold">Post a Job</span><span className="block text-[11px] text-muted-foreground">Start hiring</span></span></button>}
+            {isClient && <button onClick={() => navigate('/payments')} className="group flex min-h-[64px] items-center gap-3 rounded-2xl border border-border/70 bg-card px-3 py-3 text-left shadow-sm transition hover:border-primary/40 hover:shadow-md"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600"><Award className="h-5 w-5" /></span><span className="min-w-0"><span className="block text-sm font-semibold">SafePay</span><span className="block text-[11px] text-muted-foreground">Protected payments</span></span></button>}
+            {!isClient && <button onClick={() => navigate('/experts')} className="group flex min-h-[64px] items-center gap-3 rounded-2xl border border-border/70 bg-card px-3 py-3 text-left shadow-sm transition hover:border-primary/40 hover:shadow-md"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600"><Users className="h-5 w-5" /></span><span className="min-w-0"><span className="block text-sm font-semibold">Explore Experts</span><span className="block text-[11px] text-muted-foreground">Meet the community</span></span></button>}
           </section>
 
           {/* Create Post Bar */}
