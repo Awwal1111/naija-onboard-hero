@@ -132,11 +132,11 @@ export const SubmitMiniAppForm = ({ onSuccess, initialApp }: { onSuccess?: () =>
       </div>
 
       <div>
-        <Label>Developer Support Email</Label>
+        <Label>Developer Support Email {form.support_phone.trim() ? '(optional)' : '*'}</Label>
         <Input type="email" value={form.support_email} onChange={e => setForm(f => ({ ...f, support_email: e.target.value }))} placeholder="support@your-app.com" />
       </div>
       <div>
-        <Label>Developer Support Phone *</Label>
+        <Label>Developer Support Phone {form.support_email.trim() ? '(optional)' : '*'}</Label>
         <Input type="tel" value={form.support_phone} onChange={e => setForm(f => ({ ...f, support_phone: e.target.value }))} placeholder="+234…" />
         <p className="text-xs text-muted-foreground mt-1">Provide at least one support contact so users can reach you.</p>
       </div>
@@ -161,6 +161,7 @@ export const SubmitMiniAppForm = ({ onSuccess, initialApp }: { onSuccess?: () =>
           </SelectContent>
         </Select>
       </div>
+      {!initialApp && (
       <div>
         <Label>Webhook URL (optional)</Label>
         <Input
@@ -174,6 +175,7 @@ export const SubmitMiniAppForm = ({ onSuccess, initialApp }: { onSuccess?: () =>
           <code className="ml-1">X-Naijalancers-Signature</code> header (HMAC-SHA256 of the raw body).
         </p>
       </div>
+      )}
 
       {generatedSecret && (
         <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs">
