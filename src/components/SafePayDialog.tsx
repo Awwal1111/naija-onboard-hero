@@ -13,7 +13,6 @@ import { useWallet } from '@/hooks/useWallet'
 import RaiseDisputeDialog from './RaiseDisputeDialog'
 import { toast } from 'sonner'
 import { formatNCDisplay } from '@/components/CurrencyDisplay'
-import { EscrowPaymentLinkButton } from '@/components/EscrowPaymentLinkButton'
 
 interface SafePayDialogProps {
   otherUserId: string
@@ -115,12 +114,6 @@ const SafePayDialog: React.FC<SafePayDialogProps> = ({ otherUserId, otherUserNam
               placeholder="Amount in NC"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-            />
-            <EscrowPaymentLinkButton
-              amount={parseInt(amount || '0', 10)}
-              note={`SafePay payment request with ${otherUserName}`}
-              className="w-full"
-              disabled={!amount || parseInt(amount, 10) <= 0}
             />
             <BrandButton 
               onClick={handlePropose}
