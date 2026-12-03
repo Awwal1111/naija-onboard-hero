@@ -79,9 +79,10 @@ export default function PublicUser() {
   const title = user.profession
     ? `${displayName} — ${user.profession} on NaijaLancers`
     : `${displayName} on NaijaLancers`;
-  const description = user.bio
-    ? user.bio.slice(0, 155)
-    : `${displayName} is a member of NaijaLancers, Africa's freelancing platform powered by Celo.`;
+  const description = (user.bio?.trim()
+    ? user.bio.trim()
+    : `${displayName} is a member of NaijaLancers, Africa's freelancing platform powered by Celo.`
+  ).replace(/\s+/g, ' ').slice(0, 155);
   const image = user.profile_picture_url || 'https://www.naijalancers.name.ng/logo.png';
   // Avoid asking search engines to index empty member cards. The sitemap uses
   // the same quality threshold so crawl discovery and page directives agree.
