@@ -110,19 +110,20 @@ const MiniAppsMarketplace = () => {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const MINI_APP_COLS = 'id, app_name, app_description, app_icon_url, app_url, category, rating, review_count, sdk_app_id, developer_id, status, is_featured, support_email, support_phone'
+  const MINI_APP_COLS = 'id, app_name, app_description, app_icon_url, app_url, category, rating, review_count, sdk_app_id, developer_id, status, is_featured'
 
   // Approved external apps — cached aggressively (rarely changes)
-  const { data: externalAppsData } = useQuery({
+  const { data: externalAppsData, error: externalAppsError } = useQuery({
     queryKey: ['mini-apps', 'approved'],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('mini_apps')
         .select(MINI_APP_COLS)
         .eq('status', 'approved')
         .order('is_featured', { ascending: false })
         .order('created_at', { ascending: false })
         .limit(100)
+      if (error) throw error
       const internalIds = new Set(['bills', 'bank_deposit', 'bank_withdrawal', 'deposit_naira', 'crypto_deposit', 'metamask_deposit', 'escrow', 'nc_converter'])
       return (data || []).filter((a: any) =>
         !internalIds.has(a.sdk_app_id) && !a.app_url?.startsWith('internal://')
@@ -394,7 +395,11 @@ const MiniAppsMarketplace = () => {
           </div>
 
           {/* Unified Apps Grid */}
-          {filteredApps.length > 0 ? (
+          {externalAppsError ? (
+            <div role="alert" className="text-center py-8 text-sm text-destructive">
+              Mini Apps could not be loaded. Please refresh and try again.
+            </div>
+          ) : filteredApps.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {filteredApps.map((app, i) => (
                 <motion.button
