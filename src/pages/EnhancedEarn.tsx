@@ -206,6 +206,10 @@ const EnhancedEarn = () => {
               </Button>
             </div>
 
+            <Button variant="outline" className="w-full" onClick={() => navigate('/payments')}>
+              <ShieldCheck className="h-4 w-4 mr-2" /> Manage Payment Links & Escrow
+            </Button>
+
             <Card className="border-border/50">
               <CardContent className="p-4 space-y-3">
                 <div>
