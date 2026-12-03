@@ -107,7 +107,7 @@ export default function EscrowPaymentLinkPage() {
                 <div className="space-y-3">
                   <div className="space-y-2">
                     <Label htmlFor="payment-pin">Transaction PIN</Label>
-                    <Input id="payment-pin" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={e => setPin(e.target.value.replace(/\\D/g, '').slice(0,4))} placeholder="4-digit PIN" />
+                    <Input id="payment-pin" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0,4))} placeholder="4-digit PIN" />
                   </div>
                   <Button className="w-full" onClick={pay} disabled={paying || pin.length !== 4}>{paying ? 'Securing payment…' : `Pay ${Number(link.amount).toLocaleString()} NC into escrow`}</Button>
                   <p className="text-xs text-center text-muted-foreground">Your PIN is checked securely by NaijaLancers. It is never stored by this page.</p>
