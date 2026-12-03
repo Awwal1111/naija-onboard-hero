@@ -187,6 +187,7 @@ const Sitemap = lazy(lazyWithRetry(() => import("./pages/Sitemap")));
 const RampSession = lazy(lazyWithRetry(() => import("./pages/RampSession")));
 const ChargeSession = lazy(lazyWithRetry(() => import("./pages/ChargeSession")));
 const PayLink = lazy(lazyWithRetry(() => import("./pages/PayLink")));
+const EscrowPaymentLinkPage = lazy(lazyWithRetry(() => import("./pages/EscrowPaymentLinkPage")));
 const HireContractDetail = lazy(lazyWithRetry(() => import("./pages/HireContractDetail")));
 const InstallApp = lazy(lazyWithRetry(() => import("./pages/InstallApp")));
 
@@ -310,6 +311,7 @@ const App = () => (
                 <Route path="/payment-failed" element={<PaymentFailed />} />
                 <Route path="/pay/u/:userId" element={<PayLink />} />
                 <Route path="/pay/req/:shortCode" element={<PayLink />} />
+                <Route path="/escrow/pay/:shortCode" element={<EscrowPaymentLinkPage />} />
                 <Route path="/premium" element={<Premium />} />
                 <Route path="/upgrade" element={<Premium />} />
                 
