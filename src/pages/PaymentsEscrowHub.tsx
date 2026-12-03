@@ -21,7 +21,7 @@ type EscrowRow = {
 };
 
 const statusClass = (status: string) => {
-  if (['released', 'completed', 'funded', 'complete'].includes(status)) return 'bg-green-100 text-green-800';
+  if (['released', 'completed', 'funded', 'complete', 'paid'].includes(status)) return 'bg-green-100 text-green-800';
   if (['disputed'].includes(status)) return 'bg-amber-100 text-amber-800';
   if (['cancelled', 'expired', 'refunded'].includes(status)) return 'bg-muted text-muted-foreground';
   return 'bg-blue-100 text-blue-800';
@@ -53,14 +53,14 @@ export default function PaymentsEscrowHub() {
           .or(`client_id.eq.${user.id},expert_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(100),
       ]);
 
-      const errors = [linksRes.error, safePayRes.error, gigsRes.error, contractsRes.error].filter(Boolean);
+      const errors = [linksRes.error, standardLinksRes.error, safePayRes.error, gigsRes.error, contractsRes.error].filter(Boolean);
       if (errors.length) console.warn('[payments-hub] Some sources could not be loaded:', errors);
 
-      setLinks((linksRes.data || []) as PaymentLink[]);
+      const safeLinks = (linksRes.data || []).map((r: any) => ({ ...r, kind: 'SafePay' as const }));\n      const standardLinks = (standardLinksRes.data || []).map((r: any) => ({\n        ...r, currency: 'NC', title: r.note || 'Payment request', seller_id: r.creator_user_id,\n        payer_id: r.paid_by_user_id, safepay_id: null, kind: 'Standard' as const,\n      }));\n      setLinks([...safeLinks, ...standardLinks].sort((a, b) =>\n        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()\n      ) as PaymentLink[]);
       const safe = (safePayRes.data || []).map((r: any) => ({ ...r, context: 'SafePay' as const }));
       const gigs = (gigsRes.data || []).map((r: any) => ({ ...r, context: 'Gig order' as const }));
       const contracts = (contractsRes.data || []).map((r: any) => ({
-        ...r, amount: Number(r.escrow_held || 0) || Number(r.total_amount || 0),
+        ...r, amount: Number(r.escrow_held || 0),
         context: 'Hire contract' as const,
       }));
       setEscrows([...safe, ...gigs, ...contracts].sort((a, b) =>
@@ -86,7 +86,7 @@ export default function PaymentsEscrowHub() {
   }), [escrows, activeTab]);
 
   const copyLink = async (code: string) => {
-    const url = `${window.location.origin}/escrow/pay/${code}`;
+    const link = links.find(item => item.short_code === code);\n    const url = `${window.location.origin}${link?.kind === 'Standard' ? '/pay/req/' : '/escrow/pay/'}${code}`;
     try { await navigator.clipboard.writeText(url); toast.success('Payment link copied'); }
     catch { toast.error('Could not copy link. Open the link and copy it from your browser.'); }
   };
@@ -142,13 +142,13 @@ export default function PaymentsEscrowHub() {
                     <CardContent className="p-4 flex items-center gap-3">
                       <div className="rounded-full bg-primary/10 p-2"><ExternalLink className="h-4 w-4 text-primary" /></div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap"><p className="font-semibold text-sm">{link.title || link.note || 'Payment request'}</p><Badge className={statusClass(link.status)}>{prettyStatus(link.status)}</Badge></div>
+                        <div className="flex items-center gap-2 flex-wrap"><p className="font-semibold text-sm">{link.title || link.note || 'Payment request'}</p><Badge variant="outline">{link.kind}</Badge><Badge className={statusClass(link.status)}>{prettyStatus(link.status)}</Badge></div>
                         <p className="text-sm font-medium mt-1">{money(link.amount)}</p>
-                        <p className="text-xs text-muted-foreground">Created {dateLabel(link.created_at)} · Expires {dateLabel(link.expires_at)}</p>
+                        <p className="text-xs text-muted-foreground">Created {dateLabel(link.created_at)}{link.expires_at ? ` · Expires ${dateLabel(link.expires_at)}` : ''}</p>
                       </div>
                       <div className="flex flex-col gap-1">
                         <Button size="icon" variant="outline" onClick={() => copyLink(link.short_code)} aria-label="Copy payment link"><Copy className="h-4 w-4" /></Button>
-                        <Button size="icon" variant="ghost" onClick={() => window.open(`/escrow/pay/${link.short_code}`, '_self')} aria-label="Open payment link"><ExternalLink className="h-4 w-4" /></Button>
+                        <Button size="icon" variant="ghost" onClick={() => window.open(`${link.kind === 'Standard' ? '/pay/req/' : '/escrow/pay/'}${link.short_code}`, '_self')} aria-label="Open payment link"><ExternalLink className="h-4 w-4" /></Button>
                       </div>
                     </CardContent>
                   </Card>
