@@ -111,7 +111,7 @@ const EnhancedEarn = () => {
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <div className="container mx-auto max-w-4xl p-4">
+      <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
         <div className="text-center py-4 mb-2">
           <h1 className="text-2xl font-bold text-foreground">{walletOnly ? 'My Wallet' : 'Earn Hub'}</h1>
           <p className="text-sm text-muted-foreground">
