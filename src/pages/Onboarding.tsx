@@ -176,7 +176,7 @@ const Onboarding = () => {
         title: 'Welcome! 👋',
         description: 'Feel free to explore. You can update your profile anytime.'
       })
-      navigate('/feed')
+      navigate('/home')
       return
     }
 
@@ -238,7 +238,7 @@ const Onboarding = () => {
         description: "You're all set. Start finding opportunities!"
       })
 
-      navigate('/feed')
+      navigate('/home')
     } catch (error) {
       toast({ title: 'Error saving profile', variant: 'destructive' })
     } finally {
@@ -253,7 +253,7 @@ const Onboarding = () => {
   }
 
   const handleSkip = () => {
-    navigate('/feed')
+    navigate('/home')
   }
 
   const steps = [

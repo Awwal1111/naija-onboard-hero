@@ -36,7 +36,7 @@ const SignUp = () => {
     )
   }
 
-  if (user) return <Navigate to="/feed" replace />
+  if (user) return <Navigate to="/home" replace />
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target

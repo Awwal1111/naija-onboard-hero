@@ -43,11 +43,11 @@ export const useAuth = () => {
       const isOnboardingComplete = profile.full_name && profile.state_name && profile.lga_name
 
       if (isSignup) {
-        navigate(isOnboardingComplete ? '/feed' : '/onboarding')
+        navigate(isOnboardingComplete ? '/home' : '/onboarding')
         return
       }
 
-      navigate(isOnboardingComplete ? '/feed' : '/onboarding')
+      navigate(isOnboardingComplete ? '/home' : '/onboarding')
     } catch (error) {
       console.error('Error checking profile:', error)
       navigate('/onboarding')
@@ -261,7 +261,7 @@ export const useAuth = () => {
       toast({ title: "Password update failed", description: error.message, variant: "destructive" })
     } else {
       toast({ title: "Password updated", description: "Your password has been successfully updated." })
-      navigate('/feed')
+      navigate('/home')
     }
     return { error }
   }, [toast, navigate, validatePasswordAgainstBreaches])
