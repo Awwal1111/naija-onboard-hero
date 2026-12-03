@@ -159,7 +159,11 @@ export const WalletCard = () => {
               </BrandButton>
             </div>
 
-            <BrandButton variant="outline" size="sm" onClick={() => navigate('/payments')} className="w-full bg-white/10 border-white/20 text-white hover:bg-white/20">\n              <ShieldCheck className="h-4 w-4 mr-2" /> Manage Payment Links & Escrow\n            </BrandButton>\n\n            {balance.withdrawable < 100 && (
+            <BrandButton variant="outline" size="sm" onClick={() => navigate('/payments')} className="w-full bg-white/10 border-white/20 text-white hover:bg-white/20">
+              <ShieldCheck className="h-4 w-4 mr-2" /> Manage Payment Links & Escrow
+            </BrandButton>
+
+            {balance.withdrawable < 100 && (
               <p className="text-xs text-white/70">
                 Minimum withdrawal: {formatPreferred(100, true)}
               </p>
