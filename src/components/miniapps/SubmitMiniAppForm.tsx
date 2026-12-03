@@ -11,18 +11,23 @@ import { Upload, Rocket } from 'lucide-react'
 
 const CATEGORIES = ['utility', 'finance', 'education', 'social', 'gaming', 'health', 'business', 'other']
 
-export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => {
+interface ExistingMiniApp {
+  id: string; app_name: string; app_description: string; app_url: string
+  app_icon_url: string | null; category: string; support_email?: string | null
+  support_phone?: string | null; status: string
+}
+export const SubmitMiniAppForm = ({ onSuccess, initialApp }: { onSuccess?: () => void; initialApp?: ExistingMiniApp | null }) => {
   const { user } = useAuth()
   const [submitting, setSubmitting] = useState(false)
   const [form, setForm] = useState({
-    app_name: '',
-    app_description: '',
-    app_url: '',
-    app_icon_url: '',
-    category: 'utility',
+    app_name: initialApp?.app_name || '',
+    app_description: initialApp?.app_description || '',
+    app_url: initialApp?.app_url || '',
+    app_icon_url: initialApp?.app_icon_url || '',
+    category: initialApp?.category || 'utility',
     webhook_url: '',
-    support_email: user?.email || '',
-    support_phone: '',
+    support_email: initialApp?.support_email || user?.email || '',
+    support_phone: initialApp?.support_phone || '',
   })
   const [generatedSecret, setGeneratedSecret] = useState<string | null>(null)
 
@@ -38,8 +43,8 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
       return
     }
 
-    if (!form.support_phone.trim()) {
-      toast.error('A developer support phone number is required so users can call you if something goes wrong')
+    if (!form.support_email.trim() && !form.support_phone.trim()) {
+      toast.error('Add at least one developer support contact: email or phone.')
       return
     }
 
@@ -55,32 +60,33 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
     setSubmitting(true)
     setGeneratedSecret(null)
     try {
-      const { data: app, error } = await supabase.from('mini_apps').insert({
-        developer_id: user.id,
-        app_name: form.app_name,
-        app_description: form.app_description,
-        app_url: form.app_url,
-        app_icon_url: form.app_icon_url || null,
-        category: form.category,
-        support_email: form.support_email.trim() || null,
+      const appFields = {
+        app_name: form.app_name.trim(), app_description: form.app_description.trim(),
+        app_url: form.app_url.trim(), app_icon_url: form.app_icon_url.trim() || null,
+        category: form.category, support_email: form.support_email.trim() || null,
         support_phone: form.support_phone.trim() || null,
-        webhook_url: null,
-      }).select('id').single()
-
-      if (error || !app) throw error || new Error('Could not submit mini app')
-
-      if (form.webhook_url.trim()) {
-        const { data: webhookData, error: webhookError } = await supabase.functions.invoke('miniapp-save-webhook', {
-          body: { appId: app.id, webhookUrl: form.webhook_url.trim(), rotateSecret: true },
-        })
-        if (webhookError) {
-          toast.error('App submitted, but webhook setup failed. You can configure it later in My Apps.')
-        } else {
-          setGeneratedSecret((webhookData as any)?.webhook_secret || null)
-          toast.success('App submitted! Copy your webhook secret below and store it securely.')
-        }
+      }
+      if (initialApp) {
+        const { error } = await supabase.from('mini_apps').update({
+          ...appFields, status: 'pending', admin_notes: null,
+        }).eq('id', initialApp.id).eq('developer_id', user.id)
+        if (error) throw error
+        toast.success('Changes saved and app resubmitted for review.')
       } else {
-        toast.success('Mini App submitted for review! Admin will approve it shortly.')
+        const { data: app, error } = await supabase.from('mini_apps').insert({
+          developer_id: user.id, ...appFields, webhook_url: null,
+        }).select('id').single()
+        if (error || !app) throw error || new Error('Could not submit mini app')
+        if (form.webhook_url.trim()) {
+          const { data: webhookData, error: webhookError } = await supabase.functions.invoke('miniapp-save-webhook', {
+            body: { appId: app.id, webhookUrl: form.webhook_url.trim(), rotateSecret: true },
+          })
+          if (webhookError) toast.error('App submitted, but webhook setup failed. You can configure it later in My Apps.')
+          else {
+            setGeneratedSecret((webhookData as any)?.webhook_secret || null)
+            toast.success('App submitted! Copy your webhook secret below and store it securely.')
+          }
+        } else toast.success('Mini App submitted for review! Admin will approve it shortly.')
       }
       setForm({ app_name: '', app_description: '', app_url: '', app_icon_url: '', category: 'utility', webhook_url: '', support_email: user.email || '', support_phone: '' })
       onSuccess?.()
@@ -126,13 +132,13 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
       </div>
 
       <div>
-        <Label>Developer Support Email</Label>
+        <Label>Developer Support Email {form.support_phone.trim() ? '(optional)' : '*'}</Label>
         <Input type="email" value={form.support_email} onChange={e => setForm(f => ({ ...f, support_email: e.target.value }))} placeholder="support@your-app.com" />
       </div>
       <div>
-        <Label>Developer Support Phone *</Label>
-        <Input type="tel" value={form.support_phone} onChange={e => setForm(f => ({ ...f, support_phone: e.target.value }))} placeholder="+234…" required />
-        <p className="text-xs text-muted-foreground mt-1">Required. Users must be able to call the developer if a problem occurs.</p>
+        <Label>Developer Support Phone {form.support_email.trim() ? '(optional)' : '*'}</Label>
+        <Input type="tel" value={form.support_phone} onChange={e => setForm(f => ({ ...f, support_phone: e.target.value }))} placeholder="+234…" />
+        <p className="text-xs text-muted-foreground mt-1">Provide at least one support contact so users can reach you.</p>
       </div>
       <div>
         <Label>App Icon URL</Label>
@@ -155,6 +161,7 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
           </SelectContent>
         </Select>
       </div>
+      {!initialApp && (
       <div>
         <Label>Webhook URL (optional)</Label>
         <Input
@@ -168,6 +175,7 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
           <code className="ml-1">X-Naijalancers-Signature</code> header (HMAC-SHA256 of the raw body).
         </p>
       </div>
+      )}
 
       {generatedSecret && (
         <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs">
@@ -187,7 +195,7 @@ export const SubmitMiniAppForm = ({ onSuccess }: { onSuccess?: () => void }) => 
 
       <Button type="submit" disabled={submitting} className="w-full gap-2">
         <Rocket className="h-4 w-4" />
-        {submitting ? 'Submitting...' : 'Submit for Review'}
+        {submitting ? (initialApp ? 'Saving...' : 'Submitting...') : (initialApp ? 'Save & Resubmit' : 'Submit for Review')}
       </Button>
     </form>
   )

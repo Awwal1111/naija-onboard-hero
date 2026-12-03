@@ -50,6 +50,10 @@ export const AdminMiniAppsSection = () => {
   useEffect(() => { fetchApps() }, [filter])
 
   const handleAction = async (appId: string, action: 'approved' | 'rejected') => {
+    if (action === 'rejected' && !notes[appId]?.trim()) {
+      toast.error('Add a rejection reason so the developer knows what to fix.')
+      return
+    }
     setLoading(appId)
     try {
       const updateData: any = {
@@ -179,7 +183,7 @@ export const AdminMiniAppsSection = () => {
             {app.status === 'pending' && (
               <div className="mt-3 space-y-2">
                 <Textarea
-                  placeholder="Admin notes (optional)"
+                  placeholder="Admin notes (required when rejecting; explain what the developer should fix)"
                   value={notes[app.id] || ''}
                   onChange={e => setNotes(n => ({ ...n, [app.id]: e.target.value }))}
                   rows={2}
@@ -197,7 +201,7 @@ export const AdminMiniAppsSection = () => {
                     size="sm"
                     variant="destructive"
                     className="gap-1"
-                    disabled={loading === app.id}
+                    disabled={loading === app.id || !notes[app.id]?.trim()}
                     onClick={() => handleAction(app.id, 'rejected')}
                   >
                     <X className="h-4 w-4" /> Reject

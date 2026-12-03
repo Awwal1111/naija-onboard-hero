@@ -33,6 +33,7 @@ interface MiniApp {
   sdk_app_id: string
   support_email?: string | null
   support_phone?: string | null
+  admin_notes?: string | null
   developer_id: string
   status: string
   is_featured: boolean | null
@@ -105,13 +106,14 @@ const MiniAppsMarketplace = () => {
   const [showNCConverter, setShowNCConverter] = useState(false)
   const [showTransferDialog, setShowTransferDialog] = useState(false)
   const [webhookApp, setWebhookApp] = useState<{ id: string; name: string } | null>(null)
+  const [editingApp, setEditingApp] = useState<MiniApp | null>(null)
   const [showEscrowHubs, setShowEscrowHubs] = useState(false)
   const { user } = useAuth()
   const { isNigerian } = useUserCountry()
   const navigate = useNavigate()
   const location = useLocation()
 
-  const MINI_APP_COLS = 'id, app_name, app_description, app_icon_url, app_url, category, rating, review_count, sdk_app_id, developer_id, status, is_featured'
+  const MINI_APP_COLS = 'id, app_name, app_description, app_icon_url, app_url, category, rating, review_count, sdk_app_id, developer_id, status, is_featured, support_email, support_phone, admin_notes'
 
   // Approved external apps — cached aggressively (rarely changes)
   const { data: externalAppsData, error: externalAppsError } = useQuery({
@@ -293,7 +295,7 @@ const MiniAppsMarketplace = () => {
               Apps
             </h1>
           </div>
-          <Dialog open={showSubmit} onOpenChange={setShowSubmit}>
+          <Dialog open={showSubmit} onOpenChange={v => { setShowSubmit(v); if (!v) setEditingApp(null) }}>
             <DialogTrigger asChild>
               <Button size="sm" className="gap-1">
                 <Plus className="h-4 w-4" /> Submit
@@ -301,12 +303,12 @@ const MiniAppsMarketplace = () => {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Submit Your Mini App</DialogTitle>
+                <DialogTitle>{editingApp ? `Edit ${editingApp.app_name}` : 'Submit Your Mini App'}</DialogTitle>
                 <DialogDescription>
-                  Share your app details for review and publication in the marketplace.
+                  {editingApp ? 'Correct your details and resubmit the app for review.' : 'Share your app details for review and publication in the marketplace.'}
                 </DialogDescription>
               </DialogHeader>
-              <SubmitMiniAppForm onSuccess={() => { setShowSubmit(false); queryClient.invalidateQueries({ queryKey: ['mini-apps'] }) }} />
+              <SubmitMiniAppForm key={editingApp?.id || 'new-mini-app'} initialApp={editingApp} onSuccess={() => { setShowSubmit(false); setEditingApp(null); queryClient.invalidateQueries({ queryKey: ['mini-apps'] }) }} />
             </DialogContent>
           </Dialog>
         </div>
@@ -443,7 +445,7 @@ const MiniAppsMarketplace = () => {
           {myApps.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-muted-foreground">You haven't submitted any apps yet</p>
-              <Button className="mt-4" onClick={() => setShowSubmit(true)}>
+              <Button className="mt-4" onClick={() => { setEditingApp(null); setShowSubmit(true) }}>
                 Submit Your First App
               </Button>
             </div>
@@ -461,10 +463,21 @@ const MiniAppsMarketplace = () => {
                   <div className="flex-1">
                     <h3 className="font-semibold text-sm text-foreground">{app.app_name}</h3>
                     <p className="text-xs text-muted-foreground">{app.app_description}</p>
+                    <p className="text-xs text-muted-foreground mt-1">Support: {[app.support_email, app.support_phone].filter(Boolean).join(' · ') || 'Not provided'}</p>
                   </div>
                   <Badge className={statusColor(app.status)}>{app.status}</Badge>
                 </div>
-                <div className="mt-3 flex justify-end">
+                {app.admin_notes && app.status === 'rejected' && (
+                  <p className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 p-2 text-xs text-foreground">
+                    <strong>Review feedback:</strong> {app.admin_notes}
+                  </p>
+                )}
+                <div className="mt-3 flex justify-end gap-2">
+                  {(app.status === 'pending' || app.status === 'rejected') && (
+                    <Button size="sm" variant="outline" onClick={() => { setEditingApp(app); setShowSubmit(true) }}>
+                      Edit {app.status === 'rejected' ? '& Resubmit' : 'Submission'}
+                    </Button>
+                  )}
                   <Button size="sm" variant="outline" onClick={() => setWebhookApp({ id: app.id, name: app.app_name })}>
                     Webhook & Secret
                   </Button>
