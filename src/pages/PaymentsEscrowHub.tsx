@@ -17,7 +17,8 @@ type PaymentLink = {
 type EscrowRow = {
   id: string; amount: number; status: string; created_at: string;
   buyer_id?: string; seller_id?: string; title?: string;
-  context: 'SafePay' | 'Gig order' | 'Hire contract';
+  context: 'SafePay' | 'Job escrow' | 'Gig order' | 'Hire contract';
+  job_id?: string;
 };
 
 const statusClass = (status: string) => {
@@ -42,19 +43,21 @@ export default function PaymentsEscrowHub() {
     if (!user) { setLoading(false); return; }
     setLoading(true);
     try {
-      const [safeLinksRes, standardLinksRes, safePayRes, gigsRes, contractsRes] = await Promise.all([
+      const [safeLinksRes, standardLinksRes, safePayRes, legacyEscrowRes, gigsRes, contractsRes] = await Promise.all([
         supabase.from('safepay_payment_links').select('id,short_code,amount,currency,note,title,status,expires_at,created_at,seller_id,payer_id,safepay_id')
           .or(`seller_id.eq.${user.id},payer_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(100),
         supabase.from('payment_requests').select('id,short_code,amount,note,status,expires_at,created_at,creator_user_id,paid_by_user_id,paid_at,paid_amount')
           .eq('creator_user_id', user.id).order('created_at', { ascending: false }).limit(100),
         supabase.from('safepay_transactions').select('id,amount,status,created_at,buyer_id,seller_id')
           .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(100),
+        supabase.from('escrow_payments').select('id,job_id,amount,status,created_at,client_id,expert_id')
+          .or(`client_id.eq.${user.id},expert_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(100),
         supabase.from('gig_orders').select('id,title,amount,status,created_at,buyer_id,seller_id')
           .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(100),
         supabase.from('hire_contracts').select('id,title,escrow_held,status,created_at,client_id,expert_id')
           .or(`client_id.eq.${user.id},expert_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(100),
       ]);
-      const errors = [safeLinksRes.error, standardLinksRes.error, safePayRes.error, gigsRes.error, contractsRes.error].filter(Boolean);
+      const errors = [safeLinksRes.error, standardLinksRes.error, safePayRes.error, legacyEscrowRes.error, gigsRes.error, contractsRes.error].filter(Boolean);
       if (errors.length) console.warn('[payments-hub] Some sources could not be loaded:', errors);
 
       const safeLinks = (safeLinksRes.data || []).map((r: any) => ({ ...r, kind: 'SafePay' as const }));
@@ -67,11 +70,14 @@ export default function PaymentsEscrowHub() {
       ) as PaymentLink[]);
 
       const safe = (safePayRes.data || []).map((r: any) => ({ ...r, context: 'SafePay' as const }));
+      const legacyEscrows = (legacyEscrowRes.data || []).map((r: any) => ({
+        ...r, buyer_id: r.client_id, seller_id: r.expert_id, context: 'Job escrow' as const,
+      }));
       const gigs = (gigsRes.data || []).map((r: any) => ({ ...r, context: 'Gig order' as const }));
       const contracts = (contractsRes.data || []).map((r: any) => ({
         ...r, amount: Number(r.escrow_held || 0), context: 'Hire contract' as const,
       }));
-      setEscrows([...safe, ...gigs, ...contracts].sort((a, b) =>
+      setEscrows([...safe, ...legacyEscrows, ...gigs, ...contracts].sort((a, b) =>
         new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       ));
     } catch (error) {
@@ -99,7 +105,8 @@ export default function PaymentsEscrowHub() {
     catch { toast.error('Could not copy link. Open it and copy from your browser.'); }
   };
   const openEscrow = (row: EscrowRow) => {
-    if (row.context === 'Gig order') navigate(`/orders/${row.id}`);
+    if (row.context === 'Job escrow' && row.job_id) navigate(`/jobs/${row.job_id}`);
+    else if (row.context === 'Gig order') navigate(`/orders/${row.id}`);
     else if (row.context === 'Hire contract') navigate(`/contracts/${row.id}`);
     else {
       const other = row.buyer_id === user?.id ? row.seller_id : row.buyer_id;
