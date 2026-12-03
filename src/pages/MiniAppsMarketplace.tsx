@@ -308,7 +308,7 @@ const MiniAppsMarketplace = () => {
                   {editingApp ? 'Correct your details and resubmit the app for review.' : 'Share your app details for review and publication in the marketplace.'}
                 </DialogDescription>
               </DialogHeader>
-              <SubmitMiniAppForm initialApp={editingApp} onSuccess={() => { setShowSubmit(false); setEditingApp(null); queryClient.invalidateQueries({ queryKey: ['mini-apps'] }) }} />
+              <SubmitMiniAppForm key={editingApp?.id || 'new-mini-app'} initialApp={editingApp} onSuccess={() => { setShowSubmit(false); setEditingApp(null); queryClient.invalidateQueries({ queryKey: ['mini-apps'] }) }} />
             </DialogContent>
           </Dialog>
         </div>
@@ -463,7 +463,7 @@ const MiniAppsMarketplace = () => {
                   <div className="flex-1">
                     <h3 className="font-semibold text-sm text-foreground">{app.app_name}</h3>
                     <p className="text-xs text-muted-foreground">{app.app_description}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Support: {app.support_email || app.support_phone || 'Not provided'}</p>
+                    <p className="text-xs text-muted-foreground mt-1">Support: {[app.support_email, app.support_phone].filter(Boolean).join(' · ') || 'Not provided'}</p>
                   </div>
                   <Badge className={statusColor(app.status)}>{app.status}</Badge>
                 </div>
