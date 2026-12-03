@@ -103,7 +103,7 @@ export default function EscrowPaymentLinkPage() {
                   <p className="text-sm text-muted-foreground">Sign in to your NaijaLancers account to pay securely from your NC wallet.</p>
                   <Button asChild className="w-full"><Link to={`/login?redirect=${encodeURIComponent(location.pathname)}`}>Sign in to continue</Link></Button>
                 </div>
-              ) : user.id === undefined ? null : (
+              ) : (
                 <div className="space-y-3">
                   <div className="space-y-2">
                     <Label htmlFor="payment-pin">Transaction PIN</Label>
