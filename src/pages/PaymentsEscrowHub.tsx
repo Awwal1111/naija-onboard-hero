@@ -26,7 +26,7 @@ const statusClass = (status: string) => {
   if (['cancelled', 'expired', 'refunded'].includes(status)) return 'bg-muted text-muted-foreground';
   return 'bg-blue-100 text-blue-800';
 };
-const prettyStatus = (status: string) => status.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+const prettyStatus = (status: string) => status === 'funded' ? 'Paid' : status.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 const money = (amount: number) => `NC ${Number(amount || 0).toLocaleString()}`;
 const dateLabel = (date: string) => new Date(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -84,7 +84,7 @@ export default function PaymentsEscrowHub() {
 
   useEffect(() => { load(); }, [load]);
 
-  const visibleLinks = useMemo(() => links.filter(link => activeTab === 'all' || activeTab === 'links'), [links, activeTab]);
+  const visibleLinks = useMemo(() => links.filter(link => activeTab === 'all' || activeTab === 'links' || (activeTab === 'safepay' && link.kind === 'SafePay')), [links, activeTab]);
   const visibleEscrows = useMemo(() => escrows.filter(row => {
     if (activeTab === 'all') return true;
     if (activeTab === 'safepay') return row.context === 'SafePay';
@@ -144,7 +144,10 @@ export default function PaymentsEscrowHub() {
           <TabsContent value={activeTab} className="space-y-3 mt-4">
             {loading ? <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">Loading your payment records…</CardContent></Card> : (
               <>
-                {visibleLinks.map(link => (
+                {visibleLinks.map(link => {
+                  const expired = link.status === 'pending' && !!link.expires_at && new Date(link.expires_at) <= new Date();
+                  const linkStatus = expired ? 'expired' : link.status;
+                  return (
                   <Card key={`link-${link.id}`}>
                     <CardContent className="p-4 flex items-center gap-3">
                       <div className="rounded-full bg-primary/10 p-2"><ExternalLink className="h-4 w-4 text-primary" /></div>
@@ -152,7 +155,7 @@ export default function PaymentsEscrowHub() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-semibold text-sm">{link.title || link.note || 'Payment request'}</p>
                           <Badge variant="outline">{link.kind}</Badge>
-                          <Badge className={statusClass(link.status)}>{prettyStatus(link.status)}</Badge>
+                          <Badge className={statusClass(linkStatus)}>{prettyStatus(linkStatus)}</Badge>
                         </div>
                         <p className="text-sm font-medium mt-1">{money(link.amount)}</p>
                         <p className="text-xs text-muted-foreground">Created {dateLabel(link.created_at)}{link.expires_at ? ` · Expires ${dateLabel(link.expires_at)}` : ''}</p>
@@ -163,7 +166,8 @@ export default function PaymentsEscrowHub() {
                       </div>
                     </CardContent>
                   </Card>
-                ))}
+                  );
+                })}
                 {visibleEscrows.map(row => (
                   <Card key={`${row.context}-${row.id}`}>
                     <CardContent className="p-4 flex items-center gap-3">
