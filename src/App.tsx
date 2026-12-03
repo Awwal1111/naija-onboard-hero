@@ -134,7 +134,8 @@ const AIHire = lazy(lazyWithRetry(() => import("./pages/AIHire")));
 const CopilotPage = lazy(lazyWithRetry(() => import("./pages/CopilotPage")));
 
 // Earn & Games
-const EnhancedEarn = lazy(lazyWithRetry(() => import("./pages/EnhancedEarn")));\nconst PaymentsEscrowHub = lazy(lazyWithRetry(() => import("./pages/PaymentsEscrowHub")));
+const EnhancedEarn = lazy(lazyWithRetry(() => import("./pages/EnhancedEarn")));
+const PaymentsEscrowHub = lazy(lazyWithRetry(() => import("./pages/PaymentsEscrowHub")));
 const Referrals = lazy(lazyWithRetry(() => import("./pages/Referrals").then(m => ({ default: m.Referrals }))));
 const ReferralTasks = lazy(lazyWithRetry(() => import("./pages/ReferralTasks")));
 const SpinWheelGame = lazy(lazyWithRetry(() => import("./components/SpinWheelGame")));
@@ -336,7 +337,8 @@ const App = () => (
                 <Route path="/games/guess-number" element={<Navigate to="/earn" replace />} />
                 <Route path="/referrals" element={<ProtectedRoute><Referrals /></ProtectedRoute>} />
                 <Route path="/earn" element={<ProtectedRoute><EnhancedEarn /></ProtectedRoute>} />
-                <Route path="/wallet" element={<ProtectedRoute><EnhancedEarn /></ProtectedRoute>} />\n                <Route path="/payments" element={<ProtectedRoute><PaymentsEscrowHub /></ProtectedRoute>} />
+                <Route path="/wallet" element={<ProtectedRoute><EnhancedEarn /></ProtectedRoute>} />
+                <Route path="/payments" element={<ProtectedRoute><PaymentsEscrowHub /></ProtectedRoute>} />
                 <Route path="/contracts/:id" element={<ProtectedRoute><HireContractDetail /></ProtectedRoute>} />
                 <Route path="/earn/social-tasks" element={<Navigate to="/earn" replace />} />
                 <Route path="/tasks" element={<Navigate to="/earn" replace />} />
