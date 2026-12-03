@@ -18,7 +18,7 @@ import { formatNCDisplay } from '@/components/CurrencyDisplay'
 
 type PaymentLinkActivity = { id: string; amount: number; note: string | null; status: string; created_at: string; expires_at: string | null; kind: 'Standard' | 'SafePay' };
 
-export const TransactionHistory = () => {
+export const TransactionHistory = ({ compact = false }: { compact?: boolean }) => {
   const { user } = useAuth()
   const [paymentLinkActivity, setPaymentLinkActivity] = useState<PaymentLinkActivity[]>([])
   const { toast } = useToast()
@@ -106,7 +106,7 @@ export const TransactionHistory = () => {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Recent Transactions</CardTitle>
+          <CardTitle className="text-base">Recent activity</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
@@ -162,19 +162,20 @@ export const TransactionHistory = () => {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-lg">Recent Transactions</CardTitle>
+        <CardTitle className="text-base">Recent activity</CardTitle>
         <div className="flex items-center gap-1">
           <Button
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            size="icon"
             onClick={handleManualSync}
             disabled={isSyncing}
-            className="h-8 text-xs flex items-center gap-1"
+            className="h-8 w-8"
+            title="Refresh"
+            aria-label="Refresh transactions"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-            Manual Sync
+            <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
           </Button>
-          {transactions.length > 0 && (
+          {!compact && transactions.length > 0 && (
             <>
               <Button
                 variant="ghost"
@@ -199,28 +200,7 @@ export const TransactionHistory = () => {
         </div>
       </CardHeader>
       <CardContent>
-        {paymentLinkActivity.length > 0 && (
-          <div className="mb-5 space-y-2">
-            <p className="text-sm font-semibold">Payment link activity</p>
-            {paymentLinkActivity.map(item => {
-              const expired = item.status === 'pending' && !!item.expires_at && new Date(item.expires_at) <= new Date()
-              const status = expired ? 'expired' : item.status === 'funded' ? 'paid' : item.status
-              return (
-                <div key={`${item.kind}-${item.id}`} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">{item.note || `${item.kind} payment request`}</p>
-                    <p className="text-xs text-muted-foreground">{item.kind} link created · {new Date(item.created_at).toLocaleDateString()}</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-sm font-semibold">{formatNCDisplay(Number(item.amount))}</p>
-                    <Badge className={`text-xs ${status === 'paid' ? 'bg-green-100 text-green-800' : status === 'expired' || status === 'cancelled' ? 'bg-muted text-muted-foreground' : 'bg-yellow-100 text-yellow-800'}`}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-        {transactions.length === 0 && paymentLinkActivity.length === 0 ? (
+        {transactions.length === 0 && (compact || paymentLinkActivity.length === 0) ? (
           <div className="text-center py-6">
             <p className="text-text-secondary text-sm">No transactions yet</p>
             <p className="text-text-secondary text-xs mt-1">
@@ -230,7 +210,7 @@ export const TransactionHistory = () => {
         ) : (
           <>
             <div className="space-y-2">
-              {transactions.slice(0, 5).map((transaction) => {
+              {transactions.slice(0, compact ? 4 : 5).map((transaction) => {
                 const isCredit = transaction.kind === 'credit' || 
                                transaction.kind.includes('win') || 
                                transaction.kind.includes('received') ||
@@ -294,7 +274,7 @@ export const TransactionHistory = () => {
               })}
             </div>
             
-            {transactions.length > 5 && (
+            {transactions.length > (compact ? 4 : 5) && (
               <div className="text-center pt-4">
                 <BrandButton 
                   variant="outline" 
@@ -302,7 +282,7 @@ export const TransactionHistory = () => {
                   onClick={() => setAllTransactionsOpen(true)}
                   className="w-full"
                 >
-                  View all {transactions.length} transactions
+                  See all transactions
                 </BrandButton>
               </div>
             )}
@@ -318,6 +298,27 @@ export const TransactionHistory = () => {
               onOpenChange={setAllTransactionsOpen}
             />
           </>
+        )}
+        {!compact && paymentLinkActivity.length > 0 && (
+          <div className="mt-5 space-y-2">
+            <p className="text-sm font-semibold">Payment links</p>
+            {paymentLinkActivity.slice(0, 3).map(item => {
+              const expired = item.status === 'pending' && !!item.expires_at && new Date(item.expires_at) <= new Date()
+              const status = expired ? 'expired' : item.status === 'funded' ? 'paid' : item.status
+              return (
+                <div key={`${item.kind}-${item.id}`} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{item.note || `${item.kind} payment request`}</p>
+                    <p className="text-xs text-muted-foreground">{item.kind} link created · {new Date(item.created_at).toLocaleDateString()}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-semibold">{formatNCDisplay(Number(item.amount))}</p>
+                    <Badge className={`text-xs ${status === 'paid' ? 'bg-green-100 text-green-800' : status === 'expired' || status === 'cancelled' ? 'bg-muted text-muted-foreground' : 'bg-yellow-100 text-yellow-800'}`}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
         )}
       </CardContent>
     </Card>
