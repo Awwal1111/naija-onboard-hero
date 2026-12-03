@@ -295,8 +295,8 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
       return
     }
     try {
-      const { data } = await supabase.from('profiles').select('wallet_balance').eq('user_id', user.id).single()
-      postToIframe(withIds(rid, { type: 'njl_balance_result', balance: (data as any)?.wallet_balance || 0, currency: 'NC' }))
+      const { data } = await supabase.rpc('get_my_financial_profile')
+      postToIframe(withIds(rid, { type: 'njl_balance_result', balance: Number((data as any)?.[0]?.wallet_balance ?? 0), currency: 'NC' }))
     } catch {
       postToIframe(withIds(rid, { type: 'njl_balance_result', balance: 0, currency: 'NC', error: 'Fetch failed' }))
     }

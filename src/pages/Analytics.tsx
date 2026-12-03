@@ -48,8 +48,9 @@ const Analytics = () => {
   
   const fetchAnalytics = async () => {
     try {
+      const { data: financial } = await supabase.rpc('get_my_financial_profile')
       const [profile, posts, transactions, stories, storyViews, jobs, jobApplications] = await Promise.all([
-        supabase.from('profiles').select('connections_count, wallet_balance, average_rating').eq('user_id', user?.id).single(),
+        supabase.from('profiles').select('connections_count, average_rating').eq('user_id', user?.id).single(),
         supabase.from('posts').select('id, title, content, likes_count, comments_count, views_count, created_at').eq('user_id', user?.id).limit(500),
         supabase.from('wallet_transactions').select('amount, created_at').eq('user_id', user?.id).order('created_at', { ascending: false }).limit(500),
         supabase.from('stories').select('id, created_at').eq('user_id', user?.id).limit(200),
@@ -137,7 +138,7 @@ const Analytics = () => {
       setStats({
         connections: profile.data?.connections_count || 0,
         totalViews: postStats.views,
-        balance: profile.data?.wallet_balance || 0,
+        balance: Number((financial as any)?.[0]?.wallet_balance ?? 0),
         engagement: posts.data?.length ? ((postStats.likes + postStats.comments) / posts.data.length).toFixed(1) : 0,
         posts: posts.data?.length || 0,
         likes: postStats.likes,

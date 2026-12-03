@@ -393,9 +393,10 @@ export default function DeveloperPortal() {
 
   const fetchDeveloperData = async () => {
     try {
-      const [{ data: profile }, { data: secrets }] = await Promise.all([
-        supabase.from('profiles').select('account_type, wallet_balance').eq('user_id', user?.id).single(),
-        supabase.from('user_secrets').select('api_key_last4, sandbox_api_key_last4, api_key_enabled, api_key_hash, sandbox_api_key_hash').eq('user_id', user?.id).single()
+      const [{ data: profile }, { data: secrets }, { data: financial }] = await Promise.all([
+        supabase.from('profiles').select('account_type').eq('user_id', user?.id).single(),
+        supabase.from('user_secrets').select('api_key_last4, sandbox_api_key_last4, api_key_enabled, api_key_hash, sandbox_api_key_hash').eq('user_id', user?.id).single(),
+        supabase.rpc('get_my_financial_profile')
       ]);
 
       if (profile) {
@@ -404,7 +405,7 @@ export default function DeveloperPortal() {
         setSandboxKeyLast4((secrets as any)?.sandbox_api_key_last4 || null);
         setApiKeyEnabled((secrets as any)?.api_key_enabled !== false);
         setAccountType((profile as any).account_type || 'personal');
-        setNcBalance((profile as any).wallet_balance || 0);
+        setNcBalance(Number((financial as any)?.[0]?.wallet_balance ?? 0));
       }
 
 

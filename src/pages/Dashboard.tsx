@@ -73,10 +73,14 @@ const Dashboard = () => {
       // Fetch profile first
       const { data: profileData } = await supabase
         .from('profiles')
-        .select('wallet_balance, connections_count, full_name, profile_picture_url, profession, is_expert, email_verified, phone_verified, face_verified, identity_verified, average_rating, rating_count, created_at, avg_response_time_seconds, risk_score')
+        .select('connections_count, full_name, profile_picture_url, profession, is_expert, email_verified, phone_verified, face_verified, identity_verified, average_rating, rating_count, created_at, avg_response_time_seconds')
         .eq('user_id', user?.id)
         .single();
       
+      // Own balance comes from the owner-only RPC (profiles.wallet_balance is no longer readable directly).
+      const { data: financial } = await supabase.rpc('get_my_financial_profile');
+      const walletBalance = Number(financial?.[0]?.wallet_balance ?? 0);
+
       setProfile(profileData);
 
       // Fetch only needed columns; use head counts where possible to reduce egress
@@ -106,7 +110,7 @@ const Dashboard = () => {
         supabase.from('digital_products').select('*', { count: 'exact', head: true }).eq('user_id', user?.id),
         supabase.from('digital_product_purchases').select('amount, digital_products!inner(user_id)').eq('digital_products.user_id', user?.id),
         supabase.from('expert_classes').select('*', { count: 'exact', head: true }).eq('expert_id', user?.id),
-        supabase.from('class_participants').select('*', { count: 'exact', head: true }).eq('expert_classes.expert_id', user?.id),
+        supabase.from('class_participants').select('id, expert_classes!inner(expert_id)', { count: 'exact', head: true }).eq('expert_classes.expert_id', user?.id),
         supabase.from('expert_ratings').select('rating').eq('expert_id', user?.id)
       ]);
 
@@ -131,7 +135,7 @@ const Dashboard = () => {
       setStats({
         totalEarnings,
         totalSpent,
-        walletBalance: profileData?.wallet_balance || 0,
+        walletBalance,
         postsCount: posts.length,
         totalViews: postStats.views,
         totalLikes: postStats.likes,
@@ -211,11 +215,11 @@ const Dashboard = () => {
   }
 
   const quickActions = [
-    { label: 'My Jobs', path: '/jobs', icon: Briefcase, count: stats.jobsPosted, color: 'bg-blue-500/10 text-blue-500' },
+    { label: 'My Jobs', path: '/client-dashboard', icon: Briefcase, count: stats.jobsPosted, color: 'bg-blue-500/10 text-blue-500' },
     { label: 'My Courses', path: '/courses', icon: GraduationCap, count: stats.coursesCreated, color: 'bg-orange-500/10 text-orange-500' },
     { label: 'My Products', path: '/digital-products', icon: ShoppingBag, count: stats.productsCreated, color: 'bg-green-500/10 text-green-500' },
-    { label: 'My Classes', path: '/experts', icon: Video, count: stats.classesCreated, color: 'bg-purple-500/10 text-purple-500' },
-    { label: 'Wallet', path: '/profile', icon: Wallet, count: stats.walletBalance, color: 'bg-emerald-500/10 text-emerald-500' }
+    { label: 'My Classes', path: '/expert-class', icon: Video, count: stats.classesCreated, color: 'bg-purple-500/10 text-purple-500' },
+    { label: 'Wallet', path: '/wallet', icon: Wallet, count: stats.walletBalance, color: 'bg-emerald-500/10 text-emerald-500' }
   ];
 
   return (
