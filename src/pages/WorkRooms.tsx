@@ -35,8 +35,8 @@ export default function WorkRooms() {
   return (
     <div className="min-h-screen bg-background pb-20">
       {/* Header */}
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b p-4">
-        <div className="flex items-center justify-between">
+      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b">
+        <div className="nl-page flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
               <ArrowLeft className="h-5 w-5" />
@@ -71,7 +71,7 @@ export default function WorkRooms() {
         </div>
       </div>
 
-      <Tabs defaultValue="active" className="p-4">
+      <Tabs defaultValue="active" className="nl-page space-y-4">
         <TabsList className="w-full">
           <TabsTrigger value="active" className="flex-1">Active ({activeRooms.length})</TabsTrigger>
           <TabsTrigger value="completed" className="flex-1">Completed ({completedRooms.length})</TabsTrigger>

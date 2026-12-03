@@ -206,7 +206,7 @@ const Jobs = () => {
     <div className="min-h-screen bg-background pb-20">
       {/* Header */}
       <div className="sticky top-0 z-10 bg-background border-b">
-        <div className="flex items-center justify-between px-4 py-3">
+        <div className="flex items-center justify-between px-3 sm:px-5 md:px-6 lg:px-8 py-3">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -232,7 +232,7 @@ const Jobs = () => {
         </div>
         
         {/* Search Bar */}
-        <div className="px-4 pb-3">
+        <div className="px-3 sm:px-5 md:px-6 lg:px-8 pb-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <BrandInput
@@ -245,7 +245,7 @@ const Jobs = () => {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto">
+      <div className="w-full max-w-6xl mx-auto">
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
           <div className="sticky top-[105px] z-10 bg-background border-b px-4">

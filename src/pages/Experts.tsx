@@ -261,11 +261,11 @@ const Experts = () => {
       {/* Header */}
       
       {/* Header */}
-      <header className="bg-background border-b border-border px-6 py-4 sticky top-0 z-10">
+      <header className="bg-background border-b border-border px-3 sm:px-5 md:px-6 lg:px-8 py-4 sticky top-0 z-10">
         <h1 className="text-2xl font-bold text-primary">Experts</h1>
       </header>
 
-      <div className="px-6 py-4">
+      <div className="nl-page">
         <Tabs defaultValue="experts" className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-6">
             <TabsTrigger value="experts">Expert List</TabsTrigger>
