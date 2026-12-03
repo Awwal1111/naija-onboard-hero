@@ -301,7 +301,7 @@ const MainFeed = () => {
         onTouchMove={handleTouchMove}
       >
       {/* Main Content */}
-        <div className="flex-1 max-w-4xl mx-auto w-full">
+        <div className="flex-1 max-w-5xl mx-auto w-full">
           {/* Header - Fixed at Top */}
           <header className="bg-background/95 backdrop-blur-sm border-b border-border px-4 py-3 sticky top-0 z-10">
             <div className="flex items-center justify-between gap-3">
@@ -360,6 +360,52 @@ const MainFeed = () => {
             onViewStory={viewStory}
             currentUserId={user?.id}
           />
+
+          {/* Fast paths keep essential actions visible without forcing users into menus. */}
+          <section aria-label="Quick actions" className="mx-4 my-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button
+              onClick={() => navigate('/wallet')}
+              className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600"><Wallet className="h-5 w-5" /></span>
+              <span className="min-w-0"><span className="block text-sm font-semibold">My Wallet</span><span className="block text-xs text-muted-foreground">Balance & payments</span></span>
+            </button>
+            {isFreelancer && (
+              <button
+                onClick={() => navigate('/jobs?tab=jobs')}
+                className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600"><Briefcase className="h-5 w-5" /></span>
+                <span className="min-w-0"><span className="block text-sm font-semibold">Find Work</span><span className="block text-xs text-muted-foreground">Explore jobs</span></span>
+              </button>
+            )}
+            {isClient && (
+              <button
+                onClick={() => navigate('/experts')}
+                className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600"><Users className="h-5 w-5" /></span>
+                <span className="min-w-0"><span className="block text-sm font-semibold">Find Experts</span><span className="block text-xs text-muted-foreground">Discover talent</span></span>
+              </button>
+            )}
+            {isClient ? (
+              <button
+                onClick={() => navigate('/post-job')}
+                className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Plus className="h-5 w-5" /></span>
+                <span className="min-w-0"><span className="block text-sm font-semibold">Post a Job</span><span className="block text-xs text-muted-foreground">Start hiring</span></span>
+              </button>
+            ) : (
+              <button
+                onClick={() => navigate('/post-gig')}
+                className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Plus className="h-5 w-5" /></span>
+                <span className="min-w-0"><span className="block text-sm font-semibold">Create a Gig</span><span className="block text-xs text-muted-foreground">Offer a service</span></span>
+              </button>
+            )}
+          </section>
 
           {/* Create Post Bar */}
           <CreatePostBar
