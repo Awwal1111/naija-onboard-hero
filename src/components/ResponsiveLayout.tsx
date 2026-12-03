@@ -10,8 +10,8 @@ const ResponsiveLayout: React.FC<ResponsiveLayoutProps> = ({ children, className
   return (
     <div className={cn(
       "min-h-screen w-full",
-      "px-2 sm:px-4 md:px-6 lg:px-8",
-      "py-2 sm:py-4",
+      "px-3 sm:px-5 md:px-6 lg:px-8",
+      "py-4 sm:py-6",
       "max-w-7xl mx-auto",
       "overflow-x-hidden",
       className
@@ -54,7 +54,7 @@ export const ResponsiveGrid: React.FC<{
 
   return (
     <div className={cn(
-      "grid gap-2 sm:gap-4 md:gap-6",
+      "grid gap-3 sm:gap-4 md:gap-6",
       gridCols,
       className
     )}>
@@ -71,8 +71,8 @@ export const ResponsiveCard: React.FC<{
   return (
     <div className={cn(
       "w-full max-w-full",
-      "p-3 sm:p-4 md:p-6",
-      "rounded-lg border bg-card text-card-foreground shadow-sm",
+      "p-4 sm:p-5 md:p-6",
+      "rounded-xl border bg-card text-card-foreground shadow-sm",
       "overflow-hidden",
       className
     )}>
