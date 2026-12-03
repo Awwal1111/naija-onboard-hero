@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BottomNavBar } from '@/components/BottomNavBar'
+import { HomeCommunitySwitch } from '@/components/HomeCommunitySwitch'
 import { useAuth } from '@/hooks/useAuth'
 import { useCurrency } from '@/hooks/useCurrency'
 import { useInboxBadges } from '@/hooks/useInboxBadges'
@@ -96,6 +97,7 @@ const Home: React.FC = () => {
             )}
           </Button>
         </div>
+        <HomeCommunitySwitch />
       </header>
 
       <main className="mx-auto max-w-2xl space-y-6 px-4 py-5">
