@@ -1,4 +1,5 @@
-import React, { useState } from 'react'\nimport { useNavigate } from 'react-router-dom'
+import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Plus, Minus, Eye, EyeOff, Send, QrCode, Link as LinkIcon, ShieldCheck } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BrandButton } from '@/components/ui/brand-button'
@@ -20,7 +21,8 @@ import { WalletQRSheet } from './WalletQRSheet'
 import { CreatePaymentLinkDialog } from './CreatePaymentLinkDialog'
 
 export const WalletCard = () => {
-  const navigate = useNavigate()\n  const { balance, loading } = useWallet()
+  const navigate = useNavigate()
+  const { balance, loading } = useWallet()
   const { address: celoAddress } = useCeloWallet()
   const { currency, setCurrency, formatPreferred, ratesAvailable } = useCurrency()
   const { t } = useLanguage()
