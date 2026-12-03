@@ -346,6 +346,7 @@ const App = () => (
                 <Route path="/referrals" element={<ProtectedRoute><Referrals /></ProtectedRoute>} />
                 <Route path="/earn" element={<ProtectedRoute><EnhancedEarn /></ProtectedRoute>} />
                 <Route path="/wallet" element={<ProtectedRoute><EnhancedEarn /></ProtectedRoute>} />
+                <Route path="/rewards" element={<ProtectedRoute><EnhancedEarn /></ProtectedRoute>} />
                 <Route path="/payments" element={<ProtectedRoute><PaymentsEscrowHub /></ProtectedRoute>} />
                 <Route path="/contracts/:id" element={<ProtectedRoute><HireContractDetail /></ProtectedRoute>} />
                 <Route path="/earn/social-tasks" element={<Navigate to="/earn" replace />} />
