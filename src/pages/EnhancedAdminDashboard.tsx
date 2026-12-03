@@ -31,6 +31,7 @@ import { AdminAnalyticsCharts } from '@/components/AdminAnalyticsCharts'
 import { AdminBroadcastDialog } from '@/components/AdminBroadcastDialog'
 import { AdminExpertVerification } from '@/components/AdminExpertVerification'
 import { AdminIdentityReview } from '@/components/AdminIdentityReview'
+import { SelfHostedLivenessPrototype } from '@/components/SelfHostedLivenessPrototype'
 import AdminAdsSection from '@/components/AdminAdsSection'
 import AdminAPISalesSection from '@/components/AdminAPISalesSection'
 import { CommunicationAnalyticsCard } from '@/components/admin/CommunicationAnalyticsCard'
@@ -1289,6 +1290,7 @@ const EnhancedAdminDashboard = () => {
                   <TabsTrigger value="expert">Expert Applications</TabsTrigger>
                   <TabsTrigger value="verification">Expert Verification</TabsTrigger>
                   <TabsTrigger value="identity-review">Identity Review</TabsTrigger>
+                  {adminRole === "super_admin" && <TabsTrigger value="liveness-lab">Liveness Lab</TabsTrigger>}
                   <TabsTrigger value="referral">Tasks</TabsTrigger>
                   <TabsTrigger value="withdrawals">Withdrawals</TabsTrigger>
                   <TabsTrigger value="disputes">Disputes</TabsTrigger>
@@ -1320,6 +1322,18 @@ const EnhancedAdminDashboard = () => {
               <TabsContent value="identity-review">
                 <AdminIdentityReview />
               </TabsContent>
+
+              {adminRole === "super_admin" && (
+                <TabsContent value="liveness-lab">
+                  <Card>
+                    <CardHeader><CardTitle>Self-hosted liveness test lab</CardTitle></CardHeader>
+                    <CardContent className="space-y-4">
+                      <p className="text-sm text-muted-foreground">Internal prototype only. This test does not approve identity, set verification flags, or authorize withdrawals.</p>
+                      <SelfHostedLivenessPrototype />
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+              )}
 
               <TabsContent value="referral">
                 <AdminReferralTasksSection />
