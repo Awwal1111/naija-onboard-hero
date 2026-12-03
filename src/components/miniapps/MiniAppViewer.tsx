@@ -39,6 +39,7 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [consentLoading, setConsentLoading] = useState(true)
+  const [consentLoadError, setConsentLoadError] = useState(false)
   const [consent, setConsent] = useState<{ identity: boolean; transactions: boolean } | null>(null)
   const [identityConsent, setIdentityConsent] = useState(true)
   const [transactionConsent, setTransactionConsent] = useState(true)
@@ -76,6 +77,7 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
     let active = true
     const loadConsent = async () => {
       setConsentLoading(true)
+      setConsentLoadError(false)
       setConsent(null)
       if (!user?.id) { if (active) setConsentLoading(false); return }
       const { data, error } = await supabase
@@ -90,6 +92,7 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
         console.error('[miniapp consent] Could not load consent', error)
         toast.error('We could not verify your permissions. Please try again later.')
         setConsent(null)
+        setConsentLoadError(true)
       } else if (data) {
         setConsent({ identity: Boolean((data as any).identity_access), transactions: Boolean((data as any).transaction_access) })
       }
@@ -98,6 +101,23 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
     void loadConsent()
     return () => { active = false }
   }, [user?.id, app.id])
+
+  const loadConsentAgain = async () => {
+    if (!user?.id) return
+    setConsentLoading(true)
+    setConsentLoadError(false)
+    const { data, error } = await supabase.from('mini_app_consents' as any)
+      .select('identity_access, transaction_access')
+      .eq('user_id', user.id).eq('mini_app_id', app.id).is('revoked_at', null).maybeSingle()
+    if (error) {
+      console.error('[miniapp consent] Retry failed', error)
+      setConsentLoadError(true)
+      setConsent(null)
+    } else if (data) {
+      setConsent({ identity: Boolean((data as any).identity_access), transactions: Boolean((data as any).transaction_access) })
+    } else setConsent(null)
+    setConsentLoading(false)
+  }
 
   const revokeConsent = async () => {
     if (!user?.id || !consent) return
@@ -118,21 +138,26 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
   const saveConsent = async () => {
     if (!user?.id || savingConsent) return
     setSavingConsent(true)
-    const { error } = await supabase.from('mini_app_consents' as any).upsert({
-      user_id: user.id,
-      mini_app_id: app.id,
-      identity_access: identityConsent,
-      transaction_access: transactionConsent,
-      consented_at: new Date().toISOString(),
-      revoked_at: null,
-    }, { onConflict: 'user_id,mini_app_id' })
-    setSavingConsent(false)
-    if (error) {
-      toast.error('Could not save your permissions. The mini app will remain blocked.')
-      return
+    try {
+      const { error } = await supabase.from('mini_app_consents' as any).upsert({
+        user_id: user.id, mini_app_id: app.id,
+        identity_access: identityConsent, transaction_access: transactionConsent,
+        consented_at: new Date().toISOString(), revoked_at: null,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id,mini_app_id' })
+      if (error) throw error
+      const { data, error: verifyError } = await supabase.from('mini_app_consents' as any)
+        .select('identity_access, transaction_access')
+        .eq('user_id', user.id).eq('mini_app_id', app.id).is('revoked_at', null).single()
+      if (verifyError || !data) throw verifyError || new Error('Permission record could not be verified')
+      setConsent({ identity: Boolean((data as any).identity_access), transactions: Boolean((data as any).transaction_access) })
+      toast.success('Your mini-app permissions have been saved.')
+    } catch (error: any) {
+      console.error('[miniapp consent] Save failed', error)
+      toast.error(error?.message ? `Could not save permissions: ${error.message}` : 'Could not save your permissions. The mini app will remain blocked.')
+    } finally {
+      setSavingConsent(false)
     }
-    setConsent({ identity: identityConsent, transactions: transactionConsent })
-    toast.success('Your mini-app permissions have been saved.')
   }
 
   // Only send identity and payment messages to the app's approved HTTPS origin.
@@ -809,7 +834,19 @@ export const MiniAppViewer = ({ app, onClose }: MiniAppViewerProps) => {
         />
 
         {/* First-run consent gate: third-party code is not loaded until permissions are saved. */}
-        {!consent && (
+        {consentLoadError && !consent && (
+          <div className="absolute inset-0 z-[106] flex items-center justify-center bg-background/95 p-5">
+            <div className="w-full max-w-md rounded-2xl border bg-card p-5 shadow-xl space-y-3">
+              <h2 className="font-semibold">Could not verify permissions</h2>
+              <p className="text-sm text-muted-foreground">We couldn't confirm whether you previously allowed this app. The app stays blocked until we can verify your choice.</p>
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={onClose}>Close</Button>
+                <Button className="flex-1" onClick={loadConsentAgain}>Try again</Button>
+              </div>
+            </div>
+          </div>
+        )}
+        {!consent && !consentLoadError && !consentLoading && (
           <div className="absolute inset-0 z-[105] flex items-center justify-center bg-background/95 p-5">
             <div className="w-full max-w-md rounded-2xl border bg-card p-5 shadow-xl space-y-4">
               <div className="flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /><h2 className="font-semibold">{consentLoading ? 'Checking permissions…' : `Allow ${app.app_name}?`}</h2></div>
