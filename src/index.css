@@ -234,10 +234,14 @@ html {
   }
 }
 
-/* Desktop workspace navigation: only active on screens with the sidebar rendered. */
+/* Desktop workspace navigation: reserve a real content column beside the fixed sidebar. */
 @media (min-width: 1024px) {
   #root:has(.nl-desktop-sidebar) {
-    padding-left: 260px;
+    width: calc(100% - 260px);
+    max-width: none;
+    margin-left: 260px;
+    margin-right: 0;
+    padding-left: 0;
   }
 }
 
