@@ -9,6 +9,7 @@ import CreateGroupDialog from '@/components/CreateGroupDialog'
 import { BottomNavBar } from '@/components/BottomNavBar'
 import Notifications from '@/pages/Notifications'
 import InboxNeedsReply from '@/components/InboxNeedsReply'
+import WorkThreadList from '@/components/WorkThreadList'
 import { useInboxBadges } from '@/hooks/useInboxBadges'
 
 /**
@@ -22,7 +23,9 @@ const Inbox: React.FC = () => {
 
   const rawTab = params.get('tab')
   const tab = rawTab === 'groups' || rawTab === 'alerts' ? rawTab : 'messages'
-  const [unreadOnly, setUnreadOnly] = useState(false)
+  type Chip = 'all' | 'unread' | 'orders' | 'hiring'
+  const [chip, setChip] = useState<Chip>('all')
+  const unreadOnly = chip === 'unread'
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -31,7 +34,7 @@ const Inbox: React.FC = () => {
           <div>
             <h1 className="text-lg font-bold">Inbox</h1>
             <p className="text-xs text-muted-foreground">
-              {unreadMessages > 0 ? `${unreadMessages} unread ${unreadMessages === 1 ? 'message' : 'messages'}` : 'Messages, groups and alerts'}
+              {unreadMessages > 0 ? `${unreadMessages} unread ${unreadMessages === 1 ? 'message' : 'messages'}` : 'Chats, orders, hiring and alerts'}
             </p>
           </div>
           <div className="flex items-center gap-1">
@@ -58,20 +61,26 @@ const Inbox: React.FC = () => {
           <TabsContent value="messages" className="mt-0">
             <InboxNeedsReply />
             <div className="mb-3 flex gap-2">
-              {[{ label: 'All', value: false }, { label: 'Unread', value: true }].map((chip) => (
+              {([['all', 'All'], ['unread', 'Unread'], ['orders', 'Orders'], ['hiring', 'Hiring']] as [Chip, string][]).map(([value, label]) => (
                 <button
-                  key={chip.label}
+                  key={value}
                   type="button"
-                  onClick={() => setUnreadOnly(chip.value)}
+                  onClick={() => setChip(value)}
                   className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                    unreadOnly === chip.value ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground hover:bg-accent'
+                    chip === value ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground hover:bg-accent'
                   }`}
                 >
-                  {chip.label}
+                  {label}
                 </button>
               ))}
             </div>
-            <MessagesTab unreadOnly={unreadOnly} />
+            {chip === 'orders' && <WorkThreadList kind="order" />}
+            {chip === 'hiring' && <WorkThreadList kind="hire" />}
+            {chip === 'all' && <WorkThreadList limit={4} onSeeAll={() => setChip('orders')} />}
+            {chip === 'unread' && <WorkThreadList unreadOnly />}
+            {(chip === 'all' || chip === 'unread') && (
+              <MessagesTab unreadOnly={unreadOnly} />
+            )}
           </TabsContent>
           <TabsContent value="groups" className="mt-0">
             <GroupMessagesTab />
