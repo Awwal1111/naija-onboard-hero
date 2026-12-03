@@ -14,8 +14,29 @@ type FaceLandmarkerLike = {
 };
 
 const TASKS_VERSION = '0.10.22';
-const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}/wasm`;
+// Use the package's real ESM bundle (rather than the CDN's generated +esm
+// wrapper) and try a second CDN if the first one is unavailable.
+const MEDIAPIPE_CDNS = [
+  `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}`,
+  `https://unpkg.com/@mediapipe/tasks-vision@${TASKS_VERSION}`,
+];
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+
+async function loadMediaPipeVision() {
+  const failures: string[] = [];
+  for (const cdn of MEDIAPIPE_CDNS) {
+    try {
+      const vision = await import(/* @vite-ignore */ `${cdn}/vision_bundle.mjs`);
+      const files = await vision.FilesetResolver.forVisionTasks(`${cdn}/wasm`);
+      return { vision, files };
+    } catch (cause) {
+      failures.push(cause instanceof Error ? cause.message : String(cause));
+    }
+  }
+  throw new Error(
+    `Could not load the face-detection engine from either CDN. Check your internet connection or try again. ${failures.join(' | ')}`
+  );
+}
 
 const challengeText: Record<Challenge, string> = {
   blink: 'Blink both eyes once',
@@ -121,9 +142,7 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
       await video.play();
 
       // Keep the model/runtime on the browser; no frames are uploaded by this prototype.
-      const loadModule = (url: string) => import(/* @vite-ignore */ url);
-      const vision = await loadModule(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}/+esm`);
-      const files = await vision.FilesetResolver.forVisionTasks(WASM_URL);
+      const { vision, files } = await loadMediaPipeVision();
       const landmarker = await vision.FaceLandmarker.createFromOptions(files, {
         baseOptions: { modelAssetPath: MODEL_URL, delegate: 'CPU' },
         runningMode: 'VIDEO',
