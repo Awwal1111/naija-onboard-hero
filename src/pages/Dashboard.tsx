@@ -238,7 +238,7 @@ const Dashboard = () => {
         </div>
       </header>
 
-      <div className="px-4 py-6 space-y-6 max-w-6xl mx-auto">
+      <div className="nl-page max-w-6xl space-y-6">
         {/* Trust Score Card */}
         <Card className="bg-gradient-to-br from-primary/10 via-primary/5 to-background border-primary/20">
           <CardContent className="pt-6">
