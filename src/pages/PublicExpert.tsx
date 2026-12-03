@@ -105,7 +105,7 @@ export default function PublicExpert() {
   const profileDescription = (expert.bio?.trim()
     ? expert.bio.trim()
     : `View ${expert.full_name}'s ${profession} profile, skills and services on NaijaLancers, a freelance marketplace for Nigerian talent.`
-  ).replace(/\\s+/g, ' ').slice(0, 155);
+  ).replace(/\s+/g, ' ').slice(0, 155);
   const isIndexableExpert = Boolean(
     expert.profession?.trim() &&
     ((expert.bio?.trim().length || 0) >= 60 || expert.profile_picture_url?.trim())
