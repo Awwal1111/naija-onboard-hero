@@ -3,7 +3,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Zap, User, Users, ArrowUpRight, Phone, Wifi, TrendingUp, Tv, Wallet, Coins, Clock } from 'lucide-react'
+import { Zap, User, Users, ArrowUpRight, Phone, Wifi, TrendingUp, Tv, Wallet, Coins, Clock, ShieldCheck } from 'lucide-react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useWallet } from '@/hooks/useWallet'
 import { formatNCDisplay } from '@/components/CurrencyDisplay'
@@ -205,6 +205,10 @@ const EnhancedEarn = () => {
                 Full History
               </Button>
             </div>
+
+            <Button variant="outline" className="w-full" onClick={() => navigate('/payments')}>
+              <ShieldCheck className="h-4 w-4 mr-2" /> Manage Payment Links & Escrow
+            </Button>
 
             <Card className="border-border/50">
               <CardContent className="p-4 space-y-3">

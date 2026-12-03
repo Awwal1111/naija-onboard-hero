@@ -1,4 +1,6 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import { supabase } from '@/integrations/supabase/client'
+import { useAuth } from '@/hooks/useAuth'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -14,13 +16,34 @@ import { useToast } from '@/hooks/use-toast'
 import { format } from 'date-fns'
 import { formatNCDisplay } from '@/components/CurrencyDisplay'
 
+type PaymentLinkActivity = { id: string; amount: number; note: string | null; status: string; created_at: string; expires_at: string | null; kind: 'Standard' | 'SafePay' };
+
 export const TransactionHistory = () => {
+  const { user } = useAuth()
+  const [paymentLinkActivity, setPaymentLinkActivity] = useState<PaymentLinkActivity[]>([])
   const { toast } = useToast()
   const { transactions, loading, refreshTransactions: fetchTransactions } = useWallet()
   const [selectedTransaction, setSelectedTransaction] = useState<WalletTransaction | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [allTransactionsOpen, setAllTransactionsOpen] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false)
+
+  useEffect(() => {
+    if (!user) { setPaymentLinkActivity([]); return }
+    let alive = true
+    Promise.all([
+      supabase.from('payment_requests').select('id,amount,note,status,created_at,expires_at').eq('creator_user_id', user.id).order('created_at', { ascending: false }).limit(20),
+      supabase.from('safepay_payment_links').select('id,amount,note,status,created_at,expires_at').eq('seller_id', user.id).order('created_at', { ascending: false }).limit(20),
+    ]).then(([standard, safe]) => {
+      if (!alive) return
+      const rows: PaymentLinkActivity[] = [
+        ...(standard.data || []).map((r: any) => ({ ...r, kind: 'Standard' as const })),
+        ...(safe.data || []).map((r: any) => ({ ...r, kind: 'SafePay' as const })),
+      ]
+      setPaymentLinkActivity(rows.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 10))
+    }).catch(error => console.warn('[transaction-history] Payment link activity load failed:', error))
+    return () => { alive = false }
+  }, [user?.id])
 
   const handleTransactionClick = (transaction: WalletTransaction) => {
     setSelectedTransaction(transaction)
@@ -176,7 +199,28 @@ export const TransactionHistory = () => {
         </div>
       </CardHeader>
       <CardContent>
-        {transactions.length === 0 ? (
+        {paymentLinkActivity.length > 0 && (
+          <div className="mb-5 space-y-2">
+            <p className="text-sm font-semibold">Payment link activity</p>
+            {paymentLinkActivity.map(item => {
+              const expired = item.status === 'pending' && !!item.expires_at && new Date(item.expires_at) <= new Date()
+              const status = expired ? 'expired' : item.status === 'funded' ? 'paid' : item.status
+              return (
+                <div key={`${item.kind}-${item.id}`} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{item.note || `${item.kind} payment request`}</p>
+                    <p className="text-xs text-muted-foreground">{item.kind} link created · {new Date(item.created_at).toLocaleDateString()}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-semibold">{formatNCDisplay(Number(item.amount))}</p>
+                    <Badge className={`text-xs ${status === 'paid' ? 'bg-green-100 text-green-800' : status === 'expired' || status === 'cancelled' ? 'bg-muted text-muted-foreground' : 'bg-yellow-100 text-yellow-800'}`}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+        {transactions.length === 0 && paymentLinkActivity.length === 0 ? (
           <div className="text-center py-6">
             <p className="text-text-secondary text-sm">No transactions yet</p>
             <p className="text-text-secondary text-xs mt-1">

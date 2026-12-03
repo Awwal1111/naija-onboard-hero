@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { Plus, Minus, Eye, EyeOff, Send, QrCode, Link as LinkIcon } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { Plus, Minus, Eye, EyeOff, Send, QrCode, Link as LinkIcon, ShieldCheck } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BrandButton } from '@/components/ui/brand-button'
 import { useWallet, WalletBalance } from '@/hooks/useWallet'
@@ -20,6 +21,7 @@ import { WalletQRSheet } from './WalletQRSheet'
 import { CreatePaymentLinkDialog } from './CreatePaymentLinkDialog'
 
 export const WalletCard = () => {
+  const navigate = useNavigate()
   const { balance, loading } = useWallet()
   const { address: celoAddress } = useCeloWallet()
   const { currency, setCurrency, formatPreferred, ratesAvailable } = useCurrency()
@@ -156,6 +158,10 @@ export const WalletCard = () => {
                 Payment Link
               </BrandButton>
             </div>
+
+            <BrandButton variant="outline" size="sm" onClick={() => navigate('/payments')} className="w-full bg-white/10 border-white/20 text-white hover:bg-white/20">
+              <ShieldCheck className="h-4 w-4 mr-2" /> Manage Payment Links & Escrow
+            </BrandButton>
 
             {balance.withdrawable < 100 && (
               <p className="text-xs text-white/70">
