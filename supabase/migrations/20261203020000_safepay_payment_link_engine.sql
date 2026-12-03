@@ -177,12 +177,15 @@ BEGIN
     RETURN jsonb_build_object('success',false,'error','Incorrect PIN');
   END IF;
 
-  SELECT u.created_at,p INTO v_created_at,v_profile
-  FROM auth.users u JOIN public.profiles p ON p.user_id=u.id
-  WHERE u.id=v_payer AND u.deleted_at IS NULL
+  SELECT p.* INTO v_profile
+  FROM public.profiles p
+  JOIN auth.users u ON u.id=p.user_id
+  WHERE p.user_id=v_payer AND u.deleted_at IS NULL
     AND (u.banned_until IS NULL OR u.banned_until <= now())
   FOR UPDATE OF p;
   IF NOT FOUND THEN RETURN jsonb_build_object('success',false,'error','Your account is unavailable'); END IF;
+
+  SELECT created_at INTO v_created_at FROM auth.users WHERE id=v_payer;
   IF v_created_at > now()-interval '24 hours' THEN
     RETURN jsonb_build_object('success',false,'error','Payments are available after your account is at least 24 hours old');
   END IF;
