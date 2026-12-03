@@ -177,7 +177,7 @@ BEGIN
     RETURN jsonb_build_object('success',false,'error','Incorrect PIN');
   END IF;
 
-  SELECT u.created_at,p.* INTO v_created_at,v_profile
+  SELECT u.created_at,p INTO v_created_at,v_profile
   FROM auth.users u JOIN public.profiles p ON p.user_id=u.id
   WHERE u.id=v_payer AND u.deleted_at IS NULL
     AND (u.banned_until IS NULL OR u.banned_until <= now())
