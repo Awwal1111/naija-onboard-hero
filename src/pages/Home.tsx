@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BottomNavBar } from '@/components/BottomNavBar'
+import { HomeCommunitySwitch } from '@/components/HomeCommunitySwitch'
 import { useAuth } from '@/hooks/useAuth'
 import { useCurrency } from '@/hooks/useCurrency'
 import { useInboxBadges } from '@/hooks/useInboxBadges'
@@ -96,6 +97,7 @@ const Home: React.FC = () => {
             )}
           </Button>
         </div>
+        <HomeCommunitySwitch />
       </header>
 
       <main className="mx-auto max-w-2xl space-y-6 px-4 py-5">
@@ -111,14 +113,14 @@ const Home: React.FC = () => {
               <p className="text-3xl font-bold tracking-tight">{formatPreferred(data?.balance ?? 0, true)}</p>
             )}
             <div className="flex gap-2">
-              <Button size="sm" variant="secondary" className="flex-1" onClick={() => navigate('/earn')}>
+              <Button size="sm" variant="secondary" className="flex-1" onClick={() => navigate('/wallet?action=deposit')}>
                 <ArrowDownLeft className="mr-1.5 h-4 w-4" /> Add money
               </Button>
               <Button
                 size="sm"
                 variant="secondary"
                 className="flex-1 bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25"
-                onClick={() => navigate('/earn')}
+                onClick={() => navigate('/wallet?action=withdraw')}
               >
                 <ArrowUpRight className="mr-1.5 h-4 w-4" /> Withdraw
               </Button>

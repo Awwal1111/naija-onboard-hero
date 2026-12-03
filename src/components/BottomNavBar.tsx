@@ -23,7 +23,7 @@ const TABS: NavTab[] = [
     match: ['/work', '/jobs', '/gigs', '/experts', '/orders', '/my-gigs', '/workrooms', '/contracts', '/post-job', '/post-gig'],
   },
   { id: 'inbox', label: 'Inbox', path: '/inbox', icon: MessageCircle, match: ['/inbox', '/chat', '/notifications'] },
-  { id: 'wallet', label: 'Wallet', path: '/earn', icon: Wallet, match: ['/earn', '/payments'] },
+  { id: 'wallet', label: 'Wallet', path: '/wallet', icon: Wallet, match: ['/wallet', '/earn', '/payments', '/rewards'] },
   { id: 'me', label: 'Me', path: '/me', icon: User, match: ['/me', '/profile', '/settings', '/premium'] },
 ]
 
