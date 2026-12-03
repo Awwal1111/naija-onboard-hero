@@ -73,7 +73,7 @@ const RootRedirect = () => {
     return <PageLoader />;
   }
 
-  return user ? <Navigate to="/feed" replace /> : <Index />;
+  return user ? <Navigate to="/home" replace /> : <Index />;
 };
 
 // ===== LAZY LOADED PAGES WITH CHUNK ERROR RECOVERY =====
@@ -101,6 +101,10 @@ const Dashboard = lazy(lazyWithRetry(() => import("./pages/Dashboard")));
 const ClientDashboard = lazy(lazyWithRetry(() => import("./pages/ClientDashboard")));
 const Analytics = lazy(lazyWithRetry(() => import("./pages/Analytics")));
 const Notifications = lazy(lazyWithRetry(() => import("./pages/Notifications")));
+const Home = lazy(lazyWithRetry(() => import("./pages/Home")));
+const Work = lazy(lazyWithRetry(() => import("./pages/Work")));
+const Inbox = lazy(lazyWithRetry(() => import("./pages/Inbox")));
+const Me = lazy(lazyWithRetry(() => import("./pages/Me")));
 const Bookmarks = lazy(lazyWithRetry(() => import("./pages/Bookmarks")));
 const BlogIndex = lazy(lazyWithRetry(() => import("./pages/BlogIndex")));
 const BlogPost = lazy(lazyWithRetry(() => import("./pages/BlogPost")));
@@ -318,6 +322,10 @@ const App = () => (
                 
                 {/* Protected routes */}
                 <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
+                <Route path="/home" element={<ProtectedRoute><Home /></ProtectedRoute>} />
+                <Route path="/work" element={<ProtectedRoute><Work /></ProtectedRoute>} />
+                <Route path="/inbox" element={<ProtectedRoute><Inbox /></ProtectedRoute>} />
+                <Route path="/me" element={<ProtectedRoute><Me /></ProtectedRoute>} />
                 <Route path="/feed" element={<ProtectedRoute><MainFeed /></ProtectedRoute>} />
                 <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                 <Route path="/expert-application" element={<ProtectedRoute><ExpertApplication /></ProtectedRoute>} />

@@ -72,7 +72,7 @@ const Login = () => {
   
   // If user is already authenticated, redirect to feed
   if (user) {
-    return <Navigate to="/feed" replace />
+    return <Navigate to="/home" replace />
   }
 
   return (
