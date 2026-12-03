@@ -11,6 +11,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import NaijaLanceWalletCard from '@/components/NaijaLanceWalletCard'
 import { DailySigninCard } from '@/components/DailySigninCard'
 import { TransactionHistory } from '@/components/TransactionHistory'
+import { EscrowPaymentLinkButton } from '@/components/EscrowPaymentLinkButton'
+import { Input } from '@/components/ui/input'
 import { WithdrawalDialog } from '@/components/WithdrawalDialog'
 import { VTUAirtimeDialog } from '@/components/VTUAirtimeDialog'
 import { VTUDataDialog } from '@/components/VTUDataDialog'
@@ -35,6 +37,7 @@ const EnhancedEarn = () => {
   const [showBettingDialog, setShowBettingDialog] = useState(false)
   const [showElectricityDialog, setShowElectricityDialog] = useState(false)
   const [showCableTVDialog, setShowCableTVDialog] = useState(false)
+  const [paymentLinkAmount, setPaymentLinkAmount] = useState('')
 
   const walletOnly = location.pathname === '/wallet'
   const searchParams = new URLSearchParams(location.search)
@@ -202,6 +205,30 @@ const EnhancedEarn = () => {
                 Full History
               </Button>
             </div>
+
+            <Card className="border-border/50">
+              <CardContent className="p-4 space-y-3">
+                <div>
+                  <h3 className="font-semibold text-foreground">Request payment with SafePay</h3>
+                  <p className="text-xs text-muted-foreground">Create a shareable link. Your customer pays from their NC wallet and the funds are held in escrow.</p>
+                </div>
+                <Input
+                  type="number"
+                  min="1"
+                  step="1"
+                  inputMode="numeric"
+                  value={paymentLinkAmount}
+                  onChange={(event) => setPaymentLinkAmount(event.target.value)}
+                  placeholder="Amount in NC"
+                />
+                <EscrowPaymentLinkButton
+                  amount={Number(paymentLinkAmount)}
+                  note="NaijaLancers SafePay payment request"
+                  className="w-full"
+                  disabled={!paymentLinkAmount || !Number.isSafeInteger(Number(paymentLinkAmount)) || Number(paymentLinkAmount) <= 0}
+                />
+              </CardContent>
+            </Card>
 
             <div>
               <h3 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">Recent Transactions</h3>
