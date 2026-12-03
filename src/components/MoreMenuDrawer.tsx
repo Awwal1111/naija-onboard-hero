@@ -45,7 +45,9 @@ export const MoreMenuDrawer = ({ open, onOpenChange }: MoreMenuDrawerProps) => {
     { icon: Target, label: "Hiring Hub", path: "/client-dashboard", color: "text-blue-500", description: "Manage your hires", forRoles: ['client', 'both'] },
     { icon: Bell, label: "Notifications", path: "/notifications", color: "text-rose-500", description: "All your alerts", forRoles: ['freelancer', 'client', 'both'] },
     { icon: User, label: "Profile", path: "/profile", color: "text-blue-500", description: "Your profile", forRoles: ['freelancer', 'client', 'both'] },
-    { icon: Wallet, label: "Wallet", path: "/earn", color: "text-emerald-500", description: "Balance & transactions", forRoles: ['freelancer', 'client', 'both'] },
+    { icon: Wallet, label: "Wallet", path: "/wallet", color: "text-emerald-500", description: "Balance & transactions", forRoles: ['freelancer', 'client', 'both'] },
+    { icon: ShieldAlert, label: "SafePay & Payments", path: "/payments", color: "text-primary", description: "Escrow and payment management", forRoles: ['freelancer', 'client', 'both'] },
+    { icon: Package, label: "Mini Apps & Tools", path: "/mini-apps", color: "text-cyan-500", description: "Explore platform tools", forRoles: ['freelancer', 'client', 'both'] },
     { icon: Bookmark, label: "Saved Items", path: "/bookmarks", color: "text-amber-500", description: "Jobs, experts, courses", forRoles: ['freelancer', 'client', 'both'] },
     { icon: Search, label: "Search", path: "/search", color: "text-cyan-500", description: "Find anything", forRoles: ['freelancer', 'client', 'both'] },
   ];

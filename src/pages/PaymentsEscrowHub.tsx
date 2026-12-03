@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
+import { BottomNavBar } from '@/components/BottomNavBar';
 
 type PaymentLink = {
   id: string; short_code: string; amount: number; currency: string; note: string | null;
@@ -116,7 +117,7 @@ export default function PaymentsEscrowHub() {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <div className="mx-auto max-w-3xl p-4 space-y-5">
+      <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8 space-y-5">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Go back"><ArrowLeft className="h-5 w-5" /></Button>
           <div className="flex-1 min-w-0">
@@ -196,6 +197,7 @@ export default function PaymentsEscrowHub() {
           </TabsContent>
         </Tabs>
       </div>
+      <BottomNavBar />
     </div>
   );
 }

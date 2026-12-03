@@ -234,6 +234,17 @@ html {
   }
 }
 
+/* Desktop workspace navigation: reserve a real content column beside the fixed sidebar. */
+@media (min-width: 1024px) {
+  #root:has(.nl-desktop-sidebar) {
+    width: calc(100% - 260px);
+    max-width: none;
+    margin-left: 260px;
+    margin-right: 0;
+    padding-left: 0;
+  }
+}
+
 /* Shared page and surface primitives for consistent screen layouts */
 @layer components {
   .nl-page {
