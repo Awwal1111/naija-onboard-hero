@@ -362,7 +362,7 @@ const MainFeed = () => {
           />
 
           {/* Fast paths keep essential actions visible without forcing users into menus. */}
-          <section aria-label="Quick actions" className="mx-4 my-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <section aria-label="Quick actions" className="mx-4 my-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
             <button
               onClick={() => navigate('/wallet')}
               className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
@@ -388,7 +388,7 @@ const MainFeed = () => {
                 <span className="min-w-0"><span className="block text-sm font-semibold">Find Experts</span><span className="block text-xs text-muted-foreground">Discover talent</span></span>
               </button>
             )}
-            {isClient ? (
+            {isClient && (
               <button
                 onClick={() => navigate('/post-job')}
                 className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
@@ -396,7 +396,8 @@ const MainFeed = () => {
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Plus className="h-5 w-5" /></span>
                 <span className="min-w-0"><span className="block text-sm font-semibold">Post a Job</span><span className="block text-xs text-muted-foreground">Start hiring</span></span>
               </button>
-            ) : (
+            )}
+            {isFreelancer && (
               <button
                 onClick={() => navigate('/post-gig')}
                 className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
