@@ -24,7 +24,7 @@ interface ChatPreview {
   unread_count: number
 }
 
-const MessagesTab: React.FC = () => {
+const MessagesTab: React.FC<{ unreadOnly?: boolean }> = ({ unreadOnly = false }) => {
   const { user } = useAuth()
   const { isUserOnline } = useUserPresence()
   const navigate = useNavigate()
@@ -178,8 +178,9 @@ const MessagesTab: React.FC = () => {
     }
   }, [user, fetchChats])
 
-  const filteredChats = chats.filter(chat => 
-    chat.other_user.full_name.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredChats = chats.filter(chat =>
+    chat.other_user.full_name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+    (!unreadOnly || chat.unread_count > 0)
   )
 
   const formatTime = (dateString: string) => {

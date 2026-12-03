@@ -21,7 +21,7 @@ interface Notification {
   metadata?: any
 }
 
-const Notifications = () => {
+const Notifications = ({ embedded = false }: { embedded?: boolean }) => {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { toast } = useToast()
@@ -179,13 +179,15 @@ const Notifications = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background pb-20">
+      <div className={embedded ? '' : 'min-h-screen bg-background pb-20'}>
+        {!embedded && (
         <header className="bg-background border-b px-4 py-3 flex items-center gap-4 sticky top-0 z-10">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <h1 className="text-lg font-bold">Notifications</h1>
         </header>
+        )}
         <div className="p-4 space-y-3">
           {[1, 2, 3, 4, 5].map(i => (
             <Skeleton key={i} className="h-20 w-full rounded-lg" />
@@ -196,8 +198,23 @@ const Notifications = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className={embedded ? '' : 'min-h-screen bg-background pb-20'}>
+      {embedded && (unreadCount > 0 || notifications.length > 0) && (
+        <div className="mb-2 flex items-center justify-end gap-2">
+          {unreadCount > 0 && (
+            <Button variant="ghost" size="sm" onClick={markAllAsRead}>
+              <CheckCheck className="h-4 w-4 mr-1" /> Mark all read
+            </Button>
+          )}
+          {notifications.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={clearAll} className="text-destructive">
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      )}
       {/* Header */}
+      {!embedded && (
       <header className="bg-background border-b px-4 py-3 flex items-center justify-between sticky top-0 z-10">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
@@ -226,10 +243,11 @@ const Notifications = () => {
           )}
         </div>
       </header>
+      )}
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <div className="px-4 pt-2 border-b sticky top-[57px] bg-background z-10">
+        <div className={embedded ? "border-b bg-background" : "px-4 pt-2 border-b sticky top-[57px] bg-background z-10"}>
           <TabsList className="w-full justify-start h-10 bg-transparent p-0 gap-4">
             <TabsTrigger value="all" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none pb-2.5 px-0 bg-transparent">
               All
@@ -246,7 +264,7 @@ const Notifications = () => {
           </TabsList>
         </div>
 
-        <TabsContent value={activeTab} className="mt-0 px-4 py-3">
+        <TabsContent value={activeTab} className={embedded ? "mt-0 py-3" : "mt-0 px-4 py-3"}>
           {filteredNotifications.length === 0 ? (
             <div className="text-center py-16">
               <Bell className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
