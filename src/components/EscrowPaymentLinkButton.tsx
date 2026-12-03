@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link2, Copy, Check } from 'lucide-react';
+import { Link2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
