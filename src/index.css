@@ -234,6 +234,13 @@ html {
   }
 }
 
+/* Desktop workspace navigation: only active on screens with the sidebar rendered. */
+@media (min-width: 1024px) {
+  #root:has(.nl-desktop-sidebar) {
+    padding-left: 260px;
+  }
+}
+
 /* Shared page and surface primitives for consistent screen layouts */
 @layer components {
   .nl-page {
