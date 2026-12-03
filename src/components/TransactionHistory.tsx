@@ -18,7 +18,7 @@ import { formatNCDisplay } from '@/components/CurrencyDisplay'
 
 type PaymentLinkActivity = { id: string; amount: number; note: string | null; status: string; created_at: string; expires_at: string | null; kind: 'Standard' | 'SafePay' };
 
-export const TransactionHistory = () => {
+export const TransactionHistory = ({ compact = false }: { compact?: boolean }) => {
   const { user } = useAuth()
   const [paymentLinkActivity, setPaymentLinkActivity] = useState<PaymentLinkActivity[]>([])
   const { toast } = useToast()
@@ -175,7 +175,7 @@ export const TransactionHistory = () => {
           >
             <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
           </Button>
-          {transactions.length > 0 && (
+          {!compact && transactions.length > 0 && (
             <>
               <Button
                 variant="ghost"
@@ -200,7 +200,7 @@ export const TransactionHistory = () => {
         </div>
       </CardHeader>
       <CardContent>
-        {transactions.length === 0 && paymentLinkActivity.length === 0 ? (
+        {transactions.length === 0 && (compact || paymentLinkActivity.length === 0) ? (
           <div className="text-center py-6">
             <p className="text-text-secondary text-sm">No transactions yet</p>
             <p className="text-text-secondary text-xs mt-1">
@@ -210,7 +210,7 @@ export const TransactionHistory = () => {
         ) : (
           <>
             <div className="space-y-2">
-              {transactions.slice(0, 5).map((transaction) => {
+              {transactions.slice(0, compact ? 4 : 5).map((transaction) => {
                 const isCredit = transaction.kind === 'credit' || 
                                transaction.kind.includes('win') || 
                                transaction.kind.includes('received') ||
@@ -274,7 +274,7 @@ export const TransactionHistory = () => {
               })}
             </div>
             
-            {transactions.length > 5 && (
+            {transactions.length > (compact ? 4 : 5) && (
               <div className="text-center pt-4">
                 <BrandButton 
                   variant="outline" 
@@ -282,7 +282,7 @@ export const TransactionHistory = () => {
                   onClick={() => setAllTransactionsOpen(true)}
                   className="w-full"
                 >
-                  View all {transactions.length} transactions
+                  See all transactions
                 </BrandButton>
               </div>
             )}
@@ -299,7 +299,7 @@ export const TransactionHistory = () => {
             />
           </>
         )}
-        {paymentLinkActivity.length > 0 && (
+        {!compact && paymentLinkActivity.length > 0 && (
           <div className="mt-5 space-y-2">
             <p className="text-sm font-semibold">Payment links</p>
             {paymentLinkActivity.slice(0, 3).map(item => {

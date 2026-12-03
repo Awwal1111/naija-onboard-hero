@@ -13,6 +13,7 @@ import { DailySigninCard } from '@/components/DailySigninCard'
 import { TransactionHistory } from '@/components/TransactionHistory'
 import { EscrowPaymentLinkButton } from '@/components/EscrowPaymentLinkButton'
 import { Input } from '@/components/ui/input'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { WithdrawalDialog } from '@/components/WithdrawalDialog'
 import { DepositDialog } from '@/components/DepositDialog'
 import { CreatePaymentLinkDialog } from '@/components/CreatePaymentLinkDialog'
@@ -189,55 +190,18 @@ const EnhancedEarn = () => {
             {/* 1. Balance + the four everyday actions */}
             <NaijaLanceWalletCard balance={balance} onWithdraw={() => setShowWithdrawDialog(true)} />
 
-            {/* 2. Get paid */}
-            <section>
-              <h3 className="mb-2 px-1 text-sm font-semibold">Get paid</h3>
-              <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
-                {[
-                  { label: 'Payment link', hint: 'Quick link anyone can pay', icon: LinkIcon, onClick: () => setShowPayLinkDialog(true) },
-                  { label: 'SafePay request', hint: 'Held in escrow until work is done', icon: ShieldCheck, onClick: () => setShowSafePay((v) => !v) },
-                ].map((row) => (
-                  <button key={row.label} type="button" onClick={row.onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><row.icon className="h-4 w-4" /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium">{row.label}</span>
-                      <span className="block text-xs text-muted-foreground">{row.hint}</span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                  </button>
-                ))}
-                {showSafePay && (
-                  <div className="space-y-3 bg-muted/40 p-4">
-                    <Input
-                      type="number"
-                      min="1"
-                      step="1"
-                      inputMode="numeric"
-                      value={paymentLinkAmount}
-                      onChange={(event) => setPaymentLinkAmount(event.target.value)}
-                      placeholder="Amount in NC"
-                    />
-                    <EscrowPaymentLinkButton
-                      amount={Number(paymentLinkAmount)}
-                      note="NaijaLancers SafePay payment request"
-                      className="w-full"
-                      disabled={!paymentLinkAmount || !Number.isSafeInteger(Number(paymentLinkAmount)) || Number(paymentLinkAmount) <= 0}
-                    />
-                  </div>
-                )}
-              </div>
-            </section>
+            {/* 2. Recent activity (compact) */}
+            <TransactionHistory compact />
 
-            {/* 3. Recent activity */}
-            <TransactionHistory />
-
-            {/* 4. More */}
+            {/* 3. Everything else, one tidy list */}
             <section className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
               {[
-                { label: 'Escrow & payment links', hint: 'Track money held for jobs', icon: ShieldCheck, path: '/payments' },
-                { label: 'Rewards', hint: 'Daily sign-in and referrals', icon: Gift, path: '/rewards' },
+                { label: 'Payment link', hint: 'Get paid with a link', icon: LinkIcon, onClick: () => setShowPayLinkDialog(true) },
+                { label: 'SafePay request', hint: 'Held in escrow until work is done', icon: ShieldCheck, onClick: () => setShowSafePay(true) },
+                { label: 'Escrow & links', hint: 'Track money held for jobs', icon: Clock, onClick: () => navigate('/payments') },
+                { label: 'Rewards', hint: 'Daily sign-in and referrals', icon: Gift, onClick: () => navigate('/rewards') },
               ].map((row) => (
-                <button key={row.path} type="button" onClick={() => navigate(row.path)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent">
+                <button key={row.label} type="button" onClick={row.onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent">
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><row.icon className="h-4 w-4" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">{row.label}</span>
@@ -247,6 +211,30 @@ const EnhancedEarn = () => {
                 </button>
               ))}
             </section>
+
+            <Dialog open={showSafePay} onOpenChange={setShowSafePay}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>SafePay request</DialogTitle>
+                  <DialogDescription>Your customer pays from their NC wallet and the money is held in escrow until the work is done.</DialogDescription>
+                </DialogHeader>
+                <Input
+                  type="number"
+                  min="1"
+                  step="1"
+                  inputMode="numeric"
+                  value={paymentLinkAmount}
+                  onChange={(event) => setPaymentLinkAmount(event.target.value)}
+                  placeholder="Amount in NC"
+                />
+                <EscrowPaymentLinkButton
+                  amount={Number(paymentLinkAmount)}
+                  note="NaijaLancers SafePay payment request"
+                  className="w-full"
+                  disabled={!paymentLinkAmount || !Number.isSafeInteger(Number(paymentLinkAmount)) || Number(paymentLinkAmount) <= 0}
+                />
+              </DialogContent>
+            </Dialog>
           </TabsContent>
         </Tabs>
       </div>
