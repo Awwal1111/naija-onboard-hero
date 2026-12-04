@@ -101,6 +101,7 @@ const Dashboard = lazy(lazyWithRetry(() => import("./pages/Dashboard")));
 const ClientDashboard = lazy(lazyWithRetry(() => import("./pages/ClientDashboard")));
 const Analytics = lazy(lazyWithRetry(() => import("./pages/Analytics")));
 const Notifications = lazy(lazyWithRetry(() => import("./pages/Notifications")));
+const VerifyIdentity = lazy(lazyWithRetry(() => import("./pages/VerifyIdentity")));
 const Home = lazy(lazyWithRetry(() => import("./pages/Home")));
 const Work = lazy(lazyWithRetry(() => import("./pages/Work")));
 const Inbox = lazy(lazyWithRetry(() => import("./pages/Inbox")));
@@ -322,6 +323,7 @@ const App = () => (
                 
                 {/* Protected routes */}
                 <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
+                <Route path="/verify-identity" element={<ProtectedRoute><VerifyIdentity /></ProtectedRoute>} />
                 <Route path="/home" element={<ProtectedRoute><Home /></ProtectedRoute>} />
                 <Route path="/work" element={<ProtectedRoute><Work /></ProtectedRoute>} />
                 <Route path="/inbox" element={<ProtectedRoute><Inbox /></ProtectedRoute>} />

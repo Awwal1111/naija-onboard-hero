@@ -31,6 +31,7 @@ import { AdminAnalyticsCharts } from '@/components/AdminAnalyticsCharts'
 import { AdminBroadcastDialog } from '@/components/AdminBroadcastDialog'
 import { AdminExpertVerification } from '@/components/AdminExpertVerification'
 import { AdminIdentityReview } from '@/components/AdminIdentityReview'
+import { AdminIdentityDocuments } from '@/components/AdminIdentityDocuments'
 import { SelfHostedLivenessPrototype } from '@/components/SelfHostedLivenessPrototype'
 import AdminAdsSection from '@/components/AdminAdsSection'
 import AdminAPISalesSection from '@/components/AdminAPISalesSection'
@@ -1320,6 +1321,7 @@ const EnhancedAdminDashboard = () => {
               </TabsContent>
 
               <TabsContent value="identity-review">
+                <AdminIdentityDocuments />
                 <AdminIdentityReview />
               </TabsContent>
 
