@@ -148,6 +148,12 @@ serve(async (req) => {
     }
 
     // Nigerian NIN/BVN verification flow
+    // The paid NIN/BVN lookup is switched off to avoid per-check fees. Identity is now verified from
+    // ID photos reviewed by an admin (see the /verify-identity page). Remove this block to re-enable.
+    return new Response(
+      JSON.stringify({ error: 'NIN/BVN checks are no longer available. Please verify with your ID photos instead.' }),
+      { status: 410, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
     if (!type || !id_number) {
       return new Response(
         JSON.stringify({ success: false, error: 'Missing required fields: type, id_number' }),

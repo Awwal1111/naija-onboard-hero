@@ -230,3 +230,6 @@ verify_jwt = true
 
 [functions.start-liveness-session]
 verify_jwt = true
+
+[functions.purge-identity-documents]
+verify_jwt = false

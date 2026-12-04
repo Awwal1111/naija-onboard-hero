@@ -21,7 +21,6 @@ import { EmailVerificationStatus } from '@/components/EmailVerificationBanner'
 import { UserBadges } from '@/components/UserBadges'
 
 import { PhoneVerificationDialog } from '@/components/PhoneVerificationDialog'
-import { IdentityVerificationDialog } from '@/components/IdentityVerificationDialog'
 import { LoginHistoryCard } from '@/components/LoginHistoryCard'
 import { AccountTypeSettings } from '@/components/AccountTypeSettings'
 import { InternationalSettings } from '@/components/settings/InternationalSettings'
@@ -507,17 +506,16 @@ const Settings = () => {
                       <h4 className="font-medium">Government ID</h4>
                       <p className="text-xs text-muted-foreground">
                         {(profile as any)?.identity_verified 
-                          ? 'NIN/BVN verified'
-                          : 'NIN or BVN verification (Nigerian users)'}
+                          ? 'Identity verified'
+                          : 'Verify with your ID and a live photo'}
                       </p>
                     </div>
                   </div>
-                  <IdentityVerificationDialog 
-                    isVerified={(profile as any)?.identity_verified}
-                    onVerified={() => {
-                      toast({ title: "ID Verified!", description: "Your government ID has been verified successfully!" })
-                    }}
-                  />
+                  {(profile as any)?.identity_verified ? (
+                    <Badge variant="secondary">Verified</Badge>
+                  ) : (
+                    <Button size="sm" onClick={() => navigate('/verify-identity')}>Verify</Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
