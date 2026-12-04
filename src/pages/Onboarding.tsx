@@ -235,10 +235,10 @@ const Onboarding = () => {
 
       toast({
         title: 'Welcome to NaijaLancers! 🎉',
-        description: "You're all set. Start finding opportunities!"
+        description: 'Create your first gig so clients can find and hire you. You can skip this for now.'
       })
 
-      navigate('/home')
+      navigate('/post-gig')
     } catch (error) {
       toast({ title: 'Error saving profile', variant: 'destructive' })
     } finally {
