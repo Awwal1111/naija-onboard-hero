@@ -18,6 +18,7 @@ import { AdminReferralTasksSection } from '@/components/AdminReferralTasksSectio
 import { AdminWalletManagement } from '@/components/AdminWalletManagement'
 import { AdminMasterWalletInfo } from '@/components/AdminMasterWalletInfo'
 import { AdminWalletMigration } from '@/components/AdminWalletMigration'
+import { AdminProblemTransactions } from '@/components/AdminProblemTransactions'
 import { AdminStorageMigration } from '@/components/AdminStorageMigration'
 import { AdminSettingsTab } from '@/components/AdminSettingsTab'
 import { StorageMigrationCard } from '@/components/admin/StorageMigrationCard'
@@ -1476,6 +1477,8 @@ const EnhancedAdminDashboard = () => {
 
           {/* Wallet Management Tab */}
           <TabsContent value="wallet" className="space-y-6">
+            <AdminProblemTransactions />
+
             <AdminStorageMigration />
 
             <AdminWalletMigration />
