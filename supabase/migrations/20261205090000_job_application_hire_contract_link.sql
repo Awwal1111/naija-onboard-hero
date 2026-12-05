@@ -83,5 +83,34 @@ CREATE TRIGGER trg_sync_hired_job_application
 AFTER UPDATE OF status, escrow_held ON public.hire_contracts
 FOR EACH ROW EXECUTE FUNCTION public.sync_hired_job_application();
 
+
+-- Prevent repeated clicks from generating multiple offers for one application.
+-- The offer appears in the expert's existing Inbox immediately; funding still
+-- waits until both parties sign.
+CREATE OR REPLACE FUNCTION public.mark_job_application_offer_sent()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+BEGIN
+  IF NEW.job_application_id IS NOT NULL THEN
+    UPDATE public.job_post_applications
+    SET status = 'offer_sent'
+    WHERE id = NEW.job_application_id
+      AND applicant_id = NEW.expert_id
+      AND status IN ('pending', 'accepted');
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS trg_mark_job_application_offer_sent ON public.hire_contracts;
+CREATE TRIGGER trg_mark_job_application_offer_sent
+AFTER INSERT ON public.hire_contracts
+FOR EACH ROW EXECUTE FUNCTION public.mark_job_application_offer_sent();
+
+REVOKE ALL ON FUNCTION public.mark_job_application_offer_sent() FROM PUBLIC, anon, authenticated;
+
 REVOKE ALL ON FUNCTION public.validate_job_linked_hire_contract() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.sync_hired_job_application() FROM PUBLIC, anon, authenticated;
