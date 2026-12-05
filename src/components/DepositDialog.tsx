@@ -123,6 +123,7 @@ export const DepositDialog = ({ open, onOpenChange, defaultMethod }: DepositDial
   }
 
   const handleOpenQuidaxWidget = () => {
+    toast.info('Your naira is shown converted to dollars (USDT) on the next screen. Pay to complete your deposit.')
     onOpenChange(false)
     const event = new CustomEvent('open-quidax-widget', { detail: { mode: 'buy' } })
     window.dispatchEvent(event)

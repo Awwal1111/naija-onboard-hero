@@ -49,10 +49,15 @@ export const DepositMethods = ({ onSelectMethod }: DepositMethodsProps) => {
               Add Naira
             </CardTitle>
             <CardDescription>
-              Pay in Nigerian Naira through Quidax. Your NaijaLancers balance is credited after payment is confirmed.
+              Pay in Nigerian Naira by bank transfer. Your NaijaLancers balance is credited after payment is confirmed.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
+            <ol className="text-xs text-muted-foreground list-decimal list-inside space-y-1">
+              <li>Enter the naira amount and pay by bank transfer.</li>
+              <li>The next screen shows your naira converted to dollars (USDT). This is normal.</li>
+              <li>Once paid, it is credited to your wallet automatically.</li>
+            </ol>
             <BrandButton onClick={() => onSelectMethod('ramp')} variant="primary" className="w-full">
               Deposit Naira
             </BrandButton>
