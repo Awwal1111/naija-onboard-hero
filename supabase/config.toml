@@ -233,3 +233,7 @@ verify_jwt = true
 
 [functions.purge-identity-documents]
 verify_jwt = false
+
+# Handler authenticates scheduled requests with the Vault-backed internal token.
+[functions.send-matched-job-alerts]
+verify_jwt = false
