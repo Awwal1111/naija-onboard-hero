@@ -16,6 +16,7 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import jsPDF from "jspdf";
+import { HireContractDialog } from "@/components/hire/HireContractDialog";
 
 export default function JobDetail() {
   const { id } = useParams();
@@ -24,6 +25,7 @@ export default function JobDetail() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [applyOpen, setApplyOpen] = useState(false);
+  const [hireApplicant, setHireApplicant] = useState<any>(null);
   const [applicationData, setApplicationData] = useState({
     cover_letter: "",
     resume_url: "",
@@ -406,12 +408,17 @@ export default function JobDetail() {
                             <Button size="sm" variant="outline" onClick={() => navigate(`/chat/${app.applicant_id}`)}>
                               <MessageCircle className="w-3 h-3 mr-1" /> Message
                             </Button>
-                            {app.status !== "accepted" && (
+                            {app.status !== "hired" && app.status !== "rejected" && (
+                              <Button size="sm" onClick={() => setHireApplicant(app)}>
+                                <Briefcase className="w-3 h-3 mr-1" /> Send hire offer
+                              </Button>
+                            )}
+                            {app.status !== "accepted" && app.status !== "hired" && (
                               <Button size="sm" onClick={() => updateAppStatus.mutate({ appId: app.id, status: "accepted", applicantId: app.applicant_id })}>
                                 <CheckCircle className="w-3 h-3 mr-1" /> Accept
                               </Button>
                             )}
-                            {app.status !== "rejected" && (
+                            {app.status !== "rejected" && app.status !== "hired" && (
                               <Button size="sm" variant="ghost" onClick={() => updateAppStatus.mutate({ appId: app.id, status: "rejected", applicantId: app.applicant_id })}>
                                 <XCircle className="w-3 h-3 mr-1" /> Reject
                               </Button>
@@ -491,6 +498,20 @@ export default function JobDetail() {
           </div>
         </div>
       </div>
+
+      {hireApplicant && (
+        <HireContractDialog
+          key={hireApplicant.id}
+          open={!!hireApplicant}
+          onOpenChange={(open) => { if (!open) setHireApplicant(null); }}
+          expertId={hireApplicant.applicant_id}
+          expertName={hireApplicant.applicant_profile?.full_name || "Applicant"}
+          jobPostId={job.id}
+          jobApplicationId={hireApplicant.id}
+          initialTitle={job.title}
+          initialTotal={Number(hireApplicant.proposed_rate || job.budget_max || job.budget_min || 0)}
+        />
+      )}
 
       <Dialog open={applyOpen} onOpenChange={setApplyOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
