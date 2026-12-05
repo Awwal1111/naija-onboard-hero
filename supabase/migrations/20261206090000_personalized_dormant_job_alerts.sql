@@ -30,7 +30,7 @@ RETURNS bigint
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, util, vault, net, pg_temp
-AS $$
+AS $func$
 DECLARE
   v_token text;
   v_anon_key text;
@@ -46,8 +46,7 @@ BEGIN
     RAISE EXCEPTION 'Unsupported internal function';
   END IF;
 
-  SELECT decrypted_secret
-  INTO v_token
+  SELECT decrypted_secret INTO v_token
   FROM vault.decrypted_secrets
   WHERE name = 'naijalancers_internal_function_token'
   LIMIT 1;
@@ -79,7 +78,7 @@ BEGIN
   );
   RETURN v_request_id;
 END;
-$;
+$func$;
 
 REVOKE ALL ON FUNCTION util.invoke_internal_function(text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION util.invoke_internal_function(text) TO service_role;
