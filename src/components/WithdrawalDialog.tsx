@@ -155,6 +155,16 @@ export const WithdrawalDialog = ({ open, onOpenChange, currentBalance }: Withdra
         {isNigerian && (
           <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
             Bank transfer withdrawals to Nigerian accounts are temporarily unavailable while we switch providers. You can still withdraw with crypto or Mt Pelerin.
+            <button
+              type="button"
+              className="mt-2 block font-medium underline"
+              onClick={() => {
+                onOpenChange(false)
+                window.dispatchEvent(new CustomEvent('open-quidax-widget', { detail: { mode: 'sell' } }))
+              }}
+            >
+              Already hold USDT? Cash out to your bank with Quidax
+            </button>
           </div>
         )}
 
