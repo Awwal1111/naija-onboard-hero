@@ -190,7 +190,7 @@ Deno.serve(async (req) => {
       if (sent >= MAX_RECIPIENTS_PER_RUN) break
       const { profile, matches } = item
       const email = emailMap.get(profile.user_id)
-      if (!email || !confirmedIds.has(profile.user_id) || profile.email_confirmed === false) {
+      if (!email || !confirmedIds.has(profile.user_id)) {
         skipped++
         continue
       }
