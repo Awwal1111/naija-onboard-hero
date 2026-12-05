@@ -167,15 +167,17 @@ Deno.serve(async (req) => {
 
     const emailMap = new Map<string, string>()
     const confirmedIds = new Set<string>()
+    const neededUserIds = new Set(ranked.map((item) => item.profile.user_id))
     let page = 1
-    while (emailMap.size < ranked.length && page <= 20) {
+    while (neededUserIds.size > 0 && page <= 20) {
       const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 1000 })
       if (error) throw error
       if (!data.users.length) break
       for (const authUser of data.users) {
-        if (authUser.email && authUser.email_confirmed_at) {
+        if (authUser.email && authUser.email_confirmed_at && neededUserIds.has(authUser.id)) {
           emailMap.set(authUser.id, authUser.email)
           confirmedIds.add(authUser.id)
+          neededUserIds.delete(authUser.id)
         }
       }
       if (data.users.length < 1000) break
