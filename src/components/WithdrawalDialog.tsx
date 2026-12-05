@@ -21,7 +21,6 @@ import { useUserCountry } from '@/hooks/useUserCountry'
 import { useVerification } from '@/hooks/useVerification'
 import { supabase } from '@/integrations/supabase/client'
 import { toast } from 'sonner'
-import { PretiumWithdrawalCard } from './PretiumWithdrawalCard'
 import { MtPelerinCard } from './MtPelerinCard'
 
 interface WithdrawalDialogProps {
@@ -153,17 +152,17 @@ export const WithdrawalDialog = ({ open, onOpenChange, currentBalance }: Withdra
           </DialogDescription>
         </DialogHeader>
         
-        <Tabs defaultValue={isNigerian ? "pretium" : "crypto"} className="w-full">
-          <TabsList className="grid w-full grid-cols-3 h-auto">
-            {isNigerian && (
-              <TabsTrigger value="pretium" className="gap-1 text-xs py-2">
-                <Globe className="h-3 w-3" />
-                <span>Bank Transfer</span>
-              </TabsTrigger>
-            )}
+        {isNigerian && (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+            Bank transfer withdrawals to Nigerian accounts are temporarily unavailable while we switch providers. You can still withdraw with crypto or Mt Pelerin.
+          </div>
+        )}
+
+        <Tabs defaultValue="crypto" className="w-full">
+          <TabsList className={`grid w-full ${isNigerian ? 'grid-cols-2' : 'grid-cols-3'} h-auto`}>
             <TabsTrigger value="crypto" className="gap-1 text-xs py-2">
               <Coins className="h-3 w-3" />
-              <span>{isNigerian ? 'Other options' : 'Crypto'}</span>
+              <span>Crypto</span>
             </TabsTrigger>
             <TabsTrigger value="mtpelerin" className="gap-1 text-xs py-2">
               <Globe className="h-3 w-3" />
@@ -277,15 +276,6 @@ export const WithdrawalDialog = ({ open, onOpenChange, currentBalance }: Withdra
           <TabsContent value="mtpelerin" className="space-y-4">
             <MtPelerinCard mode="sell" defaultCrypto="USDT" />
           </TabsContent>
-
-          {isNigerian && (
-            <TabsContent value="pretium" className="space-y-4">
-              <PretiumWithdrawalCard
-                currentBalance={currentBalance}
-                onSuccess={() => onOpenChange(false)}
-              />
-            </TabsContent>
-          )}
 
           {/* MiniPay Guide Tab - International users only */}
           {!isNigerian && (
