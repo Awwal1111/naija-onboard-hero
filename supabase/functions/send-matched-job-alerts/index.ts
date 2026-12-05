@@ -48,19 +48,20 @@ function escapeHtml(value: string): string {
 function normalize(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9+#.]+/g, ' ').trim()
 }
+const STOP_WORDS = new Set(['and', 'the', 'for', 'with', 'from', 'you', 'your', 'work', 'job', 'jobs', 'role', 'roles', 'need', 'needed', 'looking', 'experience', 'years', 'skills', 'skill'])
+
+function tokenize(values: string[]): string[] {
+  return values.flatMap((value) => normalize(value).split(/\\s+/))
+    .filter((word) => word.length >= 3 && !STOP_WORDS.has(word))
+}
+
 function getMatchScore(profile: Profile, skills: string[], job: Job): number {
-  const profileTerms = [profile.profession ?? '', ...skills].map(normalize).filter(Boolean)
-  const jobTerms = (job.required_skills ?? []).map(normalize).filter(Boolean)
-  const jobText = normalize([job.title, job.description, job.company_name ?? '', ...(job.required_skills ?? [])].join(' '))
-  let score = 0
-  for (const term of profileTerms) {
-    if (!term) continue
-    if (jobTerms.some((required) => required === term || required.includes(term) || term.includes(required))) {
-      score += 35
-    } else if (jobText.includes(term)) {
-      score += 25
-    }
-  }
+  const profileTokens = new Set(tokenize([profile.profession ?? '', ...skills]))
+  const jobTokens = new Set(tokenize([job.title, job.description, job.company_name ?? '', ...(job.required_skills ?? [])]))
+  const requiredTokens = new Set(tokenize(job.required_skills ?? []))
+  const matchedTokens = [...profileTokens].filter((token) => jobTokens.has(token))
+  const requiredSkillMatches = matchedTokens.filter((token) => requiredTokens.has(token)).length
+  let score = Math.min(70, matchedTokens.length * 25) + Math.min(20, requiredSkillMatches * 10)
   if (profile.state_name && job.location && normalize(job.location).includes(normalize(profile.state_name))) score += 12
   if (profile.lga_name && job.location && normalize(job.location).includes(normalize(profile.lga_name))) score += 8
   if (job.is_remote) score += 5
@@ -232,7 +233,6 @@ Deno.serve(async (req) => {
           html,
           headers: {
             'List-Unsubscribe': `<${baseUrl}/settings>, <mailto:unsubscribe@naijalancers.name.ng>`,
-            'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
           },
           tags: [{ name: 'stream', value: 'matched_job_alerts' }],
         })
