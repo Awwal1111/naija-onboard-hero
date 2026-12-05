@@ -131,8 +131,11 @@ const Notifications = ({ embedded = false }: { embedded?: boolean }) => {
     const meta = notification.metadata || {}
     switch (notification.type) {
       case 'message':
-        if (meta.chat_id) navigate(`/chat/${meta.sender_id || ''}`)
+      case 'chat': {
+        const otherUserId = meta.sender_id || meta.other_user_id
+        navigate(otherUserId ? `/chat/${otherUserId}` : '/inbox?tab=chat')
         break
+      }
       case 'connection_request':
       case 'connection':
         navigate('/connections')
@@ -164,6 +167,38 @@ const Notifications = ({ embedded = false }: { embedded?: boolean }) => {
         break
       default:
         break
+    }
+  }
+
+  // Short, role-neutral directions help users understand where each alert leads.
+  const getNotificationDirection = (notification: Notification) => {
+    const meta = notification.metadata || {}
+    switch (notification.type) {
+      case 'message':
+      case 'chat':
+        return { hint: 'Go to Inbox → Chats to read and reply.', action: 'Open chat' }
+      case 'job_application':
+      case 'job':
+        return { hint: 'Go to Work → Jobs to review this opportunity.', action: 'View job' }
+      case 'job_application_update':
+        return { hint: 'Open the job to check your application update.', action: 'View update' }
+      case 'connection_request':
+      case 'connection':
+        return { hint: 'Go to Connections to review this request.', action: 'View connections' }
+      case 'transaction':
+      case 'wallet':
+      case 'deposit':
+      case 'withdrawal':
+        return { hint: 'Go to Wallet → Transactions to review this activity.', action: 'View wallet' }
+      case 'post_comment':
+      case 'post_reaction':
+      case 'post_like':
+        return { hint: 'Open your Feed to see this activity.', action: 'Open feed' }
+      case 'expert_class':
+      case 'class':
+        return { hint: 'Open your learning or class area to continue.', action: 'Open class' }
+      default:
+        return { hint: 'Tap to open the related section in NaijaLancers.', action: 'Open' }
     }
   }
 
@@ -300,6 +335,21 @@ const Notifications = ({ embedded = false }: { embedded?: boolean }) => {
                       <span className="text-xs text-muted-foreground mt-1 block">
                         {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
                       </span>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs text-muted-foreground">{getNotificationDirection(notification).hint}</span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 px-2.5 text-xs"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleNotificationClick(notification)
+                          }}
+                        >
+                          {getNotificationDirection(notification).action}
+                        </Button>
+                      </div>
                     </div>
                     <Button 
                       variant="ghost" 
