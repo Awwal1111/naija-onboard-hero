@@ -172,7 +172,6 @@ const Notifications = ({ embedded = false }: { embedded?: boolean }) => {
 
   // Short, role-neutral directions help users understand where each alert leads.
   const getNotificationDirection = (notification: Notification) => {
-    const meta = notification.metadata || {}
     switch (notification.type) {
       case 'message':
       case 'chat':
