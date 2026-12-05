@@ -601,7 +601,11 @@ const Jobs = () => {
             ) : (
               <div className="space-y-2">
                 {myJobs.map((job) => (
-                  <Card key={job.id}>
+                  <Card
+                    key={job.id}
+                    className="cursor-pointer transition-colors hover:border-primary/50"
+                    onClick={() => navigate(`/jobs/${job.id}`)}
+                  >
                     <CardContent className="p-3">
                       <div className="flex items-start justify-between">
                         <div className="flex-1 min-w-0">
@@ -621,9 +625,18 @@ const Jobs = () => {
                         </span>
                         <span className="flex items-center gap-1">
                           <Users className="h-3 w-3" />
-                          {job.applications_count || 0}
+                          {job.applications_count || 0} applicants
                         </span>
                       </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full mt-3 h-8 text-xs"
+                        onClick={(e) => { e.stopPropagation(); navigate(`/jobs/${job.id}`); }}
+                      >
+                        <Users className="h-3 w-3 mr-1" />
+                        View applicants
+                      </Button>
                     </CardContent>
                   </Card>
                 ))}
