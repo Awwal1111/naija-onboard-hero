@@ -7,7 +7,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-internal-function-token',
 }
 const MAX_RECIPIENTS_PER_RUN = 150
-const JOB_LOOKBACK_DAYS = 7
+const JOB_LOOKBACK_DAYS = 30
 const MAX_JOBS_PER_EMAIL = 5
 
 type Profile = {
@@ -16,10 +16,11 @@ type Profile = {
   profession: string | null
   state_name: string | null
   lga_name: string | null
-  open_to_work: boolean | null
+  user_mode: string | null
   email_notifications: boolean | null
-  email_confirmed: boolean | null
   last_login_at: string | null
+  last_login: string | null
+  last_signin_date: string | null
   created_at: string
 }
 type Job = {
@@ -35,6 +36,7 @@ type Job = {
   budget_max: number | null
   currency: string | null
   created_at: string
+  application_deadline?: string | null
 }
 type SkillRow = { user_id: string; skill_category: string | null }
 
@@ -94,15 +96,14 @@ Deno.serve(async (req) => {
     const cutoff = new Date(Date.now() - JOB_LOOKBACK_DAYS * 86400000).toISOString()
     const [profilesRes, jobsRes] = await Promise.all([
       supabase.from('profiles')
-        .select('user_id, full_name, profession, state_name, lga_name, open_to_work, email_notifications, email_confirmed, last_login_at, created_at')
+        .select('user_id, full_name, profession, state_name, lga_name, user_mode, email_notifications, last_login_at, last_login, last_signin_date, created_at')
         .eq('email_notifications', true)
-        .not('profession', 'is', null)
-        .or('open_to_work.eq.true,open_to_work.is.null')
-        .or(`last_login_at.is.null,last_login_at.lte.${new Date(Date.now() - 7 * 86400000).toISOString()}`)
+        .in('user_mode', ['freelancer', 'both'])
+        .lte('created_at', new Date(Date.now() - 7 * 86400000).toISOString())
         .order('created_at', { ascending: true })
         .limit(5000),
       supabase.from('job_posts')
-        .select('id, title, description, company_name, location, required_skills, is_remote, job_type, budget_min, budget_max, currency, created_at')
+        .select('id, title, description, company_name, location, required_skills, is_remote, job_type, budget_min, budget_max, currency, created_at, application_deadline')
         .eq('status', 'open')
         .eq('moderation_status', 'approved')
         .gte('created_at', cutoff)
@@ -111,8 +112,16 @@ Deno.serve(async (req) => {
     ])
     if (profilesRes.error) throw profilesRes.error
     if (jobsRes.error) throw jobsRes.error
-    const profiles = (profilesRes.data ?? []) as Profile[]
-    const jobs = (jobsRes.data ?? []) as Job[]
+    const inactivityCutoff = Date.now() - 7 * 86400000
+    const profiles = ((profilesRes.data ?? []) as Profile[]).filter((profile) => {
+      const lastActivity = profile.last_login_at || profile.last_login || profile.last_signin_date || profile.created_at
+      const activityTime = Date.parse(lastActivity)
+      return Number.isFinite(activityTime) && activityTime <= inactivityCutoff
+    })
+    const jobs = ((jobsRes.data ?? []) as Job[]).filter((job) => {
+      // Do not promote jobs whose application deadline has already passed.
+      return !job.application_deadline || Date.parse(job.application_deadline) > Date.now()
+    })
     if (!profiles.length || !jobs.length) {
       return new Response(JSON.stringify({ success: true, eligible: profiles.length, jobs: jobs.length, sent: 0, reason: 'No eligible users or recent approved jobs' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
