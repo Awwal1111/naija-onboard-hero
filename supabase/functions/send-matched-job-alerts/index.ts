@@ -51,7 +51,7 @@ function normalize(value: string): string {
 const STOP_WORDS = new Set(['and', 'the', 'for', 'with', 'from', 'you', 'your', 'work', 'job', 'jobs', 'role', 'roles', 'need', 'needed', 'looking', 'experience', 'years', 'skills', 'skill'])
 
 function tokenize(values: string[]): string[] {
-  return values.flatMap((value) => normalize(value).split(/\\s+/))
+  return values.flatMap((value) => normalize(value).split(/\s+/))
     .filter((word) => word.length >= 3 && !STOP_WORDS.has(word))
 }
 
