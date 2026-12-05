@@ -13,7 +13,6 @@ import { useRoleFeatures } from '@/hooks/useRoleFeatures'
 import { BottomNavBar } from '@/components/BottomNavBar'
 import { HomeCommunitySwitch } from '@/components/HomeCommunitySwitch'
 import LinkedInPostCard from '@/components/LinkedInPostCard'
-import StoriesSection from '@/components/StoriesSection'
 import { AIHireBanner } from '@/components/AIHireBanner'
 import { usePersonalizedFeed } from '@/hooks/usePersonalizedFeed'
 import EnhancedCreatePostDialog from '@/components/EnhancedCreatePostDialog'
@@ -30,14 +29,12 @@ import { FeedAd } from '@/components/ads/FeedAd'
 import { supabase } from '@/integrations/supabase/client'
 import { FeedSkeleton } from '@/components/FeedSkeleton'
 import CreatePostBar from '@/components/CreatePostBar'
-import { FeedJobCard, useFeedJobs } from '@/components/FeedJobCard'
 
 // Lazy-load heavy below-fold components
 const TrendingSection = lazy(() => import('@/components/TrendingSection'))
 const SuggestionsTab = lazy(() => import('@/components/SuggestionsTab'))
 const JobApplicationDialog = lazy(() => import('@/components/JobApplicationDialog'))
 const ProfilePreview = lazy(() => import('@/components/ProfilePreview'))
-const SmartJobRecommendations = lazy(() => import('@/components/SmartJobRecommendations'))
 const UserModePrompt = lazy(() => import('@/components/UserModePrompt'))
 
 const DepositDialog = lazy(() => import('@/components/DepositDialog').then(m => ({ default: m.DepositDialog })))
@@ -65,7 +62,6 @@ const MainFeed = () => {
     savePost,
     refreshFeed
   } = usePersonalizedFeed()
-  const { data: feedJobs = [] } = useFeedJobs()
   const [searchQuery, setSearchQuery] = useState('')
   
   const [showCreatePost, setShowCreatePost] = useState(false)
@@ -381,39 +377,12 @@ const MainFeed = () => {
             </div>
           </div>
 
-          {/* Stories Section */}
-          <StoriesSection
-            stories={stories}
-            onCreateStory={handleCreateStory}
-            onViewStory={viewStory}
-            currentUserId={user?.id}
-          />
-
           {/* Create Post Bar */}
           <CreatePostBar
             profilePictureUrl={profile?.profile_picture_url}
             fullName={profile?.full_name}
             onCreatePost={() => setShowCreatePost(true)}
           />
-
-          {!isComplete && (
-            <div className="mx-4 mt-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-semibold text-sm text-foreground">
-                    {isClient ? 'Finish setting up your hiring profile' : 'Help clients trust and find you'}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Add the missing details so clients can contact you and understand what you offer.
-                  </p>
-                  <p className="mt-2 text-xs font-medium text-primary">{missingFields.length} profile details still needed</p>
-                </div>
-                <BrandButton size="sm" onClick={() => navigate('/profile?edit=true')} className="shrink-0">
-                  Finish profile
-                </BrandButton>
-              </div>
-            </div>
-          )}
 
           {/* AI freelancer finder entry point */}
           <AIHireBanner />
@@ -424,12 +393,6 @@ const MainFeed = () => {
               <Button variant="ghost" size="sm" onClick={() => setSearchQuery('')} className="shrink-0">Clear filter</Button>
             </div>
           )}
-
-          <Suspense fallback={null}>
-            <div className="px-4 py-3">
-              <SmartJobRecommendations maxItems={5} showGigs={true} />
-            </div>
-          </Suspense>
 
           {/* Banner Ad - Top of Feed */}
           <div className="px-4 py-3">
@@ -479,9 +442,6 @@ const MainFeed = () => {
                         onProfileClick={handleProfileClick}
                         currentUserId={user?.id}
                       />
-                      {(index + 1) % 4 === 0 && feedJobs[Math.floor(index / 4) % Math.max(feedJobs.length, 1)] && (
-                        <FeedJobCard job={feedJobs[Math.floor(index / 4) % feedJobs.length]} />
-                      )}
                       {/* Show in-feed ad after every 5 posts */}
                       {(index + 1) % 5 === 0 && (
                         <div className="p-4 bg-muted/20">
