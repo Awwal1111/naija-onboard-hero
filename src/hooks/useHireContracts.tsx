@@ -26,6 +26,7 @@ export interface CreateContractInput {
   expert_id: string; contract_type: ContractType; title: string; scope: string;
   total_amount?: number; hourly_rate?: number; weekly_cap_hours?: number;
   deposit_amount?: number; deadline?: string | null;
+  job_post_id?: string; job_application_id?: string;
 }
 export interface ReviseContractInput {
   title: string; scope: string; contract_type: ContractType; total_amount?: number;
@@ -74,6 +75,7 @@ export function useHireContracts() {
       title: input.title, scope: input.scope, total_amount: input.total_amount ?? 0,
       hourly_rate: input.hourly_rate ?? null, weekly_cap_hours: input.weekly_cap_hours ?? null,
       deposit_amount: input.deposit_amount ?? 0, deadline: input.deadline ?? null,
+      job_post_id: input.job_post_id ?? null, job_application_id: input.job_application_id ?? null,
       status: 'pending_expert_signature',
     }).select('id').single();
     if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return { error: error.message }; }
