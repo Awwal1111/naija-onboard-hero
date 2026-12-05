@@ -79,13 +79,13 @@ BEGIN
   );
   RETURN v_request_id;
 END;
-$$;
+$do$;
 
 REVOKE ALL ON FUNCTION util.invoke_internal_function(text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION util.invoke_internal_function(text) TO service_role;
 
 -- Run at 08:00 West Africa Time (07:00 UTC), independently of the general digest.
-DO $$
+DO $do$
 DECLARE
   existing_job_id bigint;
 BEGIN
@@ -101,7 +101,7 @@ BEGIN
   PERFORM cron.schedule(
     'matched-job-alerts',
     '0 7 * * *',
-    $$SELECT util.invoke_internal_function('send-matched-job-alerts');$$
+    $job$SELECT util.invoke_internal_function('send-matched-job-alerts');$job$
   );
 END;
 $$;
