@@ -47,24 +47,8 @@ export function CoursePlayer() {
     };
   }, []);
 
-  // Auto-save progress periodically
-  useEffect(() => {
-    const saveInterval = setInterval(() => {
-      if (course && timeSpent >= 30) {
-        const sectionId = course.sections[currentSectionIndex]?.id;
-        if (sectionId) {
-          updateSectionProgress.mutate({
-            sectionId,
-            timeSpent,
-            completed: false,
-          });
-          setTimeSpent(0);
-        }
-      }
-    }, 30000); // Save every 30 seconds
-
-    return () => clearInterval(saveInterval);
-  }, [course, currentSectionIndex, timeSpent]);
+  // Watch time is saved when a learner completes a section or moves to another
+  // section. Avoiding a background database write every 30 seconds keeps usage low.
 
   if (!course) {
     return (
@@ -120,6 +104,19 @@ export function CoursePlayer() {
       setTimeSpent(0);
     }
     setShowQuiz(true);
+  };
+
+  const handleSectionSelect = (index: number) => {
+    if (index === currentSectionIndex) return;
+    if (currentSection && timeSpent > 0) {
+      updateSectionProgress.mutate({
+        sectionId: currentSection.id,
+        timeSpent,
+        completed: false,
+      });
+    }
+    setTimeSpent(0);
+    setCurrentSectionIndex(index);
   };
 
   const handleQuizComplete = (passed: boolean) => {
@@ -291,10 +288,23 @@ export function CoursePlayer() {
             <iframe
               src={getYouTubeEmbedUrl(currentSection?.videoUrl || course.videoUrl)}
               className="w-full h-full"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
               title={currentSection?.title || course.title}
             />
+          </div>
+          <div className="flex items-center justify-between gap-3 px-4 py-2 bg-muted/40">
+            <p className="text-xs text-muted-foreground">If the video does not play here, open it directly on YouTube.</p>
+            <a
+              href={currentSection?.videoUrl || course.videoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm font-medium text-primary underline underline-offset-4 shrink-0"
+            >
+              Watch on YouTube
+            </a>
           </div>
           <CardContent className="p-4">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -343,7 +353,7 @@ export function CoursePlayer() {
                     !isUnlocked && "opacity-50 cursor-not-allowed",
                     isUnlocked && !isCurrent && "cursor-pointer hover:bg-accent"
                   )}
-                  onClick={() => isUnlocked && setCurrentSectionIndex(index)}
+                  onClick={() => isUnlocked && handleSectionSelect(index)}
                 >
                   <div className={cn(
                     "w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium shrink-0",
