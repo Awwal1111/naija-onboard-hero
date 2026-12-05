@@ -66,6 +66,7 @@ const Work: React.FC = () => {
   ]
 
   const hire: WorkLink[] = [
+    { label: 'My job posts', description: 'Review applicants and manage your job listings', path: '/jobs?tab=my-posts', icon: Briefcase },
     { label: 'Post a job', description: 'Get proposals from freelancers', path: '/post-job', icon: PlusCircle },
     { label: 'AI hire assistant', description: 'Describe the work, get matches', path: '/ai-hire', icon: Bot },
     { label: 'Hiring hub', description: 'Manage your hires and proposals', path: '/client-dashboard', icon: Target },
