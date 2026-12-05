@@ -79,7 +79,7 @@ BEGIN
   );
   RETURN v_request_id;
 END;
-$do$;
+$;
 
 REVOKE ALL ON FUNCTION util.invoke_internal_function(text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION util.invoke_internal_function(text) TO service_role;
@@ -104,4 +104,4 @@ BEGIN
     $job$SELECT util.invoke_internal_function('send-matched-job-alerts');$job$
   );
 END;
-$$;
+$do$;
