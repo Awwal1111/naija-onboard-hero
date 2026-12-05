@@ -23,6 +23,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BottomNavBar } from '@/components/BottomNavBar'
 import { HomeCommunitySwitch } from '@/components/HomeCommunitySwitch'
+import { GetStartedCard } from '@/components/GetStartedCard'
 import { useAuth } from '@/hooks/useAuth'
 import { useCurrency } from '@/hooks/useCurrency'
 import { useInboxBadges } from '@/hooks/useInboxBadges'
@@ -101,6 +102,8 @@ const Home: React.FC = () => {
       </header>
 
       <main className="mx-auto max-w-2xl space-y-6 px-4 py-5">
+        <GetStartedCard />
+
         {/* Balance */}
         <Card className="overflow-hidden border-0 bg-gradient-to-br from-primary to-primary/70 text-primary-foreground shadow-lg">
           <CardContent className="space-y-4 p-5">
