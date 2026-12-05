@@ -12,7 +12,7 @@ interface Row {
   id: string
   source: string
   category: string
-  problem: 'failed' | 'stuck' | 'rejected' | 'refunded'
+  problem: 'failed' | 'stuck' | 'rejected' | 'refunded' | 'expired'
   status: string
   user_id: string | null
   user_name: string | null
@@ -25,7 +25,7 @@ interface Row {
 }
 
 const CATEGORIES = ['all', 'deposit', 'withdrawal', 'transfer', 'swap', 'purchase', 'other'] as const
-const PROBLEMS = ['all', 'failed', 'stuck', 'rejected', 'refunded'] as const
+const PROBLEMS = ['all', 'failed', 'stuck', 'expired', 'rejected', 'refunded'] as const
 const RANGES = [7, 30, 90, 365]
 
 const problemStyle: Record<string, string> = {
@@ -33,6 +33,7 @@ const problemStyle: Record<string, string> = {
   stuck: 'bg-amber-100 text-amber-800 border-amber-200',
   rejected: 'bg-slate-100 text-slate-700 border-slate-200',
   refunded: 'bg-blue-100 text-blue-700 border-blue-200',
+  expired: 'bg-slate-100 text-slate-700 border-slate-200',
 }
 
 const money = (n: number | null, cur: string | null) =>
@@ -71,7 +72,7 @@ export const AdminProblemTransactions: React.FC = () => {
   }, [data, category, problem, search])
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { failed: 0, stuck: 0, rejected: 0, refunded: 0 }
+    const c: Record<string, number> = { failed: 0, stuck: 0, expired: 0, rejected: 0, refunded: 0 }
     ;(data || []).forEach((r) => (c[r.problem] = (c[r.problem] || 0) + 1))
     return c
   }, [data])
@@ -88,7 +89,7 @@ export const AdminProblemTransactions: React.FC = () => {
               <AlertTriangle className="h-5 w-5 text-amber-600" /> Problem transactions
             </CardTitle>
             <CardDescription>
-              Failed, stuck, rejected and refunded deposits, withdrawals, transfers, swaps and purchases.
+              Failed, stuck, expired, rejected and refunded deposits, withdrawals, transfers, swaps and purchases.
             </CardDescription>
           </div>
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
@@ -97,8 +98,8 @@ export const AdminProblemTransactions: React.FC = () => {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {(['failed', 'stuck', 'rejected', 'refunded'] as const).map((k) => (
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          {(['failed', 'stuck', 'expired', 'rejected', 'refunded'] as const).map((k) => (
             <button
               key={k}
               onClick={() => setProblem(problem === k ? 'all' : k)}
@@ -199,8 +200,7 @@ export const AdminProblemTransactions: React.FC = () => {
           </ul>
         )}
         <p className="text-xs text-muted-foreground">
-          "Stuck" means still pending after 30 minutes (wallet), 1 hour (Quidax, Reloadly) or 24 hours (payouts, manual
-          deposits). Showing up to 1,000 newest.
+          "Expired" Quidax naira deposits are unpaid after 24 hours. They remain eligible for provider confirmation and wallet credit if funds arrive later. Cash-outs are not affected. Showing up to 1,000 newest.
         </p>
       </CardContent>
     </Card>
