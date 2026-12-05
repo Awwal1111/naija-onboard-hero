@@ -60,14 +60,26 @@ begin
       union all
       select q.id::text, 'quidax',
         case when q.transaction_type ilike '%withdraw%' then 'withdrawal'
-             when q.transaction_type ilike '%deposit%' then 'deposit' else 'swap' end,
-        case when q.status = 'failed' then 'failed' else 'stuck' end, q.status, q.user_id,
-        q.fiat_amount, q.fiat_currency, q.reference,
+             when q.transaction_type ilike '%deposit%' or q.transaction_type = 'on_ramp' then 'deposit'
+             else 'swap' end,
+        case when q.status = 'failed' then 'failed'
+             when q.status = 'pending' and q.transaction_type = 'on_ramp'
+               and q.created_at < now() - interval '24 hours' then 'expired'
+             else 'stuck' end,
+        case when q.status = 'pending' and q.transaction_type = 'on_ramp'
+               and q.created_at < now() - interval '24 hours' then 'expired'
+             else q.status end,
+        q.user_id, q.fiat_amount, q.fiat_currency, q.reference,
         coalesce(q.quidax_data->>'message', q.quidax_data->>'error', q.transaction_type), q.created_at,
-        jsonb_build_object('type', q.transaction_type, 'token', q.token, 'token_amount', q.token_amount)
+        jsonb_build_object('type', q.transaction_type, 'token', q.token, 'token_amount', q.token_amount,
+                           'provider_status_unchanged', true)
       from quidax_transactions q
       where q.created_at > now() - make_interval(days => p_days)
-        and (q.status = 'failed' or (q.status = 'pending' and q.created_at < now() - interval '1 hour'))
+        and (q.status = 'failed'
+             or (q.status = 'pending' and q.transaction_type = 'on_ramp'
+                 and q.created_at < now() - interval '24 hours')
+             or (q.status = 'pending' and q.transaction_type <> 'on_ramp'
+                 and q.created_at < now() - interval '1 hour'))
 
       union all
       select p.id::text, 'pretium',
