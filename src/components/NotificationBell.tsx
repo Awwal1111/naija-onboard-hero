@@ -128,8 +128,10 @@ const NotificationBell = () => {
     
     switch (type) {
       case 'message':
-      case 'chat':
-        return metadata?.chat_id ? `/chat/${metadata.chat_id}` : '/chat'
+      case 'chat': {
+        const otherUserId = metadata?.sender_id || metadata?.other_user_id
+        return otherUserId ? `/chat/${otherUserId}` : '/inbox?tab=chat'
+      }
       
       case 'connection_request':
         return '/connection-requests'
