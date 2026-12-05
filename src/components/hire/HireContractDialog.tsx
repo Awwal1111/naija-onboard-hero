@@ -20,16 +20,20 @@ interface Props {
   onOpenChange: (o: boolean) => void;
   expertId: string;
   expertName: string;
+  jobPostId?: string;
+  jobApplicationId?: string;
+  initialTitle?: string;
+  initialTotal?: number;
 }
 
-export function HireContractDialog({ open, onOpenChange, expertId, expertName }: Props) {
+export function HireContractDialog({ open, onOpenChange, expertId, expertName, jobPostId, jobApplicationId, initialTitle, initialTotal }: Props) {
   const navigate = useNavigate();
   const { create } = useHireContracts();
   const { toast } = useToast();
   const [type, setType] = useState<ContractType>('fixed');
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(initialTitle || '');
   const [scope, setScope] = useState('');
-  const [total, setTotal] = useState('');
+  const [total, setTotal] = useState(initialTotal && initialTotal > 0 ? String(initialTotal) : '');
   const [rate, setRate] = useState('');
   const [cap, setCap] = useState('20');
   const [deposit, setDeposit] = useState('');
@@ -62,6 +66,7 @@ export function HireContractDialog({ open, onOpenChange, expertId, expertName }:
     setBusy(true);
     const payload: any = {
       expert_id: expertId, contract_type: type, title: title.trim(),
+      ...(jobPostId && jobApplicationId ? { job_post_id: jobPostId, job_application_id: jobApplicationId } : {}),
       scope: type === 'fixed' && milestones.length
         ? `${scope.trim()}\n\nPayment milestones:\n${milestones.map((m, i) => `${i + 1}. ${m.title} — ${m.deliverable} (${m.percent}%, ${m.amount} NC)`).join('\n')}`
         : scope.trim(),
@@ -95,8 +100,8 @@ export function HireContractDialog({ open, onOpenChange, expertId, expertName }:
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Hire {expertName}</DialogTitle>
-          <DialogDescription>Draft a signed contract. Funds are held in escrow and only released to the expert when you approve completion.</DialogDescription>
+          <DialogTitle>{jobPostId ? `Hire ${expertName} for this job` : `Hire ${expertName}`}</DialogTitle>
+          <DialogDescription>Agree on the scope and amount. The expert reviews and signs first; NC is reserved only after both parties sign. Funds are released when you approve completion.</DialogDescription>
         </DialogHeader>
 
         <Tabs value={type} onValueChange={(v) => setType(v as ContractType)} className="mt-2">
