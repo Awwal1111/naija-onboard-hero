@@ -120,7 +120,6 @@ export function AdminSupportTicketsSection() {
       admin_response: adminResponse,
       responded_by: user?.id,
       responded_at: new Date().toISOString(),
-      status: 'resolved',
       updated_at: new Date().toISOString()
     })
   }
@@ -332,7 +331,7 @@ export function AdminSupportTicketsSection() {
                   disabled={saving || !adminResponse.trim()}
                 >
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                  Send Response & Resolve
+                  Send Response
                 </Button>
               </div>
 
