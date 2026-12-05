@@ -408,17 +408,17 @@ export default function JobDetail() {
                             <Button size="sm" variant="outline" onClick={() => navigate(`/chat/${app.applicant_id}`)}>
                               <MessageCircle className="w-3 h-3 mr-1" /> Message
                             </Button>
-                            {app.status !== "hired" && app.status !== "rejected" && (
+                            {!["hired", "offer_sent", "rejected"].includes(app.status) && (
                               <Button size="sm" onClick={() => setHireApplicant(app)}>
                                 <Briefcase className="w-3 h-3 mr-1" /> Send hire offer
                               </Button>
                             )}
-                            {app.status !== "accepted" && app.status !== "hired" && (
+                            {!["accepted", "hired", "offer_sent"].includes(app.status) && (
                               <Button size="sm" onClick={() => updateAppStatus.mutate({ appId: app.id, status: "accepted", applicantId: app.applicant_id })}>
                                 <CheckCircle className="w-3 h-3 mr-1" /> Accept
                               </Button>
                             )}
-                            {app.status !== "rejected" && app.status !== "hired" && (
+                            {!["rejected", "hired", "offer_sent"].includes(app.status) && (
                               <Button size="sm" variant="ghost" onClick={() => updateAppStatus.mutate({ appId: app.id, status: "rejected", applicantId: app.applicant_id })}>
                                 <XCircle className="w-3 h-3 mr-1" /> Reject
                               </Button>
