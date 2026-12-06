@@ -54,7 +54,6 @@ const COUNTRIES = [
 ]
 
 type AccountType = 'freelancer' | 'client' | 'both'
-type UserGoal = 'freelancer' | 'exploring' | 'hire' | 'post_job'
 
 const Onboarding = () => {
   const navigate = useNavigate()
@@ -75,11 +74,10 @@ const Onboarding = () => {
     state: '',
     lga: '',
     city: '',
-    remote: false,
-    goal: '' as UserGoal | ''
+    remote: false
   })
 
-  const totalSteps = 3
+  const totalSteps = 2
   const progress = (currentStep / totalSteps) * 100
   const isNigeria = formData.country === 'Nigeria'
 
@@ -91,6 +89,7 @@ const Onboarding = () => {
       setFormData(prev => ({
         ...prev,
         full_name: profile.full_name || '',
+        account_type: ['freelancer', 'client', 'both'].includes(String((profile as any).user_mode)) ? (profile as any).user_mode : prev.account_type,
         profession: profile.profession || '',
         country: (profile as any).country_code || (profile as any).country || '',
         state: (profile as any).state || (profile as any).state_name || '',
@@ -117,109 +116,31 @@ const Onboarding = () => {
   }, [formData.country])
 
   const handleNext = () => {
-    // Validation per step
-    if (currentStep === 1) {
-      if (!formData.full_name.trim()) {
-        toast({ title: 'Please enter your name', variant: 'destructive' })
-        return
-      }
-      if (formData.account_type !== 'client' && !formData.profession.trim()) {
-        toast({ title: 'Please enter your profession', variant: 'destructive' })
-        return
-      }
+    if (!formData.full_name.trim()) {
+      toast({ title: 'Please enter your name', variant: 'destructive' })
+      return
     }
-
-    if (currentStep === 2) {
-      if (!formData.country) {
-        toast({ title: 'Please select your country', variant: 'destructive' })
-        return
-      }
-      if (isNigeria && !formData.state) {
-        toast({ title: 'Please select your state', variant: 'destructive' })
-        return
-      }
+    if (formData.account_type !== 'client' && !formData.profession.trim()) {
+      toast({ title: 'Please enter your profession', variant: 'destructive' })
+      return
     }
-
-    if (currentStep < totalSteps) {
-      setCurrentStep(currentStep + 1)
-    }
+    setCurrentStep(2)
   }
 
-  const handleGoalSelect = async (goal: UserGoal) => {
-    setFormData(prev => ({ ...prev, goal }))
-    
-    if (goal === 'exploring') {
-      // Just exploring - still save their basic info
-      setLoading(true)
-      try {
-        const userMode = formData.account_type
-        const result = await updateProfile({
-          full_name: formData.full_name.trim(),
-          profession: formData.profession.trim() || null,
-          country_code: formData.country,
-          state_name: isNigeria ? formData.state : null,
-          lga_name: isNigeria ? formData.lga : null,
-          area: !isNigeria ? formData.city : null,
-          onboarding_completed: true,
-          user_mode: userMode
-        } as any)
-        if (!result.success) throw new Error(result.error || 'Failed to save profile')
-        await setMode(userMode, false)
-      } catch (error) {
-        console.error('Failed to save onboarding profile:', error)
-        toast({ title: 'Could not save your profile', description: 'Please try again.', variant: 'destructive' })
-        return
-      } finally {
-        setLoading(false)
-      }
-      toast({
-        title: 'Welcome! 👋',
-        description: 'Feel free to explore. You can update your profile anytime.'
-      })
-      navigate('/home')
+  const handleComplete = async () => {
+    if (!formData.country) {
+      toast({ title: 'Please select your country', variant: 'destructive' })
+      return
+    }
+    if (isNigeria && !formData.state) {
+      toast({ title: 'Please select your state', variant: 'destructive' })
       return
     }
 
-    if (goal === 'hire' || goal === 'post_job') {
-      // Hiring from a freelancer account enables Both; existing Both stays Both.
-      setLoading(true)
-      try {
-        const userMode: AccountType = formData.account_type === 'freelancer' ? 'both' : formData.account_type
-        const result = await updateProfile({
-          full_name: formData.full_name.trim(),
-          profession: formData.profession.trim() || null,
-          country_code: formData.country,
-          state_name: isNigeria ? formData.state : null,
-          lga_name: isNigeria ? formData.lga : null,
-          area: !isNigeria ? formData.city : null,
-          onboarding_completed: true,
-          user_mode: userMode
-        } as any)
-        if (!result.success) throw new Error(result.error || 'Failed to save profile')
-        await setMode(userMode, false)
-
-        if (goal === 'post_job') {
-          toast({ title: 'Post your job 📝', description: 'Tell us what you need done.' })
-          navigate('/post-job')
-        } else {
-          toast({
-            title: "Let's find you the perfect freelancer! 🤖",
-            description: "Our AI will help match you with the right talent."
-          })
-          navigate('/ai-hire')
-        }
-      } catch (error) {
-        toast({ title: 'Error saving profile', variant: 'destructive' })
-      } finally {
-        setLoading(false)
-      }
-      return
-    }
-
-    // If a Client also chooses the freelancer path, enable Both.
     setLoading(true)
     try {
-      const userMode: AccountType = formData.account_type === 'client' ? 'both' : formData.account_type
+      // Preserve the role already selected or stored on the user's profile.
+      const userMode: AccountType = formData.account_type
       const result = await updateProfile({
         full_name: formData.full_name.trim(),
         profession: formData.profession.trim() || null,
@@ -232,15 +153,18 @@ const Onboarding = () => {
       } as any)
       if (!result.success) throw new Error(result.error || 'Failed to save profile')
       await setMode(userMode, false)
-
       toast({
         title: 'Welcome to NaijaLancers! 🎉',
-        description: 'Create your first gig so clients can find and hire you. You can skip this for now.'
+        description: 'Your profile is ready. You can explore the platform and complete more details from Home.'
       })
-
-      navigate('/post-gig')
+      navigate('/home')
     } catch (error) {
-      toast({ title: 'Error saving profile', variant: 'destructive' })
+      console.error('Failed to save onboarding profile:', error)
+      toast({
+        title: 'Could not save your profile',
+        description: 'Please try again.',
+        variant: 'destructive'
+      })
     } finally {
       setLoading(false)
     }
@@ -258,8 +182,7 @@ const Onboarding = () => {
 
   const steps = [
     { number: 1, title: 'About You', icon: User },
-    { number: 2, title: 'Location', icon: MapPin },
-    { number: 3, title: 'Your Goal', icon: Target }
+    { number: 2, title: 'Location', icon: MapPin }
   ]
 
   return (
@@ -530,123 +453,6 @@ const Onboarding = () => {
               </div>
             )}
 
-            {/* Step 3: Goal Selection */}
-            {currentStep === 3 && (
-              <div className="space-y-6">
-                <div className="text-center space-y-2">
-                  <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
-                    <Target className="h-8 w-8 text-primary" />
-                  </div>
-                  <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-                    What's your main goal?
-                  </h1>
-                  <p className="text-muted-foreground max-w-md mx-auto">
-                    This helps us personalize your dashboard
-                  </p>
-                </div>
-
-                <div className="space-y-3">
-                  {/* Freelancer Option */}
-                  <button
-                    onClick={() => handleGoalSelect('freelancer')}
-                    disabled={loading}
-                    className={`w-full p-4 rounded-xl border-2 transition-all text-left group ${
-                      formData.account_type === 'freelancer' 
-                        ? 'border-primary bg-primary/5 hover:bg-primary/10' 
-                        : 'border-border hover:border-primary/50'
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center shrink-0">
-                        <Briefcase className="h-5 w-5 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-foreground flex items-center gap-2">
-                          I'm a Freelancer
-                          {formData.account_type === 'freelancer' && <Badge variant="secondary" className="text-xs">Recommended</Badge>}
-                        </p>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          Find clients, showcase skills, and earn money
-                        </p>
-                      </div>
-                      <ArrowRight className="h-5 w-5 text-primary opacity-0 group-hover:opacity-100 transition-opacity mt-2" />
-                    </div>
-                  </button>
-
-                  {/* Hire Option */}
-                  <button
-                    onClick={() => handleGoalSelect('hire')}
-                    disabled={loading}
-                    className={`w-full p-4 rounded-xl border-2 transition-all text-left group ${
-                      formData.account_type === 'client' 
-                        ? 'border-primary bg-primary/5 hover:bg-primary/10' 
-                        : 'border-border hover:border-primary/50'
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900/30 rounded-full flex items-center justify-center shrink-0">
-                        <Bot className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-foreground flex items-center gap-2">
-                          Hire with AI
-                          <Badge variant="outline" className="text-xs border-purple-300 text-purple-600">AI-Powered</Badge>
-                        </p>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          Let our AI match you with perfect freelancers
-                        </p>
-                      </div>
-                      <ArrowRight className="h-5 w-5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity mt-2" />
-                    </div>
-                  </button>
-
-                  {/* Post a Job Option */}
-                  <button
-                    onClick={() => handleGoalSelect('post_job')}
-                    disabled={loading}
-                    className={`w-full p-4 rounded-xl border-2 transition-all text-left group ${
-                      formData.account_type === 'client'
-                        ? 'border-primary bg-primary/5 hover:bg-primary/10'
-                        : 'border-border hover:border-primary/50'
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center shrink-0">
-                        <FileText className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-foreground">Post a Job</p>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          Describe your project and receive applications
-                        </p>
-                      </div>
-                      <ArrowRight className="h-5 w-5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity mt-2" />
-                    </div>
-                  </button>
-
-                  {/* Just Browsing */}
-                  <button
-                    onClick={() => handleGoalSelect('exploring')}
-                    disabled={loading}
-                    className="w-full p-4 rounded-xl border-2 border-border hover:border-primary/50 transition-all text-left group"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 bg-muted rounded-full flex items-center justify-center shrink-0">
-                        <Search className="h-5 w-5 text-muted-foreground" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-foreground">Just Browsing</p>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          Explore the platform first
-                        </p>
-                      </div>
-                      <ArrowRight className="h-5 w-5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity mt-2" />
-                    </div>
-                  </button>
-                </div>
-              </div>
-            )}
-
             {/* Navigation Buttons */}
             <div className="flex items-center justify-between pt-4 border-t border-border">
               {currentStep > 1 ? (
@@ -662,9 +468,14 @@ const Onboarding = () => {
                 <div />
               )}
 
-              {currentStep < totalSteps && (
+              {currentStep === 1 ? (
                 <BrandButton onClick={handleNext} disabled={loading}>
                   Continue
+                  <ArrowRight className="h-4 w-4 ml-2" />
+                </BrandButton>
+              ) : (
+                <BrandButton onClick={handleComplete} disabled={loading}>
+                  {loading ? 'Saving...' : 'Finish setup'}
                   <ArrowRight className="h-4 w-4 ml-2" />
                 </BrandButton>
               )}
