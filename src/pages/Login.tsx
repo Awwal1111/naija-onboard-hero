@@ -185,7 +185,7 @@ const Login = () => {
                 </Link>
               </div>
 
-              {isTurnstileConfigured && <TurnstileCaptcha key={captchaResetKey} onVerify={setCaptchaToken} />}
+              <TurnstileCaptcha key={captchaResetKey} onVerify={setCaptchaToken} />
 
               <BrandButton 
                 type="submit" 
