@@ -6,6 +6,33 @@
       "chore/*": false
     }
   },
+  "redirects": [
+      {
+          "source": "/blog/how-to-get-first-client-naijalancers",
+          "destination": "/blog/how-to-get-your-first-client-on-naijalancers",
+          "permanent": true
+      },
+      {
+          "source": "/blog/how-to-post-winning-gig-naijalancers",
+          "destination": "/blog/how-to-create-gig-that-sells-naijalancers",
+          "permanent": true
+      },
+      {
+          "source": "/blog/building-portfolio-no-experience-nigeria",
+          "destination": "/blog/how-to-build-portfolio-from-zero-nigeria",
+          "permanent": true
+      },
+      {
+          "source": "/blog/building-freelance-portfolio-that-converts-nigeria",
+          "destination": "/blog/how-to-build-portfolio-from-zero-nigeria",
+          "permanent": true
+      },
+      {
+          "source": "/blog/pricing-your-freelance-services-nigeria",
+          "destination": "/blog/how-to-price-freelance-services-nigeria",
+          "permanent": true
+      }
+  ],
   "rewrites": [
     {
       "source": "/sitemap.xml",
