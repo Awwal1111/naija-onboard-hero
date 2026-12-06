@@ -55,7 +55,7 @@ export const MoreMenuDrawer = ({ open, onOpenChange }: MoreMenuDrawerProps) => {
   // Freelancer-focused items (removed Contests, Sell Products - now in Apps)
   const freelancerItems = [
     { icon: Briefcase, label: "My Gigs", path: "/my-gigs", color: "text-purple-500", description: "Manage your services" },
-    { icon: Search, label: "Find Jobs", path: "/jobs", color: "text-blue-500", description: "Browse job listings" },
+    { icon: Search, label: "Find Jobs", path: "/jobs?tab=jobs", color: "text-blue-500", description: "Browse job listings" },
     { icon: Video, label: "Expert Classes", path: "/expert-class", color: "text-indigo-500", description: "Teach live classes" },
     { icon: Award, label: "Get Verified", path: "/expert-verification", color: "text-primary", description: "Earn badges" },
     { icon: Timer, label: "Work Diary", path: "/work-diary", color: "text-teal-500", description: "Track your time" },

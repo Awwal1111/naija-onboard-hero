@@ -102,7 +102,7 @@ export const QUICK_ACTION_FEATURES: FeatureItem[] = [
   { 
     id: 'find-jobs', 
     label: 'Find Jobs', 
-    path: '/jobs', 
+    path: '/jobs?tab=jobs', 
     icon: Search, 
     roles: ['freelancer', 'both'],
     description: 'Browse job listings'
@@ -246,7 +246,7 @@ export const MORE_MENU_FEATURES: FeatureItem[] = [
 // Onboarding tour steps per role
 export const ONBOARDING_STEPS = {
   freelancer: [
-    { title: 'Find Jobs & Gigs', description: 'Browse thousands of job opportunities posted by clients.', icon: 'Briefcase', path: '/jobs' },
+    { title: 'Find Jobs & Gigs', description: 'Browse thousands of job opportunities posted by clients.', icon: 'Briefcase', path: '/jobs?tab=jobs' },
     { title: 'Create Your Gigs', description: 'Showcase your services and let clients find you.', icon: 'Plus', path: '/my-gigs' },
     { title: 'Your Wallet', description: 'Track earnings, withdraw funds, and manage your finances.', icon: 'Wallet', path: '/earn' },
     { title: 'Skills Verification', description: 'Get verified badges to stand out from the crowd.', icon: 'Award', path: '/expert-verification' },
@@ -260,7 +260,7 @@ export const ONBOARDING_STEPS = {
     { title: 'SafePay Escrow', description: 'Secure payments with milestone-based releases.', icon: 'Shield', path: '/orders' }
   ],
   both: [
-    { title: 'Find Jobs & Experts', description: 'Browse jobs or find experts for your projects.', icon: 'Briefcase', path: '/jobs' },
+    { title: 'Find Jobs & Experts', description: 'Browse jobs or find experts for your projects.', icon: 'Briefcase', path: '/jobs?tab=jobs' },
     { title: 'Create & Hire', description: 'Offer your services or post jobs to hire talent.', icon: 'Plus', path: '/my-gigs' },
     { title: 'Your Wallet', description: 'Deposit, withdraw, and transfer funds securely.', icon: 'Wallet', path: '/earn' },
     { title: 'Chat & Connect', description: 'Message other users and grow your network.', icon: 'MessageCircle', path: '/chat' },

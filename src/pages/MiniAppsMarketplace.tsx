@@ -56,7 +56,7 @@ interface UnifiedApp {
 // All built-in apps (platform features + internal mini apps)
 const BUILT_IN_APPS: UnifiedApp[] = [
   // Work
-  { id: 'pa-jobs', name: 'Find Jobs', description: 'Browse open jobs and apply', icon: Briefcase, path: '/jobs', category: 'work', color: 'from-blue-500/20 to-indigo-500/20', isInternal: true },
+  { id: 'pa-jobs', name: 'Find Jobs', description: 'Browse open jobs and apply', icon: Briefcase, path: '/jobs?tab=jobs', category: 'work', color: 'from-blue-500/20 to-indigo-500/20', isInternal: true },
   { id: 'pa-post-job', name: 'Post a Job', description: 'Hire freelancers for your project', icon: ClipboardList, path: '/post-job', category: 'work', color: 'from-indigo-500/20 to-violet-500/20', isInternal: true },
   { id: 'pa-gigs', name: 'Find Gigs', description: 'Discover freelance services', icon: Hammer, path: '/p/gigs', category: 'work', color: 'from-cyan-500/20 to-blue-500/20', isInternal: true },
   { id: 'pa-my-gigs', name: 'My Gigs', description: 'Manage your gig listings', icon: FolderKanban, path: '/my-gigs', category: 'work', color: 'from-teal-500/20 to-cyan-500/20', isInternal: true },
