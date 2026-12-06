@@ -48,14 +48,14 @@ export const useGetStarted = () => {
       const p: any = profile.data ?? {}
 
       const items: StartItem[] = [
-        { id: 'photo', label: 'Add a profile photo', hint: 'People trust faces', path: '/profile', done: !!p.profile_picture_url },
+        { id: 'photo', label: 'Add a profile photo', hint: 'People trust faces', path: '/profile?edit=true', done: !!p.profile_picture_url },
       ]
       if (isFreelancer) {
         items.push(
-          { id: 'bio', label: 'Write your bio', hint: 'Say what you do best', path: '/profile', done: !!(p.bio && String(p.bio).trim().length > 10) },
+          { id: 'bio', label: 'Write your bio', hint: 'Say what you do best', path: '/profile?edit=true', done: !!(p.bio && String(p.bio).trim().length > 10) },
           { id: 'gig', label: 'Post your first gig', hint: 'Show what you sell', path: '/post-gig', done: gigs },
           { id: 'apply', label: 'Apply to a job', hint: 'Browse open jobs', path: '/jobs', done: applied },
-          { id: 'verify', label: 'Verify your identity', hint: 'Win more clients', path: '/profile', done: !!p.identity_verified },
+          { id: 'verify', label: 'Verify your identity', hint: 'Win more clients', path: '/verify-identity', done: !!p.identity_verified },
         )
       }
       if (isClient) {
