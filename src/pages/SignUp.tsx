@@ -3,9 +3,23 @@ import { Helmet } from 'react-helmet-async'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Logo } from '@/components/ui/logo'
 import { BrandButton } from '@/components/ui/brand-button'
-import { Eye, EyeOff, Lock, Mail, Sparkles, ShieldCheck, User } from 'lucide-react'
+import { Check, Circle, Eye, EyeOff, Lock, Mail, Sparkles, ShieldCheck, User } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import TurnstileCaptcha, { isTurnstileConfigured } from '@/components/auth/TurnstileCaptcha'
+
+// The server (Supabase Auth) requires all of these. Keep in sync with Authentication > Password requirements.
+const PASSWORD_RULES: { label: string; test: (value: string) => boolean }[] = [
+  { label: '6 or more characters', test: v => v.length >= 6 },
+  { label: 'A lowercase letter (a-z)', test: v => /[a-z]/.test(v) },
+  { label: 'A capital letter (A-Z)', test: v => /[A-Z]/.test(v) },
+  { label: 'A number (0-9)', test: v => /[0-9]/.test(v) },
+  { label: 'A symbol, like ! @ # $ %', test: v => /[^A-Za-z0-9]/.test(v) },
+]
+
+const friendlySignUpError = (message?: string) =>
+  message && /Password should contain at least one character/i.test(message)
+    ? 'Your password needs a lowercase letter, a capital letter, a number and a symbol (like ! or @). See the checklist under the password box.'
+    : message
 
 const SignUp = () => {
   const { user, loading: authLoading, signUp, signInWithGoogle } = useAuth()
@@ -92,11 +106,11 @@ const SignUp = () => {
         captchaToken || undefined,
       )
       if (result?.error) {
-        setError(result.error.message || 'We could not create your account. Please try again.')
+        setError(friendlySignUpError(result.error.message) || 'We could not create your account. Please try again.')
       }
     } catch (signupError: any) {
       console.error('[SignUp] Email registration failed:', signupError)
-      setError(signupError?.message || 'We could not complete registration. Please try again.')
+      setError(friendlySignUpError(signupError?.message) || 'We could not complete registration. Please try again.')
     } finally {
       setIsLoading(false)
       setCaptchaToken('')
@@ -195,7 +209,7 @@ const SignUp = () => {
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-text-secondary" />
                   <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password"
-                    minLength={6} value={formData.password} onChange={handleInputChange} placeholder="At least 6 characters"
+                    minLength={6} value={formData.password} onChange={handleInputChange} placeholder="Create a password"
                     className="w-full pl-10 pr-12 py-3 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary" required />
                   <button type="button" onClick={() => setShowPassword(value => !value)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
@@ -203,6 +217,17 @@ const SignUp = () => {
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
                 </div>
+                <ul className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1" aria-label="Password rules">
+                  {PASSWORD_RULES.map(rule => {
+                    const ok = rule.test(formData.password)
+                    return (
+                      <li key={rule.label} className={`flex items-center gap-1.5 text-xs ${ok ? 'text-green-600' : 'text-text-secondary'}`}>
+                        {ok ? <Check className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
+                        {rule.label}
+                      </li>
+                    )
+                  })}
+                </ul>
               </div>
 
               <div>
