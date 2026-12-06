@@ -69,9 +69,9 @@ export const BLOG_POSTS: BlogPost[] = [
               NC (NaijaCoins) is an internal platform balance used for supported NaijaLancers transactions. It is not a bank account or a deposit-taking account. The available ways to fund or convert NC can change as providers and integrations change, so use only the methods currently displayed in your own Wallet screen. Check the quoted rate, fees, limits and provider terms before confirming.
             </p>
           </Sub>
-          <Sub title="2. Escrow on every order">
+          <Sub title="2. Order-specific payment protection">
             <p>
-              The moment a buyer places an order, the NC is moved from their withdrawable balance into a locked escrow ledger. The seller sees a notification — “🎉 New gig order — NC 100,000 held in escrow” — and can begin work knowing the money exists. Funds are only released to the seller after delivery is approved.
+              Escrow is not automatic for every transaction. When a specific checkout explicitly confirms that funds are held under an escrow workflow, follow the order status and stated release conditions. Do not begin work based only on a chat message or an assumption that payment has been secured.
             </p>
           </Sub>
           <Sub title="3. Transaction PIN on every spend">
@@ -93,7 +93,7 @@ export const BLOG_POSTS: BlogPost[] = [
           <List
             items={[
               'Cancellation and refund eligibility depend on the order status and the terms shown for that transaction.',
-              'After acceptance, cancellations are mutual or escalated to dispute.',
+              'Cancellation after acceptance follows the options and dispute process shown for that order.',
               'Where the displayed order terms specify a platform fee, review the amount and who pays it before confirming. Do not assume the same fee applies to every product or transaction type.',
               'Withdrawal options, supported networks, fees and processing times may change. Check the current Wallet screen before promising or initiating a withdrawal.',
             ]}
@@ -185,11 +185,11 @@ export const BLOG_POSTS: BlogPost[] = [
         <Section title="Why this is better than bank transfer or P2P">
           <List
             items={[
-              'No “I paid and they vanished” — the seller cannot start work without escrow being funded.',
-              'No “I delivered and they refused to pay” — the money is already locked when work begins.',
+              'Check the order status and payment confirmation before work starts; do not assume an order is funded until the platform confirms it.',
+              'Keep the agreed scope, messages and delivery evidence in the platform so they are available if a payment concern arises.',
               'An in-platform order record can help document the agreed transaction, but it does not eliminate every payment-provider reversal, fraud or account risk.',
-              'No payment processor freezing balances for weeks like some international platforms.',
-              'Full Naija context — built for Nigerian banks, Naira, USDT, and Telegram-first communication.',
+              'Payment providers may apply their own checks, holds or restrictions under their terms.',
+              'Use the payment methods and communication channels currently supported and displayed in your account.',
             ]}
           />
         </Section>
@@ -324,7 +324,7 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: 'how-to-withdraw-earnings-naijalancers',
-    title: 'How to Withdraw Your Earnings on NaijaLancers (Bank, Crypto & Mobile)',
+    title: 'How to Check and Withdraw Earnings on NaijaLancers',
     description:
       'How to check your withdrawable NC balance, review the withdrawal methods currently available to your account, and avoid common withdrawal mistakes.',
     keywords: 'naijalancers withdrawal, withdraw nc, cash out freelance nigeria, cUSD USDT celo, naira withdrawal nigeria',
@@ -1153,7 +1153,7 @@ export const BLOG_POSTS: BlogPost[] = [
           <List
             items={[
               'Order protection — may be available for eligible in-platform transactions when the checkout terms explicitly provide it; an ordinary bank transfer does not itself create marketplace escrow.',
-              'Reversals and disputes — depend on the payment method, provider rules, applicable law and the transaction's status. Neither option should be described as impossible to reverse.',
+              "Reversals and disputes — depend on the payment method, provider rules, applicable law and the transaction's status. Neither option should be described as impossible to reverse.",
               'Currency support — depends on the live wallet features and the bank account you use; check the currently supported currencies and networks.',
               'Settlement speed — varies by provider, verification, bank processing and network conditions.',
               'Record keeping — use available transaction history and keep your own invoices and records; do not assume a tax-ready export unless the feature is available.',
