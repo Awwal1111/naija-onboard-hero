@@ -41,7 +41,6 @@ const DepositDialog = lazy(() => import('@/components/DepositDialog').then(m => 
 const EscrowSearchDialog = lazy(() => import('@/components/EscrowSearchDialog').then(m => ({ default: m.EscrowSearchDialog })))
 const NCConverterDialog = lazy(() => import('@/components/miniapps/NCConverterDialog').then(m => ({ default: m.NCConverterDialog })))
 const PlatformRatingDialog = lazy(() => import('@/components/PlatformRatingDialog').then(m => ({ default: m.PlatformRatingDialog })))
-const QuickOnboarding = lazy(() => import('@/components/QuickOnboarding').then(m => ({ default: m.QuickOnboarding })))
 
 const MainFeed = () => {
   const navigate = useNavigate()
@@ -76,7 +75,6 @@ const MainFeed = () => {
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [feedLoadTimedOut, setFeedLoadTimedOut] = useState(false)
   const [pullStartY, setPullStartY] = useState(0)
-  const [showOnboarding, setShowOnboarding] = useState(false)
   const [showDepositDialog, setShowDepositDialog] = useState(false)
   const [showEscrowSearch, setShowEscrowSearch] = useState(false)
   const [showNCConverter, setShowNCConverter] = useState(false)
@@ -133,33 +131,6 @@ const MainFeed = () => {
     checkRating()
   }, [user, profile])
 
-
-  // Check for onboarding
-  useEffect(() => {
-    if (profile && user) {
-      const p = profile as any
-      // Show guided setup to recent signups even when auth metadata supplied a name.
-      // Legacy accounts get a non-blocking completion prompt instead of a surprise modal.
-      const createdAt = p.created_at ? new Date(p.created_at).getTime() : 0
-      const isRecentSignup = createdAt > 0 && Date.now() - createdAt < 14 * 24 * 60 * 60 * 1000
-      if (p.onboarding_completed === false && isRecentSignup) setShowOnboarding(true)
-    }
-  }, [profile, user])
-
-  const handleOnboardingComplete = () => {
-    setShowOnboarding(false)
-    refreshFeed()
-  }
-
-  const handleOnboardingSkip = async () => {
-    if (user) {
-      await supabase
-        .from('profiles')
-        .update({ onboarding_completed: true })
-        .eq('user_id', user.id)
-    }
-    setShowOnboarding(false)
-  }
 
   const feedSuggestions = [
     "How do I create an engaging post?",
@@ -539,13 +510,6 @@ const MainFeed = () => {
       />
 
       <Suspense fallback={null}>
-        {/* Quick Onboarding for new users */}
-        <QuickOnboarding
-          open={showOnboarding}
-          onOpenChange={setShowOnboarding}
-          onComplete={handleOnboardingComplete}
-        />
-
         {/* User Mode Prompt for existing users without mode set */}
         <UserModePrompt />
 
