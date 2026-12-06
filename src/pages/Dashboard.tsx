@@ -394,7 +394,7 @@ const Dashboard = () => {
               <Card className="cursor-pointer hover:bg-accent/50" onClick={() => navigate('/digital-products')}>
                 <CardContent className="pt-4"><div className="flex items-center gap-3 mb-2"><div className="p-2 bg-green-500/10 rounded-lg"><ShoppingBag className="h-5 w-5 text-green-500" /></div><div><div className="font-semibold">Products</div><div className="text-xs text-muted-foreground">Created: {stats.productsCreated}</div></div></div><div className="text-xs text-muted-foreground">Revenue: {formatPreferred(stats.productRevenue, true)}</div></CardContent>
               </Card>
-              <Card className="cursor-pointer hover:bg-accent/50" onClick={() => navigate('/experts')}>
+              <Card className="cursor-pointer hover:bg-accent/50" onClick={() => navigate('/expert-class')}>
                 <CardContent className="pt-4"><div className="flex items-center gap-3 mb-2"><div className="p-2 bg-purple-500/10 rounded-lg"><Video className="h-5 w-5 text-purple-500" /></div><div><div className="font-semibold">Classes</div><div className="text-xs text-muted-foreground">Created: {stats.classesCreated}</div></div></div><div className="text-xs text-muted-foreground">Participants: {stats.classParticipants}</div></CardContent>
               </Card>
             </div>
