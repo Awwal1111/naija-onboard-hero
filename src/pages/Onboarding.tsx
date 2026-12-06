@@ -67,7 +67,7 @@ const Onboarding = () => {
 
   const totalSteps = 2
   const progress = (currentStep / totalSteps) * 100
-  const isNigeria = formData.country === 'Nigeria'
+  const isNigeria = ['nigeria', 'ng', 'nga'].includes(String(formData.country || '').trim().toLowerCase())
 
   // Update form data when profile loads (only once on initial load)
   const initialProfileLoaded = React.useRef(false)
@@ -79,7 +79,9 @@ const Onboarding = () => {
         full_name: profile.full_name || '',
         account_type: ['freelancer', 'client', 'both'].includes(String((profile as any).user_mode)) ? (profile as any).user_mode : prev.account_type,
         profession: profile.profession || '',
-        country: (profile as any).country_code || (profile as any).country || '',
+        country: ['ng', 'nga'].includes(String((profile as any).country_code || '').trim().toLowerCase())
+          ? 'Nigeria'
+          : ((profile as any).country_code || (profile as any).country || ''),
         state: (profile as any).state || (profile as any).state_name || '',
         lga: (profile as any).lga || (profile as any).lga_name || '',
         city: (profile as any).area || ''
