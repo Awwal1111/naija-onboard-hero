@@ -2203,16 +2203,69 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: 'freelancing-platform-that-pays-in-crypto',
-    title: 'The Best Freelancing Platform That Pays in Crypto (2026)',
-    description: 'Want to earn cryptocurrency freelancing? Here are the top platforms that pay freelancers in crypto — Upwork, LaborX, Braintrust vs NaijaLancers — and which actually works in Nigeria.',
-    keywords: 'freelancing platform that pays in crypto, crypto freelance job, freelancing websites with crypto payments, earn cryptocurrency freelancing, usdt freelance platform',
-    datePublished: '2026-06-10', dateModified: '2026-06-10', readTime: '8 min read', author: 'NaijaLancers Team', category: 'Crypto & Payments',
+    title: 'Freelancing Platforms That Support Crypto Payments: A Guide for Nigerians',
+    description: 'Compare crypto-friendly freelance platforms and understand how NaijaLancers combines Nigerian freelance work with supported Celo-based stablecoin options, subject to current Wallet availability.',
+    keywords: 'freelancing platform that pays in crypto, crypto freelance platform, freelance platforms that accept cryptocurrency, USDT freelance payments Nigeria, Celo freelance payments, stablecoin payments for freelancers',
+    datePublished: '2026-06-10', dateModified: '2026-12-06', readTime: '7 min read', author: 'NaijaLancers Team', category: 'Crypto & Payments',
     body: (<>
-      <p className="text-lg text-text-secondary leading-relaxed">If you want a <strong>freelancing platform that pays in crypto</strong>, your shortlist in 2026 is small. Here is who actually pays in USDT, BTC, or stablecoins — and which works best from Nigeria.</p>
-      <Section title="The serious crypto freelance platforms"><List items={['NaijaLancers — pay in NC, USDT, cUSD, withdraw to Celo, MiniPay, Valora or bank','LaborX — Bitcoin / TIME token, smart-contract escrow','Braintrust — USDC payments, BTRST governance token','CryptoTask — multi-chain payments','Bitwage — receive payroll in BTC/USDT, more for employees than freelancers','Ethlance — Ethereum-only, low traffic']} /></Section>
-      <Section title="Why NaijaLancers is the best crypto-paying option in Nigeria"><List items={['Earn cryptocurrency freelancing without the wallet headache — UI shows Naira','Stablecoin payouts (USDT, cUSD) — no volatility','Sub-₦5 gas fees on Celo — keep more of every payment','Built-in escrow — buyer and seller both protected','Withdraw to ANY Celo wallet (MiniPay, Valora, MetaMask) or directly to bank','Local Nigerian support — not a Discord ticket queue']} /></Section>
-      <Section title="How to start earning crypto in 24 hours"><List items={['Sign up on NaijaLancers','Create one focused gig in your skill','Choose USDT or cUSD payout in wallet settings','Land your first order — funds flow into escrow automatically','On release, balance lands in your NC wallet — convert or withdraw any time']} /></Section>
-      <Section title="The bottom line"><p>If you live in Nigeria and want to <strong>earn cryptocurrency freelancing</strong>, NaijaLancers gives you the speed of crypto, the safety of escrow, and the simplicity of Naira — without forcing you to learn a single blockchain term.</p></Section>
+      <p className="text-lg text-text-secondary leading-relaxed">Some freelancers prefer stablecoins for cross-border payments. Others prefer ordinary bank transfers. The right platform should help you find work first and make its available payment and withdrawal options clear. This guide explains what crypto-friendly freelancing means and where NaijaLancers fits.</p>
+      <Section title="What does a crypto-friendly freelance platform do?">
+        <p>A crypto-friendly marketplace may support stablecoin deposits, withdrawals, or payments between clients and freelancers. These are different features: a platform might support crypto withdrawals without accepting crypto for every order. Always check the exact payment flow, supported asset, network, fees and country availability before relying on it.</p>
+      </Section>
+      <Section title="Where NaijaLancers fits">
+        <p>NaijaLancers is a Nigerian-first freelance marketplace for discovering gigs, posting jobs, hiring professionals and managing project work. Its standard in-platform balance is NC (NaijaCoins), an internal platform balance — it is not a cryptocurrency, bank account or dollar stablecoin.</p>
+        <p>NaijaLancers has offered Celo-based crypto and stablecoin functionality, including cUSD and USDT routes. Availability can change by account, region and provider. Check the Wallet screen for the options currently enabled on your account; do not assume every order can be paid in crypto or that every token/network is available.</p>
+      </Section>
+      <Section title="Celo, USDT, cUSD and MiniPay: what is the difference?">
+        <List items={[
+          'Celo is a blockchain network. A token must be sent on the exact network supported by the receiving wallet.',
+          'USDT is a stablecoin issued by Tether. It exists on multiple networks, and the network matters.',
+          'cUSD is a dollar-referenced stablecoin associated with the Celo ecosystem. Its value is not guaranteed and can deviate from its target.',
+          'MiniPay and Valora are wallet apps that can support Celo assets; they are not freelance marketplaces or interchangeable networks.',
+          'NC is NaijaLancers’ internal balance. It should not be described as USDT, cUSD or an on-chain token.'
+        ]} />
+      </Section>
+      <Section title="How to check whether crypto withdrawals are available">
+        <List items={[
+          'Sign in to NaijaLancers and open Wallet.',
+          'Open the available withdrawal methods and check whether a crypto option is shown for your account.',
+          'Read the asset, network, minimum, fee and any provider instructions displayed before confirming.',
+          'Make sure the receiving wallet supports that exact asset on that exact network.',
+          'If you are unsure, contact support before sending funds. Never send to an address copied from an unofficial message.'
+        ]} />
+        <p>Only rely on the current Wallet screen and transaction confirmation. Routes, providers, limits and fees may change.</p>
+      </Section>
+      <Section title="How NaijaLancers compares with crypto-first freelance platforms">
+        <p>Platforms such as LaborX are designed around crypto-native work and payments. NaijaLancers takes a broader approach: it is a Nigerian-focused marketplace with gigs, jobs, expert profiles and an internal NC balance, alongside crypto functionality where currently supported.</p>
+        <p>This means NaijaLancers is not crypto-only. Freelancers and clients can use the marketplace without needing to understand blockchain, and users who want a crypto route should confirm its availability before planning a transaction.</p>
+      </Section>
+      <Section title="Important risks before accepting crypto">
+        <List items={[
+          'Stablecoins are not risk-free and may lose their dollar peg.',
+          'Crypto transfers are generally difficult or impossible to reverse if sent to the wrong address or network.',
+          'Network fees, provider fees, conversion spreads and minimums may apply.',
+          'A crypto withdrawal option does not mean every marketplace order is automatically paid or protected through crypto.',
+          'Keep transaction records and consider your tax and regulatory obligations.'
+        ]} />
+      </Section>
+      <Section title="Frequently asked questions">
+        <Sub title="Does NaijaLancers pay every freelancer in USDT?">
+          <p>No. NC is the platform’s internal balance. Crypto withdrawal options, when available, are shown in the Wallet for the account and may depend on current provider and regional support.</p>
+        </Sub>
+        <Sub title="Does NaijaLancers use Celo?">
+          <p>NaijaLancers has offered Celo-based functionality. Check the current Wallet instructions for the exact asset and network supported before making a transfer.</p>
+        </Sub>
+        <Sub title="Can I use MiniPay?">
+          <p>MiniPay is a wallet that supports certain Celo assets. Use it only if the asset and network shown in NaijaLancers Wallet match what MiniPay supports at the time of the transaction.</p>
+        </Sub>
+        <Sub title="Is crypto required to find work on NaijaLancers?">
+          <p>No. NaijaLancers is a freelance marketplace. You can browse opportunities and use the payment methods currently presented in your account without treating crypto as a requirement.</p>
+        </Sub>
+      </Section>
+      <Section title="Find work on NaijaLancers">
+        <p>Explore freelance gigs, discover Nigerian professionals or post a job. If crypto matters to your payment plans, verify the currently supported Wallet route before you accept or fund a project.</p>
+        <p><a href="/p/gigs" className="text-primary underline underline-offset-4">Browse freelance gigs</a> · <a href="/p/jobs" className="text-primary underline underline-offset-4">Explore jobs</a> · <a href="/signup" className="text-primary underline underline-offset-4">Create your NaijaLancers account</a></p>
+      </Section>
     </>),
   },
   {

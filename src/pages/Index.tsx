@@ -320,8 +320,11 @@ const Index = () => {
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground">
-                    Bank transfers, crypto via Celo/MiniPay, and in-platform wallet. Get paid your way.
+                    Use the in-platform NC balance and the payment or withdrawal methods currently available to your account, including supported Celo-based crypto options where shown in Wallet.
                   </p>
+                  <a href="/blog/freelancing-platform-that-pays-in-crypto" className="text-sm text-primary underline underline-offset-4">
+                    Explore crypto payment options
+                  </a>
                 </CardContent>
               </Card>
 
