@@ -44,7 +44,9 @@ export const useProfileCompletion = () => {
     setCompletionStatus({ isComplete, missingFields })
 
     const excludedPaths = ['/profile', '/settings', '/onboarding', '/setup-pin']
-    setShouldShowDialog(!isComplete && !excludedPaths.some(path => location.pathname.startsWith(path)))
+    // Home's existing Get Started checklist is the non-blocking profile guide.
+    // Keep missingFields available for the Community profile-menu shortcut, but do not stack another modal.
+    setShouldShowDialog(false)
   }, [profile, loading, location.pathname])
 
   return { ...completionStatus, shouldShowDialog, loading }
