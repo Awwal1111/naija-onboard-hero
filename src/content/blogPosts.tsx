@@ -44,7 +44,7 @@ export const BLOG_POSTS: BlogPost[] = [
     keywords:
       'naijalancers payments, escrow nigeria, freelance payments nigeria, secure freelance, NC wallet, freelance escrow',
     datePublished: '2026-06-03',
-    dateModified: '2026-06-03',
+    dateModified: '2026-12-06',
     readTime: '9 min read',
     author: 'NaijaLancers Team',
     category: 'Payments & Security',
@@ -106,10 +106,9 @@ export const BLOG_POSTS: BlogPost[] = [
           </p>
           <List
             items={[
-              'Naira via Quidax — same-day to any Nigerian bank.',
-              'USDT (TRC-20 / Celo) — under 10 minutes on-chain.',
-              'NC to NC transfer — instant, free, between any NaijaLancers users.',
-              'Bill payments — airtime, data, cable TV, electricity directly from the wallet.',
+              'Use only the withdrawal methods currently shown in your Wallet screen.',
+              'Confirm the asset, network, destination details, fees and estimated processing time before submitting.',
+              'Keep the transaction reference and provider receipt until the funds arrive.',
             ]}
           />
         </Section>
@@ -139,7 +138,7 @@ export const BLOG_POSTS: BlogPost[] = [
     keywords:
       'freelance escrow nigeria, how escrow works, naijalancers escrow, milestone payments, freelance dispute, safe freelance payments',
     datePublished: '2026-06-03',
-    dateModified: '2026-06-03',
+    dateModified: '2026-12-06',
     readTime: '7 min read',
     author: 'NaijaLancers Team',
     category: 'Escrow & Trust',
@@ -330,7 +329,7 @@ export const BLOG_POSTS: BlogPost[] = [
       'How to check your withdrawable NC balance, review the withdrawal methods currently available to your account, and avoid common withdrawal mistakes.',
     keywords: 'naijalancers withdrawal, withdraw nc, cash out freelance nigeria, cUSD USDT celo, naira withdrawal nigeria',
     datePublished: '2026-06-04',
-    dateModified: '2026-06-04',
+    dateModified: '2026-12-06',
     readTime: '8 min read',
     author: 'NaijaLancers Team',
     category: 'Payments & Security',
@@ -1141,7 +1140,7 @@ export const BLOG_POSTS: BlogPost[] = [
     keywords:
       'nc wallet vs bank, freelance payments nigeria, naijalancers vs bank, freelance wallet nigeria',
     datePublished: '2026-06-05',
-    dateModified: '2026-06-05',
+    dateModified: '2026-12-06',
     readTime: '7 min read',
     author: 'NaijaLancers Team',
     category: 'Payments & Security',
