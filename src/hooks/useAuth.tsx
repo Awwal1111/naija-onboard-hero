@@ -31,7 +31,7 @@ export const useAuth = () => {
 
       const { data: profile } = await supabase
         .from('profiles')
-        .select('full_name, profession, country_code, state_name, user_mode, account_type, onboarding_completed')
+        .select('full_name, profession, country_code, state_name, user_mode, onboarding_completed')
         .eq('user_id', authUser.id)
         .maybeSingle()
 
@@ -42,7 +42,7 @@ export const useAuth = () => {
 
       const country = String(profile.country_code || '').trim().toLowerCase()
       const isNigeria = country === 'nigeria' || country === 'ng' || country === 'nga'
-      const mode = String(profile.user_mode || profile.account_type || '').trim().toLowerCase()
+      const mode = String(profile.user_mode || '').trim().toLowerCase()
       const hasRole = ['freelancer', 'client', 'both'].includes(mode)
       const needsProfession = mode === 'freelancer' || mode === 'both'
       const isOnboardingComplete = Boolean(
