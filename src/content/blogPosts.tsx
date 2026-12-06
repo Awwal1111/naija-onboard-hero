@@ -2499,45 +2499,6 @@ export const BLOG_POSTS: BlogPost[] = [
     </>),
   },
   {
-    slug: 'how-to-get-first-client-naijalancers',
-    title: 'How to Land Your First Client on NaijaLancers in 7 Days',
-    description: 'A practical, day-by-day playbook for new Nigerian freelancers to win their first paying client on NaijaLancers — profile, gigs, proposals, and pricing tips that actually convert.',
-    keywords: 'first freelance client nigeria, naijalancers tips, how to get clients online, freelance proposals nigeria, win gigs naijalancers',
-    datePublished: '2026-06-14',
-    dateModified: '2026-06-14',
-    readTime: '8 min read',
-    author: 'NaijaLancers Team',
-    category: 'Freelancer Growth',
-    body: (<>
-      <p className="text-lg text-text-secondary leading-relaxed">Getting your first paying client is the hardest milestone in freelancing. Once you cross it, repeat clients and referrals start flowing. This 7-day plan is built around how NaijaLancers actually ranks and surfaces new freelancers.</p>
-      <Section title="Day 1 — Build a profile Google can find">
-        <p>Your NaijaLancers profile now lives at <code>naijalancers.name.ng/u/your-username</code> and is indexed by Google. Use a real photo, a one-line headline with your craft + city (e.g. "Logo Designer in Lagos"), and a bio that names the problems you solve.</p>
-      </Section>
-      <Section title="Day 2 — Post 3 sharp gigs, not 1 vague one">
-        <List items={[
-          'Each gig should solve ONE problem (e.g. "I will design a minimalist logo in 24 hours")',
-          'Price the starter package at NC 5,000–15,000 to win first reviews',
-          'Add a 30-second intro video — gigs with video convert 3x more',
-        ]} />
-      </Section>
-      <Section title="Day 3 — Send 10 thoughtful proposals">
-        <p>Open Jobs, filter by your skill, and write proposals that reference the client's exact wording. Keep it under 120 words, propose a deliverable + timeline, and end with one specific question.</p>
-      </Section>
-      <Section title="Day 4 — Use the AI Hire Assistant to your advantage">
-        <p>Clients use the AI Hire Assistant which matches based on skill and price. Make sure your skills list is complete and your minimum rate is realistic so you appear in matches.</p>
-      </Section>
-      <Section title="Day 5 — Share your /u/ link everywhere">
-        <p>Post your public profile URL on WhatsApp status, X, LinkedIn, Telegram groups. Every click is an SEO signal that pushes you higher in search.</p>
-      </Section>
-      <Section title="Day 6 — Over-deliver on the first chat">
-        <p>When someone messages, reply within an hour. NaijaLancers ranks responsive freelancers higher in discovery. Offer a free 5-minute scope call.</p>
-      </Section>
-      <Section title="Day 7 — Close with escrow, never off-platform">
-        <p>Always accept the first job through escrow. It protects you, gives you a verifiable review, and unlocks your "Worked With" badge — the single biggest trust signal for client #2.</p>
-      </Section>
-    </>),
-  },
-  {
     slug: 'celo-vs-ethereum-freelance-payments',
     title: 'Celo vs Ethereum for Freelance Payments — Why Africa Picked Celo',
     description: 'Gas fees, speed, mobile-first design, and stablecoin support compared. Here is why NaijaLancers settles every freelance payment on Celo instead of Ethereum mainnet.',
@@ -2680,21 +2641,6 @@ export const BLOG_POSTS: BlogPost[] = [
     </>),
   },
   {
-    slug: 'pricing-your-freelance-services-nigeria',
-    title: 'How to Price Your Freelance Services in Nigeria — Without Underselling',
-    description: 'A practical pricing framework for Nigerian freelancers. How to calculate hourly rates, project rates, and value-based pricing for local and international clients.',
-    keywords: 'freelance pricing nigeria, how much to charge freelancer, hourly rate nigeria, freelance pricing guide',
-    datePublished: '2026-06-17', dateModified: '2026-06-17', readTime: '8 min read',
-    author: 'NaijaLancers Team', category: 'Career & Skills',
-    body: (<>
-      <p className="text-lg text-text-secondary leading-relaxed">The biggest mistake new Nigerian freelancers make is pricing in Naira when they should price in dollars — and pricing per hour when they should price per outcome.</p>
-      <Section title="Method 1 — The cost-plus floor"><p>Calculate your monthly survival cost (rent, data, food, transport). Divide by hours you can realistically bill (90/month is realistic, not 160). That's your absolute floor. If your floor is ₦2,500/hr, never accept ₦1,500/hr "for exposure".</p></Section>
-      <Section title="Method 2 — Market rates by tier"><List items={['Junior (0–1 yr): NC 3,000–8,000/hr or NC 15k–40k per small project','Mid (1–3 yr): NC 8,000–20,000/hr or NC 50k–150k per project','Senior (3+ yr): NC 20,000–50,000/hr or NC 200k+ per project','International clients: charge 2–3x your Nigerian rate in USD equivalent']} /></Section>
-      <Section title="Method 3 — Value-based pricing"><p>If your logo helps a brand close a NC 5M deal, charge a percentage of impact, not hours. "I'll redesign your checkout page for NC 300,000 and conservatively add NC 2M to your monthly revenue" wins bigger budgets than hourly bids ever will.</p></Section>
-      <Section title="Three rules that compound"><List items={['Raise prices 10–20% every quarter on new clients','Always give 2 options (basic + recommended) — most clients pick recommended','Quote in NC for Nigerian clients, USD equivalent for international']} /></Section>
-    </>),
-  },
-  {
     slug: 'crypto-wallet-security-101-nigeria',
     title: 'Crypto Wallet Security 101 — Protect Your USDT and cUSD',
     description: 'Seed phrases, 2FA, phishing, SIM swaps — everything a Nigerian freelancer needs to know to keep their crypto wallet safe in 2026.',
@@ -2719,20 +2665,6 @@ export const BLOG_POSTS: BlogPost[] = [
       <Section title="Why MiniPay matters in Nigeria"><List items={['Sign up in 30 seconds with your number','Zero gas fees — Celo + NaijaLancers sponsor every transaction','Send cUSD or USDT to any phone number on Celo','Cash out to Naira inside MiniPay directly','Works on any Android phone with 1GB RAM']} /></Section>
       <Section title="How to connect MiniPay to NaijaLancers"><p>Open NaijaLancers inside the MiniPay browser. The app auto-detects MiniPay and connects your wallet — no popups, no confirmations. Then in Wallet → Withdraw → MiniPay you'll see your phone-number address pre-filled. Withdraw any amount and it lands in MiniPay in under 10 seconds.</p></Section>
       <Section title="Limits and tips"><List items={['MiniPay supports cUSD, USDT, and CELO','Daily limits depend on your KYC tier in MiniPay','For amounts above $500, split or use a self-custody Celo wallet like Valora']} /></Section>
-    </>),
-  },
-  {
-    slug: 'building-portfolio-no-experience-nigeria',
-    title: 'How to Build a Freelance Portfolio With Zero Client Experience',
-    description: 'No clients yet? No problem. The portfolio-building playbook for Nigerian freelancers who need to show work before anyone will hire them.',
-    keywords: 'freelance portfolio no experience, build portfolio nigeria, first freelance samples, naijalancers portfolio',
-    datePublished: '2026-06-17', dateModified: '2026-06-17', readTime: '6 min read',
-    author: 'NaijaLancers Team', category: 'Career & Skills',
-    body: (<>
-      <p className="text-lg text-text-secondary leading-relaxed">"Need experience to get hired, need to get hired to get experience" — every beginner hits this wall. Here's how to break it in two weeks.</p>
-      <Section title="The 3-sample portfolio strategy"><List items={['Sample 1 — Redesign something famous: pick a popular Nigerian brand and redesign their logo/landing/ad. Label it as a spec project.','Sample 2 — Solve a friend\'s real problem free: a small-business owner near you needs a menu, a flyer, a website. Do it free, get a testimonial.','Sample 3 — Personal project: build the thing you wish existed. A Telegram bot, a Notion template, a Hausa-language podcast intro.']} /></Section>
-      <Section title="Where to host it"><p>Upload the three samples directly to your NaijaLancers profile portfolio section. Add a 1-sentence brief, the problem, your solution, and the outcome. Profiles with 3+ portfolio items get 4x more inquiries.</p></Section>
-      <Section title="Convert portfolio into your first paid gig"><p>Take Sample 2 (the free one for a friend), ask for a written testimonial, screenshot it, and add it to your gig page. Social proof from one real person beats five spec projects.</p></Section>
     </>),
   },
   {
@@ -2887,28 +2819,6 @@ export const BLOG_POSTS: BlogPost[] = [
     </>),
   },
   {
-    slug: 'how-to-post-winning-gig-naijalancers',
-    title: 'How to Post a Gig That Actually Gets Orders on NaijaLancers',
-    description: 'The exact anatomy of a gig that converts: title, cover image, description, pricing tiers, FAQs. Real examples from top-rated Nigerian freelancers.',
-    keywords: 'post gig naijalancers, gig that sells, freelance gig tips, gig conversion, gig title examples',
-    datePublished: '2026-07-19', dateModified: '2026-07-19', readTime: '6 min read',
-    author: 'NaijaLancers Team', category: 'Selling & Gigs',
-    body: (<>
-      <p className="text-lg text-text-secondary leading-relaxed">A gig is a landing page for one skill. The gigs that sell all follow the same 6-part structure. Copy it.</p>
-      <Section title="The 6-part winning gig">
-        <Sub title="1. Title — outcome first, tool second"><p>Bad: "I will design graphics". Good: "I will design a modern logo + brand kit for your Nigerian business in 48 hours". Lead with the outcome and the timeframe. Add one specific detail (Nigerian, modern, e-commerce, real-estate) so it's not generic.</p></Sub>
-        <Sub title="2. Cover image — the actual work, not a stock photo"><p>The cover should be a real deliverable you produced. No Canva templates, no AI-generated hero graphics. Buyers can smell a fake portfolio in 2 seconds.</p></Sub>
-        <Sub title="3. Description — problem, promise, process"><p>Three short paragraphs: (a) the problem the client has, (b) what you deliver, (c) how the process works and how long each step takes. End with a one-line call to action: "Message me before you order to confirm scope."</p></Sub>
-        <Sub title="4. Three pricing tiers — Basic, Standard, Premium"><p>NaijaLancers now supports tiered packages. Use them. Basic is a foot-in-the-door test, Standard is what 70% of buyers pick, Premium unlocks the biggest customers. Anchor Premium high — even if it never sells, it makes Standard look reasonable.</p></Sub>
-        <Sub title="5. FAQs — 5 real questions"><p>Answer the objections buyers ask in chat before ordering: "Do you offer revisions?", "Do I get source files?", "Can you deliver faster for a rush fee?". Every FAQ is a chat message you never have to send.</p></Sub>
-        <Sub title="6. Tags &amp; category"><p>Pick the tightest category that fits. Wrong category is the #1 reason gigs get zero impressions.</p></Sub>
-      </Section>
-      <Section title="Before you hit Publish">
-        <List items={['Read the title out loud — does it promise a clear outcome?','Is the cover image a real thing you made?','Are the three tiers priced with real math (time × your rate)?','Would you buy this gig if you saw it as a stranger?']} />
-      </Section>
-    </>),
-  },
-  {
     slug: 'how-to-post-a-good-job-hire-fast-nigeria',
     title: 'How to Post a Job That Attracts Top Freelancers (Not Spam)',
     description: 'Post a job on NaijaLancers that gets 20 quality applications instead of 200 copy-paste ones. The exact fields, budget signals, and screening filters that work.',
@@ -2976,29 +2886,6 @@ export const BLOG_POSTS: BlogPost[] = [
       </Section>
       <Section title="What NOT to do">
         <List items={['Making Basic almost identical to Standard — no reason to upgrade','Using the same delivery time on all three — speed is a lever, use it','Setting Premium at 1.3× Standard — too close to matter, price it at 2×+']} />
-      </Section>
-    </>),
-  },
-  {
-    slug: 'building-freelance-portfolio-that-converts-nigeria',
-    title: 'How to Build a Freelance Portfolio That Actually Converts (Even With No Clients Yet)',
-    description: 'You don\'t need paid clients to have a strong portfolio. Here is the 5-piece portfolio every Nigerian freelancer can build in one weekend.',
-    keywords: 'freelance portfolio nigeria, portfolio without clients, portfolio pieces, self-initiated work',
-    datePublished: '2026-07-19', dateModified: '2026-07-19', readTime: '6 min read',
-    author: 'NaijaLancers Team', category: 'Career & Skills',
-    body: (<>
-      <p className="text-lg text-text-secondary leading-relaxed">"I don't have clients so I can't build a portfolio" is the most expensive mistake new freelancers make. You build the portfolio, <em>then</em> the clients come. Here's how.</p>
-      <Section title="The 5-piece starter portfolio">
-        <List items={[
-          '<strong>1 self-initiated project</strong> — redesign the website of a Nigerian brand you actually use (a bank, a food app). Write a 3-paragraph case study explaining what you improved and why.',
-          '<strong>1 free project for a real business</strong> — offer one free deliverable to a small business in your neighbourhood. Get a testimonial in exchange.',
-          '<strong>1 collaboration</strong> — team up with another freelancer here. Their code + your design, or their copy + your video. Real client-like coordination.',
-          '<strong>1 challenge piece</strong> — take a public design/dev challenge (Frontend Mentor, Daily UI) and finish it end-to-end.',
-          '<strong>1 speculative pitch</strong> — a proposal you sent to a company that never hired you. Prove you can think in briefs.',
-        ]} />
-      </Section>
-      <Section title="Where to host it">
-        <p>Behance for design, GitHub for code, a personal domain for writing, a YouTube channel for video. Then paste that link into your NaijaLancers expert application. This alone is why 70% of the applications we approve get approved.</p>
       </Section>
     </>),
   },
