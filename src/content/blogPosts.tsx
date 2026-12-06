@@ -40,18 +40,18 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: 'complete-guide-secure-payments-naijalancers',
     title: 'A Complete Guide to Secure Payments on NaijaLancers',
     description:
-      'Learn how NaijaLancers protects every freelance transaction in Nigeria with escrow, NC wallet, instant payouts, and dispute resolution. The complete 2026 payment guide.',
+      'Understand how NC balances, order payments, escrow-related workflows, fees and available withdrawal methods work on NaijaLancers. Check the app for current availability before making a payment.',
     keywords:
       'naijalancers payments, escrow nigeria, freelance payments nigeria, secure freelance, NC wallet, freelance escrow',
     datePublished: '2026-06-03',
-    dateModified: '2026-06-03',
+    dateModified: '2026-12-06',
     readTime: '9 min read',
     author: 'NaijaLancers Team',
     category: 'Payments & Security',
     body: (
       <>
         <p className="text-lg text-text-secondary leading-relaxed">
-          Getting paid — or paying someone — across the internet in Nigeria has historically been one of the biggest barriers to freelance work. Bank transfers can be reversed, P2P deals collapse over trust, and international platforms freeze accounts for opaque reasons. NaijaLancers was built to solve this with a payment stack that is fast, transparent, and protected by escrow on every transaction.
+          Getting paid — or paying someone — across the internet in Nigeria has historically been one of the biggest barriers to freelance work. Bank transfers can be reversed, P2P deals collapse over trust, and international platforms freeze accounts for opaque reasons. NaijaLancers provides platform payment and order-management tools intended to make transactions clearer. The protection available depends on the transaction type and the payment flow shown in the app.
         </p>
 
         <Section title="Why secure payments matter for Nigerian freelancers">
@@ -59,19 +59,19 @@ export const BLOG_POSTS: BlogPost[] = [
             Freelancing in Nigeria is booming. The country has one of the largest pools of remote talent in Africa, but most freelancers still report payment-related disputes as their number-one frustration. Clients ghost after delivery. Buyers complain after the fact and reverse the transfer. Foreign platforms hold balances for weeks. A secure payment layer fixes all three problems at once.
           </p>
           <p>
-            On NaijaLancers, every order — whether it is a gig, a hire, a course, or a digital product — flows through our internal NC wallet and an automatic escrow. You never have to chase a client for payment, and as a buyer you never lose money to a seller who disappears.
+            NaijaLancers uses NC as an internal platform balance. Do not assume every purchase, course, job or digital product uses the same escrow process. Before paying, read the checkout terms and confirm whether that particular transaction is covered by an escrow or refund process.
           </p>
         </Section>
 
         <Section title="The four pillars of payment safety">
           <Sub title="1. NC — the platform currency">
             <p>
-              NC (NaijaCoins) is the internal balance every account holds. 1 NC ≈ ₦1 and we publish dynamic equivalents in ten fiat currencies for global users. Topping up your NC wallet is the same as funding any modern fintech wallet: card, bank transfer, USSD, Naira ramp via Quidax, USDT via Pretium, or stable-coin via Mt. Pelerin.
+              NC (NaijaCoins) is an internal platform balance used for supported NaijaLancers transactions. It is not a bank account or a deposit-taking account. The available ways to fund or convert NC can change as providers and integrations change, so use only the methods currently displayed in your own Wallet screen. Check the quoted rate, fees, limits and provider terms before confirming.
             </p>
           </Sub>
-          <Sub title="2. Escrow on every order">
+          <Sub title="2. Order-specific payment protection">
             <p>
-              The moment a buyer places an order, the NC is moved from their withdrawable balance into a locked escrow ledger. The seller sees a notification — “🎉 New gig order — NC 100,000 held in escrow” — and can begin work knowing the money exists. Funds are only released to the seller after delivery is approved.
+              Escrow is not automatic for every transaction. When a specific checkout explicitly confirms that funds are held under an escrow workflow, follow the order status and stated release conditions. Do not begin work based only on a chat message or an assumption that payment has been secured.
             </p>
           </Sub>
           <Sub title="3. Transaction PIN on every spend">
@@ -81,51 +81,50 @@ export const BLOG_POSTS: BlogPost[] = [
           </Sub>
           <Sub title="4. Dispute resolution">
             <p>
-              If a delivery is late, incomplete, or off-brief, either side can raise a dispute. An admin reviews the chat, milestones, and uploaded proof and rules in 24–72 hours. Escrow only releases after the ruling.
+              If a transaction has a problem, use the dispute or support option shown for that transaction. Provide the order reference, agreed scope and relevant messages or delivery evidence. Review times can vary; do not rely on a guaranteed resolution deadline unless one is displayed in the current platform policy.
             </p>
           </Sub>
         </Section>
 
         <Section title="What buyers actually see on checkout">
           <p>
-            Before you tap “Pay”, the order screen shows the escrow shield clearly: <em>“Your payment is securely held in escrow until the work is completed. If the seller does not accept your order, you will receive a full refund.”</em> No fine print, no surprises.
+            Before confirming a payment, read the checkout screen carefully. Check the amount, fee, cancellation terms, seller acceptance requirements and whether the transaction explicitly says funds are held in escrow. Keep your receipt and transaction reference.
           </p>
           <List
             items={[
-              'You can cancel any order before the seller accepts it — instant 100% refund.',
-              'After acceptance, cancellations are mutual or escalated to dispute.',
-              'On approved delivery, NC is released to the seller minus a 5% platform fee.',
-              'Sellers can withdraw NC instantly to Naira via Quidax or to USDT.',
+              'Cancellation and refund eligibility depend on the order status and the terms shown for that transaction.',
+              'Cancellation after acceptance follows the options and dispute process shown for that order.',
+              'Where the displayed order terms specify a platform fee, review the amount and who pays it before confirming. Do not assume the same fee applies to every product or transaction type.',
+              'Withdrawal options, supported networks, fees and processing times may change. Check the current Wallet screen before promising or initiating a withdrawal.',
             ]}
           />
         </Section>
 
         <Section title="How sellers receive money — and how fast">
           <p>
-            Once a buyer approves the work, NC lands in the seller’s wallet within seconds. From there, withdrawal options include:
+            After an order is completed and the platform records the funds as available, check the wallet's withdrawable balance and the options currently enabled for your account. Availability may depend on verification, provider status and location:
           </p>
           <List
             items={[
-              'Naira via Quidax — same-day to any Nigerian bank.',
-              'USDT (TRC-20 / Celo) — under 10 minutes on-chain.',
-              'NC to NC transfer — instant, free, between any NaijaLancers users.',
-              'Bill payments — airtime, data, cable TV, electricity directly from the wallet.',
+              'Use only the withdrawal methods currently shown in your Wallet screen.',
+              'Confirm the asset, network, destination details, fees and estimated processing time before submitting.',
+              'Keep the transaction reference and provider receipt until the funds arrive.',
             ]}
           />
         </Section>
 
         <Section title="Security under the hood">
           <p>
-            All sensitive credentials — wallet keys, transaction PINs, OAuth tokens — sit in a separate <code>user_secrets</code> table with strict row-level security. Profile pictures, gig images, and resumes route through Catbox so we never burn database egress. The app enforces a three-channel realtime ceiling per user to keep performance smooth even on low-end Android devices.
+            NaijaLancers uses application and database controls to protect account and transaction data. For your own safety, keep your password and transaction PIN private, use only the official site or app, and contact support through the published support channel if you notice an unfamiliar transaction.
           </p>
           <p>
-            We also throttle signup by IP (max three accounts per 24 hours) to keep referral and reward systems clean, and every admin action is logged for audit.
+            Never share verification codes, passwords or PINs with anyone claiming to be support. Check your transaction history regularly and report suspicious activity promptly.
           </p>
         </Section>
 
         <Section title="What this means for you">
           <p>
-            Whether you’re hiring a logo designer in Kano or selling a Webflow site to a buyer in Lagos, NaijaLancers makes the payment side disappear into the background. You focus on the work — the platform handles the money. That is the entire point of escrow, and it’s why thousands of Nigerian freelancers now treat NaijaLancers as their default payments rail.
+            Whether you are hiring or freelancing, use the payment instructions shown for the specific transaction, keep communication and evidence, and never treat an internal platform balance as a guaranteed bank deposit. A clear agreement and careful review of the checkout terms protect both sides.
           </p>
         </Section>
       </>
@@ -135,18 +134,18 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: 'how-escrow-protects-freelancers-and-clients',
     title: 'How Escrow Protects Freelancers and Clients on NaijaLancers',
     description:
-      'A plain-English explanation of how escrow works on NaijaLancers — from the moment a buyer pays to the moment a freelancer gets paid. Covers refunds, disputes, milestones, and timelines.',
+      'A plain-English guide to understanding escrow-style order protection, checking transaction terms, handling cancellations and raising a payment concern on NaijaLancers.',
     keywords:
       'freelance escrow nigeria, how escrow works, naijalancers escrow, milestone payments, freelance dispute, safe freelance payments',
     datePublished: '2026-06-03',
-    dateModified: '2026-06-03',
+    dateModified: '2026-12-06',
     readTime: '7 min read',
     author: 'NaijaLancers Team',
     category: 'Escrow & Trust',
     body: (
       <>
         <p className="text-lg text-text-secondary leading-relaxed">
-          Escrow is the single most important reason both buyers and sellers feel safe on NaijaLancers. It removes the trust gap between two strangers on the internet by holding the money with a neutral third party — the platform — until the agreed work is complete.
+          Escrow is a payment arrangement in which funds are held until agreed conditions are met. On NaijaLancers, check the specific checkout and order status to confirm whether a transaction uses an escrow workflow and what conditions govern release. Do not assume all purchases are covered in the same way.
         </p>
 
         <Section title="What is escrow, simply?">
@@ -158,27 +157,27 @@ export const BLOG_POSTS: BlogPost[] = [
         <Section title="The NaijaLancers escrow flow, step by step">
           <Sub title="Step 1 — Buyer places an order">
             <p>
-              The buyer picks a gig and confirms checkout with their transaction PIN. Instantly, NC equal to the gig price is moved from their <em>withdrawable</em> balance into a locked escrow ledger. They see the message: <em>“NC 100,000 held in escrow”</em>.
+              The buyer picks a gig and confirms checkout with their transaction PIN. Where the order checkout confirms escrow, the platform records the amount according to that order's payment flow. Check the confirmation and order status before work begins.
             </p>
           </Sub>
           <Sub title="Step 2 — Seller is notified">
             <p>
-              The seller gets a Telegram ping, an in-app notification, an email digest entry, and (if subscribed) a web push. They can accept or decline. If they decline, the buyer is automatically refunded.
+              The seller is notified through the channels enabled for that account. Acceptance, cancellation and refund handling follow the status and terms shown on the order.
             </p>
           </Sub>
           <Sub title="Step 3 — Work happens">
             <p>
-              The chat opens automatically with full context. Files, voice notes, milestones, and a built-in writing assistant make collaboration fast. The buyer can cancel anytime before acceptance for a full refund.
+              Keep project communication, agreed scope and deliverables documented. Before requesting cancellation, review the order's current status and the cancellation terms shown in the app.
             </p>
           </Sub>
           <Sub title="Step 4 — Delivery and approval">
             <p>
-              The seller marks the order as delivered with notes and attachments. The buyer reviews and either approves or requests a revision. On approval, escrow releases — the seller’s wallet credits within seconds and the buyer can leave a review.
+              The seller marks the order as delivered with notes and attachments. The buyer reviews and either approves or requests a revision. After approval, the platform updates the order and payment status. Check the transaction history for the actual release and available balance rather than assuming a fixed processing time.
             </p>
           </Sub>
           <Sub title="Step 5 — Disputes (if any)">
             <p>
-              If buyer and seller cannot agree, either party clicks <em>Raise Dispute</em>. A NaijaLancers admin reads the full chat, attached deliverables, and milestone history, then rules in 24–72 hours. Until then, escrow stays locked.
+              If buyer and seller cannot agree, either party clicks <em>Raise Dispute</em>. Use the dispute or support process available on the order and provide the order reference, messages and evidence. Review times depend on the case; no fixed resolution deadline should be assumed unless the current policy states one.
             </p>
           </Sub>
         </Section>
@@ -186,36 +185,36 @@ export const BLOG_POSTS: BlogPost[] = [
         <Section title="Why this is better than bank transfer or P2P">
           <List
             items={[
-              'No “I paid and they vanished” — the seller cannot start work without escrow being funded.',
-              'No “I delivered and they refused to pay” — the money is already locked when work begins.',
-              'No chargebacks — the buyer cannot reverse the transfer behind your back.',
-              'No payment processor freezing balances for weeks like some international platforms.',
-              'Full Naija context — built for Nigerian banks, Naira, USDT, and Telegram-first communication.',
+              'Check the order status and payment confirmation before work starts; do not assume an order is funded until the platform confirms it.',
+              'Keep the agreed scope, messages and delivery evidence in the platform so they are available if a payment concern arises.',
+              'An in-platform order record can help document the agreed transaction, but it does not eliminate every payment-provider reversal, fraud or account risk.',
+              'Payment providers may apply their own checks, holds or restrictions under their terms.',
+              'Use the payment methods and communication channels currently supported and displayed in your account.',
             ]}
           />
         </Section>
 
         <Section title="Milestones — escrow for big projects">
           <p>
-            For jobs and projects with multiple deliverables, milestones let the buyer fund stage by stage. Each milestone is its own little escrow. The seller is paid for milestone 1 before starting milestone 2, and the buyer never has to risk the whole budget up-front. This is the safest way to run any project above NC 50,000.
+            For larger projects, agree on deliverables, review points and payment stages in writing before work starts. Use a milestone feature only if it is available on that specific job or contract and the terms clearly explain how each stage is funded and released.
           </p>
         </Section>
 
         <Section title="Fees and timelines, in one place">
           <List
             items={[
-              'Platform fee: 5% of every completed order — deducted from seller payout, never from buyer escrow.',
-              'Escrow holding period: indefinite until both parties act (or 24h auto-approve after delivery if buyer is silent).',
-              'Refund speed: instant on cancel-before-accept.',
-              'Dispute SLA: 24–72 hours from filing to ruling.',
-              'Withdrawal to Naira: same day via Quidax.',
+              'Platform fee: check the fee displayed for the specific transaction before confirming.',
+              'Escrow holding period and automatic actions: follow the current order terms and status shown in the app.',
+              'Refund timing: depends on the transaction and payment route; check the refund status and provider guidance.',
+              'Dispute review time: varies by case; consult the current support policy.',
+              'Withdrawal options and timing: check the current Wallet screen and provider status.',
             ]}
           />
         </Section>
 
         <Section title="Bottom line">
           <p>
-            Escrow is invisible when everything goes well — and that’s the point. You hire, you work, you get paid. NaijaLancers does the holding, the releasing, the refunding, and the refereeing in the background, so you can focus on the actual job.
+            Escrow is invisible when everything goes well — and that’s the point. You hire, you work, you get paid. Where an escrow or dispute workflow is provided, follow the order-specific terms and keep your agreement and evidence. The platform's process does not remove the need to check payment status carefully.
           </p>
         </Section>
       </>
@@ -325,73 +324,73 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: 'how-to-withdraw-earnings-naijalancers',
-    title: 'How to Withdraw Your Earnings on NaijaLancers (Bank, Crypto & Mobile)',
+    title: 'How to Check and Withdraw Earnings on NaijaLancers',
     description:
-      'Step-by-step guide to withdrawing NC earnings on NaijaLancers — Nigerian bank accounts, cUSD/USDT on Celo, and mobile money. Fees, limits, timing, and security tips.',
+      'How to check your withdrawable NC balance, review the withdrawal methods currently available to your account, and avoid common withdrawal mistakes.',
     keywords: 'naijalancers withdrawal, withdraw nc, cash out freelance nigeria, cUSD USDT celo, naira withdrawal nigeria',
     datePublished: '2026-06-04',
-    dateModified: '2026-06-04',
+    dateModified: '2026-12-06',
     readTime: '8 min read',
     author: 'NaijaLancers Team',
     category: 'Payments & Security',
     body: (
       <>
         <p className="text-lg text-text-secondary leading-relaxed">
-          Earning on a freelance platform only matters if you can actually move that money out. NaijaLancers gives you three reliable ways to cash out: directly to a Nigerian bank account in Naira, on-chain in cUSD or USDT on the Celo network, or to a mobile money wallet. This guide walks through every option, the fees, the timing, and how to keep your withdrawals safe.
+          Earning on a freelance platform only matters if you can actually move that money out. Withdrawal methods can change when payment providers update their services or integrations. The options shown in your Wallet screen are the source of truth for your account. This guide explains what to check before you submit a withdrawal; it does not promise that a particular bank, mobile-money or crypto route is currently available.
         </p>
 
         <Section title="Understand what is withdrawable">
           <p>
-            Your wallet shows two numbers: total NC balance and the withdrawable balance. Only completed earnings — gigs released from escrow, course sales, digital product sales, contest prizes, signed-off milestones — count as withdrawable. Money sitting in escrow against an active order, or pending milestone reviews, is shown separately and cannot be withdrawn until release.
+            Your wallet shows two numbers: total NC balance and the withdrawable balance. Only funds the platform marks as withdrawable can be requested for payout. Funds associated with an active order, pending review or other restriction may not be available. Check the balance breakdown and transaction status in your account.
           </p>
           <p>
             This split exists for a reason: it stops users from withdrawing money that may still need to be refunded, which is what keeps the marketplace honest for both buyers and sellers.
           </p>
         </Section>
 
-        <Section title="Option 1: Withdraw to a Nigerian bank account (Naira)">
+        <Section title="Check the withdrawal methods currently available">
           <Sub title="When to use it">
-            <p>Best for everyday cash-out. Funds arrive in your bank account as standard Naira and can be spent immediately with your debit card or transferred onward.</p>
+            <p>Do not assume a Nigerian bank payout is enabled. If a bank option appears in your Wallet screen, read the provider, fees, limits, account-name requirements and processing estimate shown before proceeding.</p>
           </Sub>
           <Sub title="How it works">
             <List
               items={[
-                'Open Wallet → Withdraw → Bank account.',
-                'Enter the amount in NC. The system shows you the live NGN equivalent and the fee.',
-                'Select your saved bank and verify the account name returned by Quidax.',
+                'Open Wallet and review the withdrawal methods currently displayed for your account.',
+                'Enter an amount only after reviewing the displayed conversion rate, fees and limits.',
+                'Follow the account verification steps shown by the active provider, if a bank route is available.',
                 'Approve with your transaction PIN.',
-                'A new tab opens to complete the ramp with Quidax — this is normal and keeps the transfer compliant.',
+                'Complete any provider-hosted step only after confirming that the domain and transaction details are legitimate.',
               ]}
             />
           </Sub>
           <Sub title="Timing & limits">
-            <p>Most NGN withdrawals settle in under 10 minutes during banking hours and within an hour at night. Minimum withdrawal is NC 1,000 and the maximum per transaction depends on your verification tier.</p>
+            <p>Processing time, minimums and maximums are provider- and account-dependent. Use the estimate and limits displayed at the time of withdrawal; do not rely on an old guide for a guaranteed arrival time.</p>
           </Sub>
         </Section>
 
-        <Section title="Option 2: Withdraw to crypto (cUSD or USDT on Celo)">
+        <Section title="Crypto withdrawals (only if displayed)">
           <Sub title="When to use it">
-            <p>Best for international freelancers, anyone who wants to hold a stable USD-pegged asset, or developers integrating Celo dapps.</p>
+            <p>Only use a crypto route if it is currently offered in your account and you understand the asset, network, destination address and applicable fees. Stablecoins are not risk-free and can lose value or become difficult to redeem.</p>
           </Sub>
           <Sub title="How it works">
             <List
               items={[
-                'Open Wallet → Withdraw → Crypto.',
-                'Pick cUSD or USDT and paste a Celo-network address you control.',
+                'Open Wallet and select the crypto method only if it is currently available.',
+                'Select only an asset and network explicitly supported on the withdrawal screen. Make sure the destination wallet accepts that exact asset on that exact network.',
                 'Double-check the address. On-chain transfers cannot be reversed.',
                 'Approve with your transaction PIN.',
-                'You will receive a Celo transaction hash in your transaction history within seconds.',
+                'Check the transaction status and reference shown in your history. Blockchain confirmation and provider processing times can vary.',
               ]}
             />
           </Sub>
           <Sub title="Gas fees">
-            <p>Celo gas is paid by the NaijaLancers relayer for routine withdrawals, so the only fee you see is the standard platform conversion spread. You do not need any CELO in your wallet to receive cUSD or USDT.</p>
+            <p>Review the network fee and any platform or provider charges shown before confirming. Never assume network fees are sponsored or that a particular token/network combination is supported.</p>
           </Sub>
         </Section>
 
         <Section title="Option 3: Mobile money & internal transfers">
           <p>
-            For small, fast movements you can also send NC instantly to another NaijaLancers user using their wallet tag or QR code. These transfers are free and settle immediately, which makes them useful for splitting bills, paying collaborators, or moving funds between your own accounts.
+            Internal transfers, where enabled, are separate from external withdrawals. Check the recipient carefully and review any fee and confirmation screen before sending NC to another account.
           </p>
         </Section>
 
@@ -399,7 +398,7 @@ export const BLOG_POSTS: BlogPost[] = [
           <List
             items={[
               'Transaction PIN is set and not reused from any other app.',
-              'Two-factor authentication is enabled.',
+              'Your account has the security options currently offered in Settings enabled.',
               'You initiated this withdrawal yourself — no one is screen-sharing or guiding you.',
               'The destination bank or wallet address belongs to you.',
               'You have completed at least photo-ID verification for larger amounts.',
@@ -409,7 +408,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
         <Section title="What to do if something goes wrong">
           <p>
-            Every withdrawal generates a reference ID in your transaction history. If a Naira transfer is delayed beyond an hour or a crypto withdrawal is missing after 10 minutes, open Help Center and submit a support ticket with that reference. Do not retry the withdrawal — duplicate requests slow down resolution.
+            Keep the withdrawal reference and any provider receipt. If the status does not update within the estimate shown, contact NaijaLancers support with the reference and avoid submitting repeated requests until the first attempt is checked.
           </p>
         </Section>
       </>
@@ -1141,30 +1140,30 @@ export const BLOG_POSTS: BlogPost[] = [
     keywords:
       'nc wallet vs bank, freelance payments nigeria, naijalancers vs bank, freelance wallet nigeria',
     datePublished: '2026-06-05',
-    dateModified: '2026-06-05',
+    dateModified: '2026-12-06',
     readTime: '7 min read',
     author: 'NaijaLancers Team',
     category: 'Payments & Security',
     body: (
       <>
         <p className="text-lg text-text-secondary leading-relaxed">
-          Both work. But the differences are real and they hit your wallet (literally) within the first three orders.
+          An NC wallet and a personal bank account serve different purposes. NC is an internal NaijaLancers balance for supported platform transactions; a bank account is an account held with a regulated financial institution.
         </p>
         <Section title="Side by side">
           <List
             items={[
-              'Escrow protection — NC wallet: yes. Bank: no.',
-              'Reversibility — NC wallet: only via dispute. Bank transfer: any time within 30 days.',
-              'Multi-currency — NC: NGN, USDT, cUSD. Bank: NGN only.',
-              'Settlement speed — NC withdrawal: instant–10 min. Bank: same-day to T+1.',
-              'Tax reporting — NC: clean exportable history. Bank: mixed with personal spending.',
-              'Dispute resolution — NC: admin-mediated within 48h. Bank: you are on your own.',
+              'Order protection — may be available for eligible in-platform transactions when the checkout terms explicitly provide it; an ordinary bank transfer does not itself create marketplace escrow.',
+              "Reversals and disputes — depend on the payment method, provider rules, applicable law and the transaction's status. Neither option should be described as impossible to reverse.",
+              'Currency support — depends on the live wallet features and the bank account you use; check the currently supported currencies and networks.',
+              'Settlement speed — varies by provider, verification, bank processing and network conditions.',
+              'Record keeping — use available transaction history and keep your own invoices and records; do not assume a tax-ready export unless the feature is available.',
+              'Dispute handling — an in-platform support process may help with eligible orders; bank-transfer complaints follow the bank and payment provider's processes.',
             ]}
           />
         </Section>
         <Section title="Our recommendation">
           <p>
-            Collect every freelance Naira through NaijaLancers, withdraw weekly to your bank. You get escrow protection on the way in and full liquidity on the way out.
+            Choose the payment route that fits the transaction and your needs. Use NaijaLancers checkout protection only where it is explicitly offered, and keep a separate bank account and independent records for your business finances.
           </p>
         </Section>
       </>
@@ -2154,19 +2153,19 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: 'case-study-hiring-freelancers-naijalancers',
-    title: 'Case Study: How 5 Nigerian Businesses Hired Freelancers on NaijaLancers (Real Numbers)',
-    description: '5 real client case studies — a Lagos DTC brand, an Abuja law firm, a Port Harcourt restaurant, a fintech startup and a YouTuber — and exactly what they paid, hired, and got back.',
+    title: 'Five Illustrative Ways Nigerian Businesses Can Use Freelancers',
+    description: 'Five hypothetical Nigerian business scenarios showing the kinds of work a business can outsource. These examples are illustrative, not verified NaijaLancers customer results.',
     keywords: 'hire freelancers case study, naijalancers client stories, freelance hiring nigeria, expert hire case study, business hire freelancer nigeria',
-    datePublished: '2026-06-10', dateModified: '2026-06-10', readTime: '9 min read', author: 'NaijaLancers Team', category: 'Case Studies',
+    datePublished: '2026-06-10', dateModified: '2026-12-06', readTime: '6 min read', author: 'NaijaLancers Team', category: 'Hiring Guide',
     body: (<>
-      <p className="text-lg text-text-secondary leading-relaxed">Real Nigerian businesses, real budgets, real outcomes. Names changed for privacy — numbers are exact.</p>
-      <Sub title="Case 1 — Lagos DTC fashion brand"><p>Hired a social media manager at ₦180k/month + a video editor per-project. 4 months in: Instagram followers 8k → 47k, monthly revenue +320%. Total paid via escrow: ₦950k. Zero disputes.</p></Sub>
-      <Sub title="Case 2 — Abuja law firm"><p>Hired a web developer to rebuild their site (₦450k, milestone-based escrow), and an SEO writer for 2 articles/month (₦60k/article). Inbound client inquiries went from 4/month to 31/month within 5 months.</p></Sub>
-      <Sub title="Case 3 — Port Harcourt restaurant"><p>Hired a TikTok creator at ₦25k/video, 8 videos/month. One video hit 2.1M views. Weekend reservations doubled within 6 weeks.</p></Sub>
-      <Sub title="Case 4 — Lagos fintech startup"><p>Used AI Hire Assistant to find a senior React developer in 4 hours. Contract: ₦1.8M/month, milestone escrow. Shipped MVP in 6 weeks vs in-house 4-month estimate.</p></Sub>
-      <Sub title="Case 5 — Solo YouTuber"><p>Hired a thumbnail designer (₦8k/thumbnail), a script editor (₦12k/video), and a Shorts editor (₦15k/short). Channel grew 12k → 180k subs in 7 months. Total freelance spend: ₦740k. Ad revenue earned: ₦4.2M.</p></Sub>
-      <Section title="What the 5 winners did right"><List items={['Wrote crystal-clear briefs — outcome, deadline, examples','Funded escrow upfront — freelancers worked confidently','Released milestone payments fast — built loyalty','Left detailed 5-star reviews — earned freelancer goodwill','Re-hired the same 2–3 freelancers instead of restarting every time']} /></Section>
-      <Section title="Want similar results?"><p>Post your first job, fund the escrow, and let the AI Hire Assistant shortlist three Nigerian experts in minutes.</p></Section>
+      <p className="text-lg text-text-secondary leading-relaxed">These scenarios are examples for planning purposes only. They are not real customer testimonials, measured outcomes or evidence of typical earnings. Actual budgets and results vary by scope, provider and business.</p>
+      <Sub title="1. A retail business"><p>A retailer might hire a product photographer, designer and social media manager to prepare a campaign. The brief should specify the number of products, image formats, delivery dates and usage rights.</p></Sub>
+      <Sub title="2. A professional services firm"><p>A law, accounting or consulting firm might hire a web developer or content writer. Agree on confidentiality, approval steps, ownership of deliverables and any professional rules before sharing sensitive material.</p></Sub>
+      <Sub title="3. A restaurant"><p>A restaurant might commission menu photography, short-form videos or a website update. Define the number of assets, revision limits and who supplies the photos, copy and brand materials.</p></Sub>
+      <Sub title="4. A startup"><p>A startup might contract a developer or product designer for a defined project. Break the scope into reviewable deliverables and agree on acceptance criteria, repository access and handover.</p></Sub>
+      <Sub title="5. A content creator"><p>A creator might hire a thumbnail designer, script editor or video editor. Share examples, audience context, file requirements and a realistic production schedule.</p></Sub>
+      <Section title="What a good hiring brief includes"><List items={['The business outcome and exact deliverables','A realistic budget and payment schedule','A deadline and review milestones','Examples, brand assets and required tools','Ownership, confidentiality and revision terms','A written agreement on acceptance and communication']} /></Section>
+      <Section title="Using a marketplace responsibly"><p>Compare relevant portfolios, ask focused questions and check the terms shown at checkout. Use an in-platform payment-protection feature only when the specific transaction clearly offers it.</p></Section>
     </>),
   },
   {
