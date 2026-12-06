@@ -51,7 +51,7 @@ import { WorkedWithSection } from '@/components/WorkedWithSection'
 
 const Profile = () => {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { userId } = useParams() // Get userId from URL params
   const { profile: currentUserProfile, loading: currentUserLoading, updateProfile, refetch: refetchProfile } = useProfile()
   const { user } = useAuth()
@@ -160,12 +160,16 @@ const Profile = () => {
     if (isOwnProfile) fetchConnectionRequests()
   }, [isOwnProfile, user?.id])
 
-  // Auto-open edit dialog if ?edit=true is in URL
+  // Auto-open the editor once, then consume ?edit=true so profile refreshes
+  // after saving cannot unexpectedly reopen the dialog.
   useEffect(() => {
-    if (searchParams.get('edit') === 'true' && profile) {
+    if (searchParams.get('edit') === 'true' && profile && !isEditDialogOpen) {
       handleEditProfile()
+      const nextSearchParams = new URLSearchParams(searchParams)
+      nextSearchParams.delete('edit')
+      setSearchParams(nextSearchParams, { replace: true })
     }
-  }, [searchParams, profile])
+  }, [searchParams, profile, isEditDialogOpen, setSearchParams])
 
   // Realtime: only react to connections involving THIS user, debounced
   useEffect(() => {
@@ -253,6 +257,10 @@ const Profile = () => {
     const result = await updateProfile(editForm)
     if (result?.success) {
       setIsEditDialogOpen(false)
+      const returnTo = (location.state as { returnTo?: unknown } | null)?.returnTo
+      if (typeof returnTo === 'string' && returnTo.startsWith('/') && !returnTo.startsWith('//')) {
+        navigate(returnTo, { replace: true })
+      }
     }
   }
 
