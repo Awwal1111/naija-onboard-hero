@@ -31,7 +31,7 @@ export const useProfileCompletion = () => {
     if (!hasValue(profile.phone_number)) missingFields.push('Phone Number')
 
     // Clients do not need a freelancer profession or portfolio bio to hire.
-    const isClient = profile.account_type === 'client' || profile.user_mode === 'client'
+    const isClient = profile.user_mode === 'client'
     if (!isClient && !hasValue(profile.profession)) missingFields.push('Profession')
     if (!isClient && !hasValue(profile.bio)) missingFields.push('Bio')
 
@@ -44,7 +44,9 @@ export const useProfileCompletion = () => {
     setCompletionStatus({ isComplete, missingFields })
 
     const excludedPaths = ['/profile', '/settings', '/onboarding', '/setup-pin']
-    setShouldShowDialog(!isComplete && !excludedPaths.some(path => location.pathname.startsWith(path)))
+    // Home's existing Get Started checklist is the non-blocking profile guide.
+    // Keep missingFields available for the Community profile-menu shortcut, but do not stack another modal.
+    setShouldShowDialog(false)
   }, [profile, loading, location.pathname])
 
   return { ...completionStatus, shouldShowDialog, loading }
