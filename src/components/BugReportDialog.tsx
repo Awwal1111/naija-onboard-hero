@@ -145,7 +145,25 @@ export const BugReportDialog: React.FC<BugReportDialogProps> = ({
       const newTicketId = `BUG-${Date.now().toString(36).toUpperCase()}`
       setTicketId(newTicketId)
 
-      // Send email to support
+      // Save the ticket first so it appears in the existing Admin Support Tickets queue.
+      // Keep the generated reference in the existing subject/description fields; no new table is needed.
+      const { error: dbError } = await supabase
+        .from('support_tickets')
+        .insert({
+          user_id: user?.id || null,
+          name: profile?.full_name || 'Anonymous User',
+          email: user?.email || 'no-email@naijalancers.name.ng',
+          subject: `[${newTicketId}] ${title || `${categoryConfig[category!].label}: ${description.slice(0, 50)}...`}`,
+          description: `**Ticket Reference:** ${newTicketId}\n**Category:** ${categoryConfig[category!].label}\n**Severity:** ${severityConfig[severity!].label}\n\n**Description:**\n${description}\n\n**Steps to Reproduce:**\n${stepsToReproduce || 'Not provided'}\n\n**AI Response:**\n${aiResponse}`,
+          category: 'bug_report',
+          status: severity === 'critical' ? 'urgent' : 'open',
+          priority: severity === 'critical' ? 'urgent' : severity === 'high' ? 'high' : 'normal'
+        })
+
+      if (dbError) throw dbError
+
+      // Email is a notification only; the saved ticket remains available in the admin queue
+      // even if the email provider is temporarily unavailable.
       const { error: emailError } = await supabase.functions.invoke('send-bug-report', {
         body: {
           ticketId: newTicketId,
@@ -170,25 +188,7 @@ export const BugReportDialog: React.FC<BugReportDialogProps> = ({
       })
 
       if (emailError) {
-        console.error('Email error:', emailError)
-        // Continue anyway - the report is still valuable
-      }
-
-      // Store in database
-      const { error: dbError } = await supabase
-        .from('support_tickets')
-        .insert({
-          name: profile?.full_name || 'Anonymous User',
-          email: user?.email || 'no-email@naijalancers.name.ng',
-          subject: title || `${categoryConfig[category!].label}: ${description.slice(0, 50)}...`,
-          description: `**Category:** ${categoryConfig[category!].label}\n**Severity:** ${severityConfig[severity!].label}\n\n**Description:**\n${description}\n\n**Steps to Reproduce:**\n${stepsToReproduce || 'Not provided'}\n\n**AI Response:**\n${aiResponse}`,
-          category: 'bug_report',
-          status: severity === 'critical' ? 'urgent' : 'open',
-          priority: severity === 'critical' ? 'urgent' : severity === 'high' ? 'high' : 'normal'
-        })
-
-      if (dbError) {
-        console.error('DB error:', dbError)
+        console.error('Bug report email notification failed:', emailError)
       }
 
       setStep('success')
