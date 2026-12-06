@@ -244,7 +244,7 @@ const SignUp = () => {
                 <span>I agree to the <Link to="/terms" className="text-primary hover:underline" target="_blank">Terms & Conditions</Link> and <Link to="/privacy" className="text-primary hover:underline" target="_blank">Privacy Policy</Link>.</span>
               </label>
 
-              {isTurnstileConfigured && <TurnstileCaptcha key={captchaResetKey} onVerify={setCaptchaToken} />}
+              <TurnstileCaptcha key={captchaResetKey} onVerify={setCaptchaToken} />
 
               <BrandButton type="submit" className="w-full py-6 text-base font-semibold" disabled={isLoading || (isTurnstileConfigured && !captchaToken)}>
                 {isLoading ? 'Creating account...' : 'Create account with email'}
