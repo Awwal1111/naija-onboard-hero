@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Check, ChevronRight, X } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { useGetStarted } from '@/hooks/useGetStarted'
@@ -9,6 +9,7 @@ const DISMISS_KEY = 'nl-get-started-dismissed'
 /** First-run checklist on Home. Hides itself when everything is done or the user dismisses it. */
 export const GetStartedCard: React.FC = () => {
   const navigate = useNavigate()
+  const location = useLocation()
   const { data: items } = useGetStarted()
   const [dismissed, setDismissed] = useState(() => {
     try {
@@ -54,7 +55,7 @@ export const GetStartedCard: React.FC = () => {
               <button
                 type="button"
                 disabled={item.done}
-                onClick={() => navigate(item.path)}
+                onClick={() => navigate(item.path, { state: { returnTo: location.pathname } })}
                 className="flex w-full items-center gap-3 py-2.5 text-left disabled:cursor-default"
               >
                 <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${item.done ? 'border-primary bg-primary text-primary-foreground' : 'border-border'}`}>
