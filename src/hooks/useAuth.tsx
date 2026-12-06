@@ -31,7 +31,7 @@ export const useAuth = () => {
 
       const { data: profile } = await supabase
         .from('profiles')
-        .select('full_name, state_name, lga_name')
+        .select('full_name, profession, country_code, state_name, user_mode, account_type, onboarding_completed')
         .eq('user_id', authUser.id)
         .maybeSingle()
 
@@ -40,7 +40,19 @@ export const useAuth = () => {
         return
       }
 
-      const isOnboardingComplete = profile.full_name && profile.state_name && profile.lga_name
+      const country = String(profile.country_code || '').trim().toLowerCase()
+      const isNigeria = country === 'nigeria' || country === 'ng' || country === 'nga'
+      const mode = String(profile.user_mode || profile.account_type || '').trim().toLowerCase()
+      const hasRole = ['freelancer', 'client', 'both'].includes(mode)
+      const needsProfession = mode === 'freelancer' || mode === 'both'
+      const isOnboardingComplete = Boolean(
+        profile.onboarding_completed === true &&
+        profile.full_name?.trim() &&
+        hasRole &&
+        profile.country_code?.trim() &&
+        (!needsProfession || profile.profession?.trim()) &&
+        (!isNigeria || profile.state_name?.trim())
+      )
 
       if (isSignup) {
         navigate(isOnboardingComplete ? '/home' : '/onboarding')
