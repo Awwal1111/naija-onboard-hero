@@ -5,32 +5,21 @@ import { BrandButton } from '@/components/ui/brand-button'
 import { BrandInput } from '@/components/ui/brand-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Progress } from '@/components/ui/progress'
-import { Badge } from '@/components/ui/badge'
 import { useProfile } from '@/hooks/useProfile'
 import { useUserMode } from '@/hooks/useUserMode'
-import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/use-toast'
 import { useNigerianStates } from '@/hooks/useNigerianStates'
-import { useMiniPayContext } from '@/components/MiniPayAuthWrapper'
 import { OnboardingTour } from '@/components/OnboardingTour'
 import { 
   User, 
   MapPin, 
   Briefcase, 
-  Target, 
   CheckCircle2, 
   ArrowRight, 
   Sparkles,
-  Award,
-  DollarSign,
-  Users,
-  BookOpen,
   Globe,
-  Search,
-  Bot,
   UserCheck,
   ChevronLeft,
-  FileText
 } from 'lucide-react'
 
 // Popular countries list
@@ -58,7 +47,6 @@ type AccountType = 'freelancer' | 'client' | 'both'
 const Onboarding = () => {
   const navigate = useNavigate()
   const { toast } = useToast()
-  const { user } = useAuth()
   const { profile, updateProfile } = useProfile()
   const { setMode } = useUserMode()
   const { states, lgas, loadingStates, loadingLGAs, fetchLGAs } = useNigerianStates()
