@@ -12,9 +12,11 @@ const PostJob = () => {
   const navigate = useNavigate()
   const [open, setOpen] = React.useState(true)
 
+  const returnToJobs = () => navigate('/jobs?tab=jobs')
+
   const handleOpenChange = (next: boolean) => {
     setOpen(next)
-    if (!next) navigate('/jobs')
+    if (!next) returnToJobs()
   }
 
   return (
@@ -48,11 +50,10 @@ const PostJob = () => {
         </div>
       </div>
 
-
       <CreateJobPostDialog
         open={open}
         onOpenChange={handleOpenChange}
-        onSuccess={() => navigate('/jobs')}
+        onSuccess={returnToJobs}
       />
     </div>
   )
