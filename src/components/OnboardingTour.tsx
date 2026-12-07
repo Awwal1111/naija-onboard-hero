@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -11,6 +11,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { detectMiniPaySync } from '@/lib/minipay';
 import { useUserMode } from '@/hooks/useUserMode';
+import { useProfile } from '@/hooks/useProfile';
 
 // SYNC detection at module load
 const isMiniPayEnv = detectMiniPaySync().isMiniPay;
@@ -165,8 +166,9 @@ export const OnboardingTour = () => {
 const OnboardingTourInternal = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
-  const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
+  const { profile, loading: profileLoading } = useProfile();
   const { mode } = useUserMode();
 
   // Get role-specific steps
@@ -182,7 +184,9 @@ const OnboardingTourInternal = () => {
   }, [mode]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || profileLoading) return;
+    // The profile setup form must never be covered by the product tour.
+    if (location.pathname === '/onboarding' || profile?.onboarding_completed !== true) return;
 
     // Already dismissed this tour
     const hasCompletedOnboarding = localStorage.getItem(`onboarding_${user.id}`);
@@ -201,7 +205,7 @@ const OnboardingTourInternal = () => {
 
     const timer = setTimeout(() => setIsOpen(true), 2000);
     return () => clearTimeout(timer);
-  }, [user]);
+  }, [user?.id, user?.created_at, profileLoading, profile?.onboarding_completed, location.pathname]);
 
   const handleNext = () => {
     if (currentStep < steps.length - 1) {
@@ -222,21 +226,13 @@ const OnboardingTourInternal = () => {
     setIsOpen(false);
   };
 
-  const handleAction = () => {
-    const step = steps[currentStep];
-    if (step.path) {
-      handleComplete();
-      navigate(step.path);
-    } else {
-      handleNext();
-    }
-  };
+  const handleAction = () => handleNext();
 
   const progress = ((currentStep + 1) / steps.length) * 100;
   const step = steps[currentStep];
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (open) setIsOpen(true); else handleSkip(); }}>
       <DialogContent className="sm:max-w-md">
         <button 
           onClick={handleSkip}
@@ -291,7 +287,7 @@ const OnboardingTourInternal = () => {
               onClick={handleAction}
               className="flex-1"
             >
-              {step.action || (currentStep === steps.length - 1 ? "Get Started" : "Next")}
+              {currentStep === steps.length - 1 ? "Get Started" : "Next"}
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
           </div>
