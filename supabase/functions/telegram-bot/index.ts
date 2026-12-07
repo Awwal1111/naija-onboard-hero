@@ -1,6 +1,7 @@
 import { aiFetch } from "../_shared/ai-fallback.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { timingSafeEqual } from "../_shared/otp.ts";
 
 const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -11,6 +12,7 @@ const CELO_MASTER_WALLET = Deno.env.get("CELO_MASTER_WALLET_ADDRESS")!;
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 interface TelegramUpdate {
+  update_id?: number;
   message?: {
     chat: { id: number; type?: string; title?: string };
     from?: { first_name?: string; last_name?: string; username?: string; id: number };
@@ -52,6 +54,20 @@ const dailyTips = [
 
 serve(async (req) => {
   try {
+    // Only Telegram may call this webhook. This function runs with verify_jwt
+    // off and a service-role client, so without this check anyone who knows the
+    // URL could forge an update "from" any linked user. Register the webhook
+    // with the same value: setWebhook?secret_token=<TELEGRAM_WEBHOOK_SECRET>.
+    const expectedSecret = Deno.env.get("TELEGRAM_WEBHOOK_SECRET");
+    if (!expectedSecret) {
+      console.error("TELEGRAM_WEBHOOK_SECRET is not set; refusing all webhook calls");
+      return new Response("Webhook not configured", { status: 503 });
+    }
+    const providedSecret = req.headers.get("x-telegram-bot-api-secret-token") ?? "";
+    if (!timingSafeEqual(providedSecret, expectedSecret)) {
+      return new Response("Forbidden", { status: 403 });
+    }
+
     let update: TelegramUpdate;
     try {
       const text = await req.text();
@@ -65,7 +81,8 @@ serve(async (req) => {
       return new Response("OK", { status: 200 });
     }
 
-    console.log("Telegram update received:", JSON.stringify(update));
+    // Log only the id: full updates contain names, phone contacts and message text.
+    console.log("Telegram update received:", update?.update_id);
 
     // Handle channel posts with AI
     if (update.channel_post) {

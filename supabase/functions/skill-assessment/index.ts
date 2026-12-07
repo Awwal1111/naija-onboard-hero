@@ -1,5 +1,7 @@
 import { aiFetch } from "../_shared/ai-fallback.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getAuthenticatedUserId } from "../_shared/caller-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,10 +14,26 @@ serve(async (req) => {
   }
 
   try {
-    const { skill, userId } = await req.json();
-    
-    if (!skill) {
-      throw new Error("Skill name is required");
+    // Each call spends AI credits, so require a signed-in user. The public anon
+    // key alone passes the gateway's JWT check, which is why this is needed.
+    const admin = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    );
+    if (!(await getAuthenticatedUserId(admin, req))) {
+      return new Response(
+        JSON.stringify({ error: "Authentication required" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const { skill } = await req.json();
+
+    if (typeof skill !== "string" || skill.trim().length === 0 || skill.length > 80) {
+      return new Response(
+        JSON.stringify({ error: "Skill name is required (max 80 characters)" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
