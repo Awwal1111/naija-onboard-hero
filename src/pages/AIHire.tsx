@@ -811,7 +811,8 @@ export default function AIHire() {
               </Button>
             </div>
           ) : (
-            <div className="flex gap-2">
+            <div className="space-y-2">
+              <div className="flex gap-2">
               <BrandInput
                 placeholder={HIRING_QUESTIONS[currentStep]?.placeholder || "Type your answer..."}
                 value={input}
@@ -828,6 +829,7 @@ export default function AIHire() {
               <Button variant="ghost" size="sm" onClick={() => searchJobsWithAgent(input.trim())} disabled={loading}>
                 <Briefcase className="h-4 w-4 mr-2" /> Find jobs instead
               </Button>
+              </div>
             </div>
           )}
         </div>
