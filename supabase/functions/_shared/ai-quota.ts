@@ -24,7 +24,7 @@ export async function enforceAiRequestQuota(supabase: {
         resetAt: data.reset_at,
         isPremium: data.is_premium,
       }),
-      { status: 429, headers: { "Content-Type": "application/json" } },
+      { status: 429, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } },
     );
   }
 
