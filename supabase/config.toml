@@ -75,6 +75,10 @@ verify_jwt = true
 [functions.ai-assistant]
 verify_jwt = false
 
+# The handler also validates the signed-in user's claims before accessing profile data.
+[functions.unified-agent]
+verify_jwt = true
+
 [functions.ai-chat]
 verify_jwt = false
 
