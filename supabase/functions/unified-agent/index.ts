@@ -41,6 +41,27 @@ function cleanValue(value: unknown, maxLength = 500): string | null {
   return cleaned;
 }
 
+type NavigationLink = { label: string; path: string; description: string };
+
+function resolveNavigationLinks(message: string): NavigationLink[] {
+  const text = message.toLowerCase();
+  // These destinations are verified against the application's React Router routes.
+  const routes: Array<{ test: RegExp; link: NavigationLink }> = [
+    { test: /\b(post|create|publish|list)\b.{0,25}\b(job|vacancy|position)\b|\bhow (?:do|can) i (?:post|create) (?:a )?job\b/, link: { label: "Open Post a Job", path: "/post-job", description: "Create a job listing" } },
+    { test: /\b(post|create|publish|offer)\b.{0,25}\b(gig|service)\b|\bhow (?:do|can) i (?:post|create) (?:a )?gig\b/, link: { label: "Open Post a Gig", path: "/post-gig", description: "Publish a service" } },
+    { test: /\b(find|browse|search|see)\b.{0,25}\b(jobs?|vacancies|openings)\b|\bjob opportunities\b/, link: { label: "Browse Jobs", path: "/jobs", description: "Explore available jobs" } },
+    { test: /\b(find|browse|search|see)\b.{0,25}\b(gigs?|services)\b/, link: { label: "Browse Gigs", path: "/gigs", description: "Explore services" } },
+    { test: /\b(find|browse|search|connect with)\b.{0,25}\b(experts?|professionals|talent)\b|\bbecome an expert\b/, link: { label: "Find Experts", path: "/experts", description: "Browse professional profiles" } },
+    { test: /\b(wallet|naijacoin|nc balance)\b/, link: { label: "Open Wallet", path: "/wallet", description: "View your wallet area" } },
+    { test: /\b(notification|alerts?)\b/, link: { label: "View Notifications", path: "/notifications", description: "Open your notifications" } },
+    { test: /\b(inbox|messages?|chat)\b/, link: { label: "Open Inbox", path: "/inbox", description: "View your conversations" } },
+    { test: /\b(my profile|edit profile|profile settings)\b/, link: { label: "Open My Profile", path: "/profile", description: "View or manage your profile" } },
+    { test: /\b(orders?|my orders)\b/, link: { label: "View Orders", path: "/orders", description: "Review your orders" } },
+  ];
+  const match = routes.find(({ test }) => test.test(text));
+  return match ? [match.link] : [];
+}
+
 function normalizeSearch(value: unknown, maxLength = 120): string {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
@@ -352,6 +373,7 @@ You can report current account activity only when the account_overview action ha
 Supported profile edits are limited to: name, profession, bio, username, business name, WhatsApp number, Facebook URL, Google Meet link, state, LGA, and area. To request one, tell the user to send: “Update my [field] to [value]”. The system will show a separate confirmation step before any write.
 Never execute or facilitate wallet, NC, withdrawal, transfer, SafePay, verification, identity, role, premium, security, admin, deletion, or account-restriction changes.
 If a user asks for a sensitive action, explain that it requires the platform's normal secure workflow and cannot be done by AI.
+Use only the verified in-app navigation destinations supplied by the platform. Never invent routes or URLs. A separate navigation button may appear below your answer when the user's question matches a verified destination.
 Platform guide:
 ${platformGuide}
 Authenticated profile context:
@@ -381,7 +403,7 @@ ${JSON.stringify(trustedProfile)}`;
     const result = await response.json();
     const answer = result.choices?.[0]?.message?.content;
     if (typeof answer !== "string" || !answer.trim()) return json({ error: "The AI returned an empty response." }, 502);
-    return json({ success: true, response: answer.trim() });
+    return json({ success: true, response: answer.trim(), navigationLinks: resolveNavigationLinks(message) });
   } catch (error) {
     console.error("Unified agent error:", error);
     return json({ error: "The AI Agent is temporarily unavailable." }, 500);
