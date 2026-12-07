@@ -9,7 +9,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/useProfile'
 import { supabase } from '@/integrations/supabase/client'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { detectMiniPaySync } from '@/lib/minipay'
 
 // SYNC detection at module load
@@ -23,6 +23,7 @@ interface Message {
   proposedAction?: { type: 'update_profile'; field: string; label: string; value: string }
   jobs?: { id: string; title: string; company: string | null; location: string | null; remote: boolean; origin: string; url: string }[]
   externalSearches?: { source: string; url: string; description: string }[]
+  navigationLinks?: { label: string; path: string; description: string }[]
 }
 
 interface SmartAIAssistantProps {
@@ -48,6 +49,7 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
   const { profile, refetch: refetchProfile } = useProfile()
   const { toast } = useToast()
   const location = useLocation()
+  const navigate = useNavigate()
   
   const [isOpen, setIsOpen] = useState(false)
   const [isMinimized, setIsMinimized] = useState(false)
@@ -179,7 +181,8 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
         content: data.response || data.error || 'Sorry, I couldn\'t process that. Try again! 😊',
         timestamp: new Date(),
         jobs: data.jobs || undefined,
-        externalSearches: data.externalSearches || undefined
+        externalSearches: data.externalSearches || undefined,
+        navigationLinks: Array.isArray(data.navigationLinks) ? data.navigationLinks : undefined
       }
 
       setMessages(prev => [...prev, assistantMessage])
@@ -381,6 +384,23 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
                     {msg.type === 'assistant' ? (
                       <>
                         <ChatMarkdown text={msg.content} />
+                        {msg.navigationLinks && msg.navigationLinks.length > 0 && (
+                          <div className="mt-3 flex flex-col gap-2">
+                            {msg.navigationLinks.map((link) => (
+                              <Button
+                                key={link.path}
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="w-full justify-between"
+                                onClick={() => navigate(link.path)}
+                              >
+                                <span>{link.label}</span>
+                                <span aria-hidden="true">→</span>
+                              </Button>
+                            ))}
+                          </div>
+                        )}
                         {msg.jobs && (
                           <div className="mt-3 space-y-2">
                             {msg.jobs.map(job => (
