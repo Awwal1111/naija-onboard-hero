@@ -189,7 +189,7 @@ export default function AIHire() {
     }])
     try {
       const { data, error } = await supabase.functions.invoke('unified-agent', {
-        body: { action: 'search_jobs', query, location: 'Nigeria' }
+        body: { action: 'search_jobs', query }
       })
       if (error) throw error
       setMessages(prev => [...prev, {
