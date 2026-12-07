@@ -158,14 +158,6 @@ export const QUICK_ACTION_FEATURES: FeatureItem[] = [
     description: 'Browse verified experts'
   },
   { 
-    id: 'ai-hire', 
-    label: 'AI Hire', 
-    path: '/ai-hire', 
-    icon: Bot, 
-    roles: ['client', 'both'],
-    description: 'Get AI hiring assistance'
-  },
-  { 
     id: 'client-dashboard', 
     label: 'Hiring Hub', 
     path: '/client-dashboard', 
@@ -255,7 +247,6 @@ export const ONBOARDING_STEPS = {
   client: [
     { title: 'Find Experts', description: 'Discover verified professionals for your projects.', icon: 'Users', path: '/experts' },
     { title: 'Post a Job', description: 'Describe your project and receive proposals.', icon: 'Plus', path: '/post-job' },
-    { title: 'AI Hiring Assistant', description: 'Let our AI help you find the perfect freelancer.', icon: 'Bot', path: '/ai-hire' },
     { title: 'Your Hiring Hub', description: 'Track spending, manage orders, and review applications.', icon: 'BarChart3', path: '/client-dashboard' },
     { title: 'SafePay Escrow', description: 'Secure payments with milestone-based releases.', icon: 'Shield', path: '/orders' }
   ],
