@@ -1,3 +1,4 @@
+import { enforceAiRequestQuota } from "../_shared/ai-quota.ts";
 import { aiFetch } from "../_shared/ai-fallback.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -58,6 +59,14 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: 'Invalid or expired token', success: false }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const quotaResponse = await enforceAiRequestQuota(supabase);
+    if (quotaResponse) {
+      return new Response(quotaResponse.body, {
+        status: quotaResponse.status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 

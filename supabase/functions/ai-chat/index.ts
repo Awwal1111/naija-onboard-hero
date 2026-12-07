@@ -1,3 +1,4 @@
+import { enforceAiRequestQuota } from "../_shared/ai-quota.ts";
 import { aiFetch } from "../_shared/ai-fallback.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
@@ -247,6 +248,9 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    const quotaResponse = await enforceAiRequestQuota(supabaseClient);
+    if (quotaResponse) return quotaResponse;
 
     const { messages, action, imageAttachment, searchQuery, generateAudio } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");

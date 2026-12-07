@@ -6,8 +6,15 @@ import { BrandInput } from '@/components/ui/brand-input';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
-import { usePremiumGate } from '@/hooks/usePremiumGate';
+import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
+
+
+async function getAiRequestHeaders() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) throw new Error('Your session expired. Please sign in again.');
+  return { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` };
+}
 
 interface Message {
   role: 'user' | 'assistant';
@@ -22,7 +29,6 @@ interface Message {
 
 const AIChatInterface = () => {
   const { toast } = useToast();
-  const { enforce } = usePremiumGate();
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'assistant',
@@ -147,10 +153,7 @@ const AIChatInterface = () => {
       
       const resp = await fetch(CHAT_URL, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
+        headers: await getAiRequestHeaders(),
         body: JSON.stringify({ 
           messages: [{ role: 'assistant', content: text }],
           action: 'text_to_speech'
@@ -202,10 +205,7 @@ const AIChatInterface = () => {
     
     const resp = await fetch(CHAT_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-      },
+      headers: await getAiRequestHeaders(),
       body: JSON.stringify({ 
         messages: conversationMessages.map(m => ({
           role: m.role,
@@ -304,10 +304,7 @@ const AIChatInterface = () => {
     
     const resp = await fetch(CHAT_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-      },
+      headers: await getAiRequestHeaders(),
       body: JSON.stringify({ 
         messages: [{ role: 'user', content: prompt }],
         action: 'generate_image'
@@ -342,9 +339,6 @@ const AIChatInterface = () => {
 
   const handleSend = async () => {
     if ((!input.trim() && !selectedImage) || isLoading) return;
-    const ok = await enforce('ai_use', 3, 24, 'AI messages');
-    if (!ok) return;
-
 
     const userMessage: Message = {
       role: 'user',

@@ -3,7 +3,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useToast } from '@/hooks/use-toast';
-import { usePremiumGate } from '@/hooks/usePremiumGate';
+
+
+async function getAiRequestHeaders() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) throw new Error('Your session expired. Please sign in again.');
+  return { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` };
+}
 
 export interface CopilotSettings {
   id: string;
@@ -103,7 +109,6 @@ export const useAICopilot = () => {
   const { user } = useAuth();
   const { profile } = useProfile();
   const { toast } = useToast();
-  const { enforce } = usePremiumGate();
   const [settings, setSettings] = useState<CopilotSettings | null>(null);
   const [messages, setMessages] = useState<CopilotMessage[]>([]);
   const [savedOutputs, setSavedOutputs] = useState<SavedOutput[]>([]);
@@ -197,9 +202,6 @@ export const useAICopilot = () => {
 
   const sendMessage = async (content: string, attachments?: { type: string; url: string }[]) => {
     if (!user || !content.trim()) return;
-    const ok = await enforce('ai_use', 3, 24, 'AI Copilot messages');
-    if (!ok) return;
-
 
     // Check if this is an action-based request (non-streaming)
     const detectedAction = detectAction(content);
@@ -289,10 +291,7 @@ export const useAICopilot = () => {
           `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-copilot`,
           {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-            },
+            headers: await getAiRequestHeaders(),
             body: JSON.stringify(requestBody)
           }
         );
@@ -343,10 +342,7 @@ export const useAICopilot = () => {
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-copilot`,
         {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
+          headers: await getAiRequestHeaders(),
           body: JSON.stringify({
             message: content,
             context: {
@@ -526,10 +522,7 @@ export const useAICopilot = () => {
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-copilot`,
         {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
+          headers: await getAiRequestHeaders(),
           body: JSON.stringify({
             action: `generate_${type}`,
             prompt,
