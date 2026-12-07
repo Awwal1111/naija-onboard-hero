@@ -97,7 +97,6 @@ const Me: React.FC = () => {
       tiles: [
         { label: 'Mini apps', path: '/mini-apps', icon: LayoutGrid, tint: 'bg-fuchsia-500/10 text-fuchsia-600' },
         { label: 'Digital products', path: '/digital-products', icon: ShoppingBag, tint: 'bg-green-500/10 text-green-600' },
-        { label: 'AI assistant', path: '/ai-hire', icon: Bot, tint: 'bg-primary/10 text-primary' },
         ...(isFreelancer ? [{ label: 'Work diary', path: '/work-diary', icon: Timer, tint: 'bg-cyan-500/10 text-cyan-600' }] : []),
       ],
     },
