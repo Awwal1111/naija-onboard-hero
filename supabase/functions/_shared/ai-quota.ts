@@ -8,7 +8,7 @@ export async function enforceAiRequestQuota(supabase: {
     console.error("[ai-quota] Could not verify request allowance:", error?.message || "No quota response");
     return new Response(
       JSON.stringify({ error: "AI usage limit could not be verified. Please try again shortly." }),
-      { status: 503, headers: { "Content-Type": "application/json" } },
+      { status: 503, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } },
     );
   }
 
