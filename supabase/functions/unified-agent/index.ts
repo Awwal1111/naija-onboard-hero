@@ -45,6 +45,16 @@ function normalizeSearch(value: unknown, maxLength = 120): string {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
 
+function extractJobQuery(message: string): string {
+  return message
+    .replace(/^\s*(?:please\s+)?(?:can you\s+)?(?:find|search|show|look for|discover)\s+/i, "")
+    .replace(/\b(?:me|some|remote|jobs?|vacancies|openings|work opportunities)\b/gi, " ")
+    .replace(/^\s*(?:for|as|in)\s+/i, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
+}
+
 function isJobSearchRequest(message: string): boolean {
   return /\b(find|search|show|look for|discover)\b.{0,40}\b(jobs?|vacancies|openings|work opportunities)\b|\b(remote jobs?|job openings|vacancies)\b/i.test(message);
 }
@@ -169,7 +179,7 @@ serve(async (req) => {
     const rawMessage = normalizeSearch(body?.message, 4000);
     const shouldSearchJobs = requestedAction === "search_jobs" || isJobSearchRequest(rawMessage);
     if (shouldSearchJobs) {
-      const query = normalizeSearch(body?.query, 120) || rawMessage.replace(/^(please\s+)?(find|search|show|look for|discover)\s+(me\s+)?(some\s+)?(jobs?|vacancies|openings|work opportunities)(\s+(for|as))?\s*/i, "").trim();
+      const query = normalizeSearch(body?.query, 120) || extractJobQuery(rawMessage);
       const location = normalizeSearch(body?.location, 80);
       const remoteOnly = body?.remoteOnly === true || /\bremote\b/i.test(rawMessage);
       const result = await searchPlatformJobs(supabase, query, location, remoteOnly);
