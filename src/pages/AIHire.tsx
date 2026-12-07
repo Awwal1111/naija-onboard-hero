@@ -787,6 +787,15 @@ export default function AIHire() {
                 Browse All Freelancers
               </Button>
               <Button
+                variant="ghost"
+                className="flex-1"
+                onClick={() => searchJobsWithAgent(input.trim())}
+                disabled={loading}
+              >
+                <Briefcase className="h-4 w-4 mr-2" />
+                Find jobs
+              </Button>
+              <Button
                 className="flex-1"
                 onClick={handleCompleteOnboarding}
                 disabled={loading}
