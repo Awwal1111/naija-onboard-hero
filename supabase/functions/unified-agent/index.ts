@@ -41,6 +41,70 @@ function cleanValue(value: unknown, maxLength = 500): string | null {
   return cleaned;
 }
 
+function normalizeSearch(value: unknown, maxLength = 120): string {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+function isJobSearchRequest(message: string): boolean {
+  return /\\b(find|search|show|look for|discover)\\b.{0,40}\\b(jobs?|vacancies|openings|work opportunities)\\b|\\b(remote jobs?|job openings|vacancies)\\b/i.test(message);
+}
+
+function externalJobSearchLinks(query: string, location: string) {
+  const q = [query, location].filter(Boolean).join(" ");
+  const google = (site: string) => `https://www.google.com/search?q=${encodeURIComponent(`site:${site} ${q} jobs`)}`;
+  return [
+    { source: "Jobberman", url: google("jobberman.com"), description: "Search Nigerian job listings" },
+    { source: "LinkedIn Jobs", url: `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(query || "jobs")}&location=${encodeURIComponent(location || "Nigeria")}`, description: "Search professional and remote roles" },
+    { source: "Indeed", url: `https://www.indeed.com/jobs?q=${encodeURIComponent(query || "jobs")}&l=${encodeURIComponent(location || "Nigeria")}`, description: "Search international and local vacancies" },
+    { source: "Remote OK", url: google("remoteok.com"), description: "Search remote-first roles" },
+    { source: "Wellfound", url: google("wellfound.com/jobs"), description: "Search startup jobs" },
+  ];
+}
+
+async function searchPlatformJobs(supabase: any, query: string, location: string, remoteOnly: boolean) {
+  const { data, error } = await supabase
+    .from("job_posts")
+    .select("id,title,description,company_name,location,job_type,experience_level,budget_min,budget_max,currency,required_skills,application_deadline,is_remote,industry,created_at,source,external_url")
+    .eq("status", "open")
+    .eq("moderation_status", "approved")
+    .order("created_at", { ascending: false })
+    .limit(150);
+  if (error) throw error;
+
+  const terms = query.toLowerCase().split(/[^a-z0-9+#.]+/).filter((term) => term.length > 2);
+  const place = location.toLowerCase();
+  const jobs = (data ?? []).filter((job: any) => {
+    const searchable = [job.title, job.description, job.company_name, job.industry, ...(job.required_skills ?? [])].join(" ").toLowerCase();
+    const queryMatch = terms.length === 0 || terms.some((term) => searchable.includes(term));
+    const locationMatch = !place || String(job.location ?? "").toLowerCase().includes(place);
+    const remoteMatch = !remoteOnly || job.is_remote === true;
+    return queryMatch && locationMatch && remoteMatch;
+  }).slice(0, 10).map((job: any) => {
+    const externalUrl = typeof job.external_url === "string" && /^https?:\\/\\//i.test(job.external_url) ? job.external_url : null;
+    return {
+      id: job.id,
+      title: job.title,
+      company: job.company_name,
+      description: String(job.description ?? "").slice(0, 700),
+      location: job.location,
+      jobType: job.job_type,
+      experienceLevel: job.experience_level,
+      budgetMin: job.budget_min,
+      budgetMax: job.budget_max,
+      currency: job.currency,
+      requiredSkills: job.required_skills ?? [],
+      deadline: job.application_deadline,
+      remote: job.is_remote === true,
+      industry: job.industry,
+      source: job.source || "NaijaLancers",
+      origin: externalUrl ? "External listing indexed on NaijaLancers" : "NaijaLancers",
+      url: externalUrl || `https://www.naijalancers.name.ng/p/job/${job.id}`,
+      createdAt: job.created_at,
+    };
+  });
+  return { jobs, total: jobs.length };
+}
+
 function detectProfileUpdate(message: string): { field: EditableColumn; value: string; label: EditableLabel } | null {
   const match = message.trim().match(/^(?:please\s+)?(?:update|change|set)\s+my\s+(name|profession|bio|username|business name|whatsapp number|facebook url|google meet link|state|lga|area)\s+to\s+([\s\S]{1,500})$/i);
   if (!match) return null;
@@ -99,6 +163,27 @@ serve(async (req) => {
       }
       if (!data) return json({ error: "Your profile was not found; no changes were made." }, 404);
       return json({ success: true, action: "profile_updated", profile: data, response: "Your profile has been updated." });
+    }
+
+    const requestedAction = normalizeSearch(body?.action, 40);
+    const rawMessage = normalizeSearch(body?.message, 4000);
+    const shouldSearchJobs = requestedAction === "search_jobs" || isJobSearchRequest(rawMessage);
+    if (shouldSearchJobs) {
+      const query = normalizeSearch(body?.query, 120) || rawMessage.replace(/^(please\\s+)?(find|search|show|look for|discover)\\s+(me\\s+)?(some\\s+)?(jobs?|vacancies|openings|work opportunities)(\\s+(for|as))?\\s*/i, "").trim();
+      const location = normalizeSearch(body?.location, 80);
+      const remoteOnly = body?.remoteOnly === true || /\\bremote\\b/i.test(rawMessage);
+      const result = await searchPlatformJobs(supabase, query, location, remoteOnly);
+      return json({
+        success: true,
+        action: "search_jobs",
+        response: result.jobs.length
+          ? `I found ${result.jobs.length} open, approved job listings on NaijaLancers. I also included external job-board searches so you can widen your search.`
+          : "I couldn't find matching approved listings on NaijaLancers yet. Try a broader keyword or use the external job-board searches below.",
+        source: "NaijaLancers",
+        jobs: result.jobs,
+        externalSearches: externalJobSearchLinks(query, location || "Nigeria"),
+        search: { query, location: location || null, remoteOnly },
+      });
     }
 
     const message = cleanValue(body?.message, 4000);
