@@ -1,3 +1,4 @@
+import { enforceAiRequestQuota } from "../_shared/ai-quota.ts";
 import { aiFetch } from "../_shared/ai-fallback.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -37,6 +38,9 @@ serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
+
+    const quotaResponse = await enforceAiRequestQuota(supabase);
+    if (quotaResponse) return quotaResponse;
 
     const { message, context, userProfile } = await req.json();
     console.log('AI Assistant request:', { message, context, userId: claimsData.claims.sub });
