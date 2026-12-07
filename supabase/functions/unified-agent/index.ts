@@ -127,7 +127,7 @@ function detectProfileUpdate(message: string): { field: EditableColumn; value: s
 
 
 function isAccountOverviewRequest(message: string): boolean {
-  return /\\b(check|show|list|find|do i have|any new|what(?:'s| is| are)|summari[sz]e|has anyone|have i received|did anyone send|what needs attention|pending)\\b.{0,70}\\b(notifications?|contracts?|hire offers?|orders?|work|activity)\\b|\\b(unread notifications?|pending contracts?|active contracts?|my orders?|my contracts?)\\b/i.test(message);
+  return /\b(check|show|list|find|do i have|any new|what(?:'s| is| are)|summari[sz]e|has anyone|have i received|did anyone send|what needs attention|pending)\b.{0,70}\b(notifications?|contracts?|hire offers?|orders?|work|activity)\b|\b(unread notifications?|pending contracts?|active contracts?|my orders?|my contracts?)\b/i.test(message);
 }
 
 async function getAccountOverview(supabase: any, userId: string) {
@@ -186,23 +186,23 @@ async function getAccountOverview(supabase: any, userId: string) {
     notifications.length
       ? "Recent notifications: " + notifications.slice(0, 5).map((item: any) =>
           `- ${item.title}: ${item.message} (${item.read_at ? "read" : "unread"})`
-        ).join("\\n")
+        ).join("\n")
       : "No recent notifications were found.",
     `Contracts: ${pendingContracts.length} awaiting signature or changes, ${activeContracts.length} active, ${contracts.length} total recent contracts.`,
     pendingContracts.length
       ? "Contracts needing attention: " + pendingContracts.slice(0, 5).map((item: any) =>
           `- ${item.title} — ${item.status.replace(/_/g, " ")}${item.deadline ? `; deadline ${new Date(item.deadline).toLocaleDateString("en-NG")}` : ""}`
-        ).join("\\n")
+        ).join("\n")
       : "No contracts currently awaiting your action were found.",
     `Gig orders: ${orders.length} recent; ${needsAttentionOrders.length} may need attention.`,
     needsAttentionOrders.length
       ? "Orders to review: " + needsAttentionOrders.slice(0, 5).map((item: any) =>
           `- ${item.title} — ${item.status.replace(/_/g, " ")}`
-        ).join("\\n")
+        ).join("\n")
       : "No recent gig orders appear to need immediate attention.",
   ];
 
-  return lines.join("\\n\\n");
+  return lines.join("\n\n");
 }
 
 serve(async (req) => {
