@@ -27,6 +27,7 @@ import { NCConverter } from '@/components/NCConverter'
 import { BannerAd } from '@/components/ads/BannerAd'
 import { FeedAd } from '@/components/ads/FeedAd'
 import { supabase } from '@/integrations/supabase/client'
+import { isQualifyingFirstTransaction, isQualifyingCryptoDeposit } from '@/lib/firstTransactionQualification'
 import { FeedSkeleton } from '@/components/FeedSkeleton'
 import CreatePostBar from '@/components/CreatePostBar'
 
@@ -91,46 +92,75 @@ const MainFeed = () => {
     return () => window.clearTimeout(timer)
   }, [user?.id, loading])
 
-  // Check if user should see the platform rating prompt
+  // Ask for a platform rating only after a genuine, completed incoming transaction.
+  // Wallet balance alone is not proof: signup bonuses and promotional credits can
+  // create a balance without the user ever depositing or receiving money.
   useEffect(() => {
     if (!user || !profile) return
-    const p = profile as any
 
-    // Quick localStorage gate — avoids any async work if already rated/skipped
     if (localStorage.getItem('platform_rated') === 'true') return
 
     const localSkip = localStorage.getItem('rating_skipped_at')
     if (localSkip) {
       const skippedAt = new Date(localSkip).getTime()
-      if (Date.now() - skippedAt < 30 * 24 * 60 * 60 * 1000) return
+      if (Number.isFinite(skippedAt) && Date.now() - skippedAt < 30 * 24 * 60 * 60 * 1000) return
     }
 
-    // Check DB to see if user already submitted a rating
-    const checkRating = async () => {
+    let cancelled = false
+    let promptTimer: ReturnType<typeof setTimeout> | undefined
+
+    const checkRatingEligibility = async () => {
       try {
-        const { data } = await supabase
-          .from('platform_ratings' as any)
-          .select('id')
-          .eq('user_id', user.id)
-          .limit(1) as any
-        if (data && data.length > 0) {
+        const [ratingResult, walletResult, cryptoResult] = await Promise.all([
+          supabase
+            .from('platform_ratings' as any)
+            .select('id')
+            .eq('user_id', user.id)
+            .limit(1) as any,
+          supabase
+            .from('wallet_transactions')
+            .select('kind, amount, status')
+            .eq('user_id', user.id)
+            .eq('status', 'completed')
+            .gt('amount', 0)
+            .limit(100),
+          supabase
+            .from('crypto_transactions')
+            .select('transaction_type, status, nc_amount')
+            .eq('user_id', user.id)
+            .eq('status', 'completed')
+            .eq('transaction_type', 'deposit')
+            .limit(100)
+        ])
+
+        if (cancelled) return
+
+        if (ratingResult.data?.length) {
           localStorage.setItem('platform_rated', 'true')
           return
         }
-      } catch {
-        // If table doesn't exist or query fails, skip silently
-      }
 
-      // Show if user has some activity
-      const hasActivity = (p.completed_jobs_count > 0) || (p.total_earnings > 0) || (p.wallet_balance > 0)
-      if (hasActivity) {
-        const timer = setTimeout(() => setShowRatingDialog(true), 3000)
-        return () => clearTimeout(timer)
+        const hasRealIncomingTransaction =
+          (walletResult.data || []).some(isQualifyingFirstTransaction)
+          || (cryptoResult.data || []).some(isQualifyingCryptoDeposit)
+
+        if (hasRealIncomingTransaction) {
+          promptTimer = window.setTimeout(() => {
+            if (!cancelled) setShowRatingDialog(true)
+          }, 3000)
+        }
+      } catch (error) {
+        // A failed eligibility check must never show a false "first transaction" prompt.
+        console.warn('Could not verify first transaction for rating prompt:', error)
       }
     }
-    checkRating()
-  }, [user, profile])
 
+    void checkRatingEligibility()
+    return () => {
+      cancelled = true
+      if (promptTimer) window.clearTimeout(promptTimer)
+    }
+  }, [user?.id, profile?.user_id])
 
   const feedSuggestions = [
     "How do I create an engaging post?",
