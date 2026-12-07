@@ -24,6 +24,7 @@ interface Message {
   jobs?: { id: string; title: string; company: string | null; location: string | null; remote: boolean; origin: string; url: string }[]
   externalSearches?: { source: string; url: string; description: string }[]
   navigationLinks?: { label: string; path: string; description: string }[]
+  followUpPrompts?: { label: string; prompt: string }[]
 }
 
 interface SmartAIAssistantProps {
@@ -182,7 +183,8 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
         timestamp: new Date(),
         jobs: data.jobs || undefined,
         externalSearches: data.externalSearches || undefined,
-        navigationLinks: Array.isArray(data.navigationLinks) ? data.navigationLinks : undefined
+        navigationLinks: Array.isArray(data.navigationLinks) ? data.navigationLinks : undefined,
+        followUpPrompts: Array.isArray(data.followUpPrompts) ? data.followUpPrompts : undefined
       }
 
       setMessages(prev => [...prev, assistantMessage])
@@ -399,6 +401,26 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
                                 <span aria-hidden="true">→</span>
                               </Button>
                             ))}
+                          </div>
+                        )}
+                        {msg.followUpPrompts && msg.followUpPrompts.length > 0 && (
+                          <div className="mt-3 space-y-2">
+                            <p className="text-xs font-medium text-muted-foreground">What would you like to do next?</p>
+                            <div className="flex flex-wrap gap-2">
+                              {msg.followUpPrompts.map((item) => (
+                                <Button
+                                  key={item.label}
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={isLoading}
+                                  onClick={() => handleSuggestionClick(item.prompt)}
+                                >
+                                  {item.label}
+                                </Button>
+                              ))}
+                            </div>
+                            <p className="text-[11px] text-muted-foreground">Choose an option to prepare your next message. You can review it before sending.</p>
                           </div>
                         )}
                         {msg.jobs && (
