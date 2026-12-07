@@ -308,8 +308,10 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
         <div 
           ref={dragRef}
           className={`fixed z-[70] ${
-            isMobile 
-              ? 'inset-x-2 bottom-20 top-16' // Mobile: full screen with padding
+            isMobile
+              ? isMinimized
+                ? 'right-3 bottom-24 w-auto'
+                : 'inset-x-2 bottom-20 top-16'
               : ''
           }`}
           style={!isMobile ? { 
@@ -320,7 +322,7 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
           onMouseDown={handleMouseDown}
         >
           <Card className={`${
-            isMobile ? 'w-full h-full' : 'w-96'
+            isMobile ? (isMinimized ? 'w-auto min-w-[220px]' : 'w-full h-full') : 'w-96'
           } shadow-2xl border-2 border-primary/30 bg-background ${
             isMinimized ? 'h-16' : isMobile ? 'h-full' : 'h-[500px]'
           } transition-all duration-300 flex flex-col overflow-hidden`}>
@@ -338,26 +340,30 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
                 variant="ghost"
                 size="sm"
                 onClick={() => setIsMinimized(!isMinimized)}
-                className="h-6 w-6 p-0 text-white hover:bg-white/20"
+                aria-label={isMinimized ? 'Restore AI chat' : 'Minimize AI chat'}
+                title={isMinimized ? 'Restore chat' : 'Minimize chat'}
+                className="h-10 w-10 min-w-10 p-0 rounded-lg text-white hover:bg-white/20"
               >
-                {isMinimized ? <Maximize2 className="h-3 w-3" /> : <Minimize2 className="h-3 w-3" />}
+                {isMinimized ? <Maximize2 className="h-5 w-5" /> : <Minimize2 className="h-5 w-5" />}
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setIsOpen(false)}
-                className="h-6 w-6 p-0 text-white hover:bg-white/20"
+                aria-label="Close AI chat"
+                title="Close chat"
+                className="h-10 w-10 min-w-10 p-0 rounded-lg text-white hover:bg-white/20"
               >
-                <X className="h-3 w-3" />
+                <X className="h-5 w-5" />
               </Button>
             </div>
           </div>
         </CardHeader>
 
         {!isMinimized && (
-          <CardContent className={`p-0 flex flex-col ${isMobile ? 'flex-1' : 'h-80'}`}>
+          <CardContent className={`p-0 flex min-h-0 flex-col ${isMobile ? 'flex-1' : 'h-80'}`}>
             {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto p-3 md:p-4 space-y-3 bg-muted/20">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y p-3 md:p-4 space-y-3 bg-muted/20" style={{ WebkitOverflowScrolling: 'touch' }}>
               {messages.length === 0 && (
                 <div className="text-center py-4">
                   <Sparkles className="h-8 w-8 text-primary mx-auto mb-2" />
