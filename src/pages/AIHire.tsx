@@ -19,7 +19,8 @@ import {
   DollarSign,
   Clock,
   Globe,
-  Package
+  Package,
+  Briefcase
 } from 'lucide-react'
 import { useProfile } from '@/hooks/useProfile'
 import { useAuth } from '@/hooks/useAuth'
@@ -34,6 +35,8 @@ interface Message {
   options?: string[]
   freelancers?: Freelancer[]
   gigs?: Gig[]
+  jobs?: PlatformJob[]
+  externalSearches?: { source: string; url: string; description: string }[]
 }
 
 interface Freelancer {
@@ -64,6 +67,25 @@ interface Gig {
   photo_url: string | null
   match_score: number
   match_reasons: string[]
+}
+
+interface PlatformJob {
+  id: string
+  title: string
+  company: string | null
+  description: string
+  location: string | null
+  jobType: string | null
+  experienceLevel: string | null
+  budgetMin: number | null
+  budgetMax: number | null
+  currency: string | null
+  requiredSkills: string[]
+  deadline: string | null
+  remote: boolean
+  source: string
+  origin: string
+  url: string
 }
 
 interface HiringContext {
@@ -156,6 +178,34 @@ export default function AIHire() {
     }
     setMessages([welcomeMsg])
   }, [profile?.full_name])
+
+  const searchJobsWithAgent = async (query = "") => {
+    if (loading) return
+    setLoading(true)
+    setMessages(prev => [...prev, {
+      id: Date.now().toString(),
+      role: 'user',
+      content: query ? `Find jobs for: ${query}` : 'Find jobs for me',
+    }])
+    try {
+      const { data, error } = await supabase.functions.invoke('unified-agent', {
+        body: { action: 'search_jobs', query }
+      })
+      if (error) throw error
+      setMessages(prev => [...prev, {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: data?.response || 'Here are the job search results.',
+        jobs: data?.jobs || [],
+        externalSearches: data?.externalSearches || [],
+      }])
+    } catch (error) {
+      console.error('AI Hire job search failed:', error)
+      toast({ title: 'Job search unavailable', description: 'Please try again in a moment.', variant: 'destructive' })
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const handleOptionSelect = async (option: string) => {
     await processUserResponse(option)
@@ -624,6 +674,40 @@ export default function AIHire() {
                 </div>
               )}
 
+              {/* Unified agent job discovery: approved NaijaLancers listings and external search links */}
+              {msg.jobs && (
+                <div className="space-y-3 mt-4">
+                  {msg.jobs.map((job) => (
+                    <Card key={job.id} className="p-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm">{job.title}</p>
+                          <p className="text-xs text-muted-foreground">{job.company || 'Employer'} · {job.location || (job.remote ? 'Remote' : 'Location not specified')}</p>
+                          <p className="text-xs text-muted-foreground mt-1">{job.jobType || 'Job'} · {job.experienceLevel || 'Experience not specified'}{job.remote ? ' · Remote' : ''}</p>
+                          {job.requiredSkills?.length > 0 && <p className="text-xs mt-2">Skills: {job.requiredSkills.slice(0, 6).join(', ')}</p>}
+                          <Badge variant="outline" className="mt-2 text-[10px]">{job.origin}</Badge>
+                        </div>
+                        <Button size="sm" variant="outline" asChild>
+                          <a href={job.url} target="_blank" rel="noopener noreferrer">View job</a>
+                        </Button>
+                      </div>
+                    </Card>
+                  ))}
+                  {msg.jobs.length === 0 && <p className="text-xs text-muted-foreground">No matching approved listings were found inside NaijaLancers.</p>}
+                  {msg.externalSearches && msg.externalSearches.length > 0 && (
+                    <div className="rounded-lg border p-3 space-y-2">
+                      <p className="text-xs font-semibold">Search beyond NaijaLancers</p>
+                      {msg.externalSearches.map((source) => (
+                        <a key={source.source} href={source.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-2 text-sm text-primary underline">
+                          <span>{source.source}<span className="block text-xs text-muted-foreground no-underline">{source.description}</span></span>
+                          <ArrowRight className="h-4 w-4 shrink-0" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Freelancer Results */}
               {msg.freelancers && msg.freelancers.length > 0 && (
                 <div className="space-y-3 mt-4">
@@ -703,6 +787,15 @@ export default function AIHire() {
                 Browse All Freelancers
               </Button>
               <Button
+                variant="ghost"
+                className="flex-1"
+                onClick={() => searchJobsWithAgent(input.trim())}
+                disabled={loading}
+              >
+                <Briefcase className="h-4 w-4 mr-2" />
+                Find jobs
+              </Button>
+              <Button
                 className="flex-1"
                 onClick={handleCompleteOnboarding}
                 disabled={loading}
@@ -729,6 +822,11 @@ export default function AIHire() {
               />
               <Button onClick={handleSendMessage} disabled={loading || !input.trim()}>
                 <Send className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="flex justify-center mt-2">
+              <Button variant="ghost" size="sm" onClick={() => searchJobsWithAgent(input.trim())} disabled={loading}>
+                <Briefcase className="h-4 w-4 mr-2" /> Find jobs instead
               </Button>
             </div>
           )}

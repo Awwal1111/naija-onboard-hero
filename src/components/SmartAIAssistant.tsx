@@ -20,6 +20,9 @@ interface Message {
   type: 'user' | 'assistant'
   content: string
   timestamp: Date
+  proposedAction?: { type: 'update_profile'; field: string; label: string; value: string }
+  jobs?: { id: string; title: string; company: string | null; location: string | null; remote: boolean; origin: string; url: string }[]
+  externalSearches?: { source: string; url: string; description: string }[]
 }
 
 interface SmartAIAssistantProps {
@@ -42,7 +45,7 @@ const SmartAIAssistant: React.FC<SmartAIAssistantProps> = ({ context }) => {
 // Internal component - only renders in non-MiniPay environments
 const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) => {
   const { user } = useAuth()
-  const { profile } = useProfile()
+  const { profile, refetch: refetchProfile } = useProfile()
   const { toast } = useToast()
   const location = useLocation()
   
@@ -164,16 +167,8 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
     setIsLoading(true)
 
     try {
-      const { data, error } = await supabase.functions.invoke('ai-assistant', {
-        body: {
-          message: userMessage.content,
-          context: getCurrentContext(),
-          userProfile: {
-            full_name: profile?.full_name,
-            profession: profile?.profession,
-            is_expert: profile?.is_expert,
-          }
-        }
+      const { data, error } = await supabase.functions.invoke('unified-agent', {
+        body: { message: userMessage.content, pageContext: getCurrentContext() }
       })
 
       if (error) throw error
@@ -182,7 +177,9 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
         id: (Date.now() + 1).toString(),
         type: 'assistant',
         content: data.response || data.error || 'Sorry, I couldn\'t process that. Try again! 😊',
-        timestamp: new Date()
+        timestamp: new Date(),
+        jobs: data.jobs || undefined,
+        externalSearches: data.externalSearches || undefined
       }
 
       setMessages(prev => [...prev, assistantMessage])
@@ -198,6 +195,36 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
       }
 
       setMessages(prev => [...prev, errorMessage])
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const confirmProposedAction = async (messageId: string, action: NonNullable<Message['proposedAction']>) => {
+    if (isLoading) return
+    setIsLoading(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('unified-agent', {
+        body: { confirm: true, confirmedAction: action }
+      })
+      if (error) throw error
+      setMessages(prev => [
+        ...prev.map(item => item.id === messageId ? { ...item, proposedAction: undefined } : item),
+        {
+          id: (Date.now() + 2).toString(),
+          type: 'assistant',
+          content: data.response || 'The requested profile update was completed.',
+          timestamp: new Date()
+        }
+      ])
+      await refetchProfile()
+    } catch (error) {
+      console.error('AI profile update error:', error)
+      toast({
+        title: 'Update not completed',
+        description: error instanceof Error ? error.message : 'Please try again.',
+        variant: 'destructive'
+      })
     } finally {
       setIsLoading(false)
     }
@@ -345,7 +372,39 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
                       ? 'bg-primary text-primary-foreground'
                       : 'bg-card border border-border text-foreground'
                   }`}>
-                    {msg.type === 'assistant' ? <ChatMarkdown text={msg.content} /> : <div className="whitespace-pre-wrap break-words">{msg.content}</div>}
+                    {msg.type === 'assistant' ? (
+                      <>
+                        <ChatMarkdown text={msg.content} />
+                        {msg.jobs && (
+                          <div className="mt-3 space-y-2">
+                            {msg.jobs.map(job => (
+                              <div key={job.id} className="rounded-md border p-2">
+                                <p className="font-medium text-sm">{job.title}</p>
+                                <p className="text-xs text-muted-foreground">{job.company || 'Employer'} · {job.location || (job.remote ? 'Remote' : 'Location not specified')}</p>
+                                <span className="text-[10px] text-muted-foreground">{job.origin}</span>
+                                <a href={job.url} target="_blank" rel="noopener noreferrer" className="block text-xs text-primary underline mt-1">View job</a>
+                              </div>
+                            ))}
+                            {msg.jobs.length === 0 && <p className="text-xs text-muted-foreground">No matching approved listings were found on NaijaLancers.</p>}
+                            {msg.externalSearches?.map(source => (
+                              <a key={source.source} href={source.url} target="_blank" rel="noopener noreferrer" className="block text-xs text-primary underline">{source.source} — {source.description}</a>
+                            ))}
+                          </div>
+                        )}
+                        {msg.proposedAction && (
+                          <div className="mt-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isLoading}
+                              onClick={() => confirmProposedAction(msg.id, msg.proposedAction!)}
+                            >
+                              Confirm profile update
+                            </Button>
+                          </div>
+                        )}
+                      </>
+                    ) : <div className="whitespace-pre-wrap break-words">{msg.content}</div>}
                     <div className={`text-xs mt-1 opacity-70 ${
                       msg.type === 'user' ? 'text-primary-foreground' : 'text-muted-foreground'
                     }`}>
