@@ -20,7 +20,7 @@ import {
   Clock,
   Globe,
   Package,
-  BriefcaseBusiness
+  Briefcase
 } from 'lucide-react'
 import { useProfile } from '@/hooks/useProfile'
 import { useAuth } from '@/hooks/useAuth'
@@ -817,7 +817,7 @@ export default function AIHire() {
             </div>
             <div className="flex justify-center mt-2">
               <Button variant="ghost" size="sm" onClick={() => searchJobsWithAgent(input.trim())} disabled={loading}>
-                <BriefcaseBusiness className="h-4 w-4 mr-2" /> Find jobs instead
+                <Briefcase className="h-4 w-4 mr-2" /> Find jobs instead
               </Button>
             </div>
           )}
