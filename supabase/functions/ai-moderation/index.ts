@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { getAuthenticatedUserId } from '../_shared/caller-auth.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -9,8 +10,6 @@ const corsHeaders = {
 interface ModerationRequest {
   groupId: string
   messageId: string
-  userId: string
-  content: string
 }
 
 serve(async (req) => {
@@ -25,7 +24,41 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    const { groupId, messageId, userId, content }: ModerationRequest = await req.json()
+    // The caller must be a signed-in user, and may only trigger moderation of a
+    // message they sent themselves. The user id and the text come from the
+    // database, not from the request body, so nobody can aim a moderation
+    // action at another user or at a message that is not theirs.
+    const userId = await getAuthenticatedUserId(supabaseClient, req)
+    if (!userId) {
+      return new Response(
+        JSON.stringify({ error: 'Authentication required' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const { groupId, messageId }: ModerationRequest = await req.json()
+    if (typeof groupId !== 'string' || typeof messageId !== 'string') {
+      return new Response(
+        JSON.stringify({ error: 'groupId and messageId are required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const { data: message } = await supabaseClient
+      .from('group_messages')
+      .select('id, content')
+      .eq('id', messageId)
+      .eq('group_id', groupId)
+      .eq('sender_id', userId)
+      .maybeSingle()
+
+    if (!message || typeof message.content !== 'string') {
+      return new Response(
+        JSON.stringify({ error: 'Message not found' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+    const content: string = message.content
 
     console.log('AI Moderation check for message:', messageId)
 
