@@ -20,6 +20,7 @@ interface Message {
   type: 'user' | 'assistant'
   content: string
   timestamp: Date
+  proposedAction?: { type: 'update_profile'; field: string; label: string; value: string }
 }
 
 interface SmartAIAssistantProps {
@@ -164,16 +165,8 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
     setIsLoading(true)
 
     try {
-      const { data, error } = await supabase.functions.invoke('ai-assistant', {
-        body: {
-          message: userMessage.content,
-          context: getCurrentContext(),
-          userProfile: {
-            full_name: profile?.full_name,
-            profession: profile?.profession,
-            is_expert: profile?.is_expert,
-          }
-        }
+      const { data, error } = await supabase.functions.invoke('unified-agent', {
+        body: { message: userMessage.content, pageContext: getCurrentContext() }
       })
 
       if (error) throw error
@@ -198,6 +191,36 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
       }
 
       setMessages(prev => [...prev, errorMessage])
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const confirmProposedAction = async (messageId: string, action: NonNullable<Message['proposedAction']>) => {
+    if (isLoading) return
+    setIsLoading(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('unified-agent', {
+        body: { confirm: true, confirmedAction: action }
+      })
+      if (error) throw error
+      setMessages(prev => [
+        ...prev.map(item => item.id === messageId ? { ...item, proposedAction: undefined } : item),
+        {
+          id: (Date.now() + 2).toString(),
+          type: 'assistant',
+          content: data.response || 'The requested profile update was completed.',
+          timestamp: new Date()
+        }
+      ])
+      await supabase.auth.refreshSession()
+    } catch (error) {
+      console.error('AI profile update error:', error)
+      toast({
+        title: 'Update not completed',
+        description: error instanceof Error ? error.message : 'Please try again.',
+        variant: 'destructive'
+      })
     } finally {
       setIsLoading(false)
     }
@@ -345,7 +368,23 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
                       ? 'bg-primary text-primary-foreground'
                       : 'bg-card border border-border text-foreground'
                   }`}>
-                    {msg.type === 'assistant' ? <ChatMarkdown text={msg.content} /> : <div className="whitespace-pre-wrap break-words">{msg.content}</div>}
+                    {msg.type === 'assistant' ? (
+                      <>
+                        <ChatMarkdown text={msg.content} />
+                        {msg.proposedAction && (
+                          <div className="mt-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isLoading}
+                              onClick={() => confirmProposedAction(msg.id, msg.proposedAction!)}
+                            >
+                              Confirm profile update
+                            </Button>
+                          </div>
+                        )}
+                      </>
+                    ) : <div className="whitespace-pre-wrap break-words">{msg.content}</div>}
                     <div className={`text-xs mt-1 opacity-70 ${
                       msg.type === 'user' ? 'text-primary-foreground' : 'text-muted-foreground'
                     }`}>
