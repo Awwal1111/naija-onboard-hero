@@ -21,6 +21,8 @@ interface Message {
   content: string
   timestamp: Date
   proposedAction?: { type: 'update_profile'; field: string; label: string; value: string }
+  jobs?: { id: string; title: string; company: string | null; location: string | null; remote: boolean; origin: string; url: string }[]
+  externalSearches?: { source: string; url: string; description: string }[]
 }
 
 interface SmartAIAssistantProps {
@@ -371,6 +373,22 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
                     {msg.type === 'assistant' ? (
                       <>
                         <ChatMarkdown text={msg.content} />
+                        {msg.jobs && (
+                          <div className="mt-3 space-y-2">
+                            {msg.jobs.map(job => (
+                              <div key={job.id} className="rounded-md border p-2">
+                                <p className="font-medium text-sm">{job.title}</p>
+                                <p className="text-xs text-muted-foreground">{job.company || 'Employer'} · {job.location || (job.remote ? 'Remote' : 'Location not specified')}</p>
+                                <span className="text-[10px] text-muted-foreground">{job.origin}</span>
+                                <a href={job.url} target="_blank" rel="noopener noreferrer" className="block text-xs text-primary underline mt-1">View job</a>
+                              </div>
+                            ))}
+                            {msg.jobs.length === 0 && <p className="text-xs text-muted-foreground">No matching approved listings were found on NaijaLancers.</p>}
+                            {msg.externalSearches?.map(source => (
+                              <a key={source.source} href={source.url} target="_blank" rel="noopener noreferrer" className="block text-xs text-primary underline">{source.source} — {source.description}</a>
+                            ))}
+                          </div>
+                        )}
                         {msg.proposedAction && (
                           <div className="mt-2">
                             <Button
