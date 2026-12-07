@@ -1,5 +1,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getAuthenticatedUserId } from "../_shared/caller-auth.ts";
+import {
+  OTP_RESEND_COOLDOWN_SECONDS,
+  OTP_TTL_MS,
+  generateOtp,
+  hashOtp,
+  isValidPhone,
+} from "../_shared/otp.ts";
 
 const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -12,10 +20,11 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Generate 6-digit code
-function generateCode(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -23,69 +32,74 @@ serve(async (req) => {
   }
 
   try {
-    const { user_id, phone_number } = await req.json();
-
-    console.log('[PHONE_VERIFY] Send code request:', { user_id, phone_number });
-
-    if (!user_id || !phone_number) {
-      return new Response(
-        JSON.stringify({ success: false, error: 'Missing user_id or phone_number' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    // The caller must be a signed-in user, and the code is only ever issued for
+    // that user. Any user_id in the request body is ignored.
+    const userId = await getAuthenticatedUserId(supabase, req);
+    if (!userId) {
+      return json({ success: false, error: 'Authentication required' }, 401);
     }
 
-    // Get user profile with telegram_user_id
+    const { phone_number } = await req.json().catch(() => ({}));
+    if (!isValidPhone(phone_number)) {
+      return json({ success: false, error: 'Enter a valid phone number' }, 400);
+    }
+
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('telegram_user_id, full_name')
-      .eq('user_id', user_id)
+      .select('telegram_user_id')
+      .eq('user_id', userId)
       .single();
 
     if (profileError || !profile) {
-      console.error('[PHONE_VERIFY] Profile not found:', profileError);
-      return new Response(
-        JSON.stringify({ success: false, error: 'User profile not found' }),
-        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return json({ success: false, error: 'User profile not found' }, 404);
     }
 
     if (!profile.telegram_user_id) {
-      return new Response(
-        JSON.stringify({ success: false, error: 'Telegram account not linked. Please link your Telegram first.' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      return json(
+        { success: false, error: 'Telegram account not linked. Please link your Telegram first.' },
+        400,
       );
     }
 
-    // Generate verification code
-    const code = generateCode();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+    // Resend cooldown: stops code flooding of the user's Telegram.
+    const { data: existing } = await supabase
+      .from('phone_verification_codes')
+      .select('created_at')
+      .eq('user_id', userId)
+      .maybeSingle();
 
-    console.log('[PHONE_VERIFY] Generated code for user:', { user_id, code, expiresAt });
+    if (existing?.created_at) {
+      const ageSeconds = (Date.now() - new Date(existing.created_at).getTime()) / 1000;
+      if (ageSeconds < OTP_RESEND_COOLDOWN_SECONDS) {
+        return json(
+          { success: false, error: 'Please wait a minute before requesting another code.' },
+          429,
+        );
+      }
+    }
 
-    // Store code in database (upsert to handle retries)
+    const code = generateOtp();
+    const expiresAt = new Date(Date.now() + OTP_TTL_MS);
+
+    // Only a hash bound to this user and number is stored; attempts restart at 0.
     const { error: upsertError } = await supabase
       .from('phone_verification_codes')
       .upsert({
-        user_id,
+        user_id: userId,
         phone_number,
-        code,
+        code: await hashOtp(userId, phone_number, code),
         expires_at: expiresAt.toISOString(),
         verified: false,
-        created_at: new Date().toISOString()
-      }, {
-        onConflict: 'user_id'
-      });
+        attempts: 0,
+        created_at: new Date().toISOString(),
+      }, { onConflict: 'user_id' });
 
     if (upsertError) {
-      console.error('[PHONE_VERIFY] Failed to store code:', upsertError);
-      return new Response(
-        JSON.stringify({ success: false, error: 'Failed to generate verification code' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      console.error('[PHONE_VERIFY] Failed to store code:', upsertError.message);
+      return json({ success: false, error: 'Failed to generate verification code' }, 500);
     }
 
-    // Send code via Telegram
-    const telegramMessage = 
+    const telegramMessage =
       `🔐 *Phone Verification Code*\n\n` +
       `Your verification code is:\n\n` +
       `📱 \`${code}\`\n\n` +
@@ -100,33 +114,22 @@ serve(async (req) => {
         body: JSON.stringify({
           chat_id: profile.telegram_user_id,
           text: telegramMessage,
-          parse_mode: 'Markdown'
-        })
-      }
+          parse_mode: 'Markdown',
+        }),
+      },
     );
 
     const telegramResult = await telegramResponse.json();
 
     if (!telegramResult.ok) {
-      console.error('[PHONE_VERIFY] Telegram send failed:', telegramResult);
-      return new Response(
-        JSON.stringify({ success: false, error: 'Failed to send code via Telegram' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      console.error('[PHONE_VERIFY] Telegram send failed:', telegramResult?.description);
+      return json({ success: false, error: 'Failed to send code via Telegram' }, 500);
     }
 
-    console.log('[PHONE_VERIFY] Code sent successfully to:', profile.telegram_user_id);
-
-    return new Response(
-      JSON.stringify({ success: true, message: 'Verification code sent to your Telegram' }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
-
+    // Never log the code or the phone number.
+    return json({ success: true, message: 'Verification code sent to your Telegram' });
   } catch (error) {
-    console.error('[PHONE_VERIFY] Error:', error);
-    return new Response(
-      JSON.stringify({ success: false, error: error.message }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    console.error('[PHONE_VERIFY] Error:', error instanceof Error ? error.message : 'unknown');
+    return json({ success: false, error: 'Something went wrong. Please try again.' }, 500);
   }
 });
