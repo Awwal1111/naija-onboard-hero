@@ -13,7 +13,6 @@ import { useRoleFeatures } from '@/hooks/useRoleFeatures'
 import { BottomNavBar } from '@/components/BottomNavBar'
 import { HomeCommunitySwitch } from '@/components/HomeCommunitySwitch'
 import LinkedInPostCard from '@/components/LinkedInPostCard'
-import { AIHireBanner } from '@/components/AIHireBanner'
 import { usePersonalizedFeed } from '@/hooks/usePersonalizedFeed'
 import EnhancedCreatePostDialog from '@/components/EnhancedCreatePostDialog'
 import CreateStoryDialog from '@/components/CreateStoryDialog'
@@ -384,9 +383,6 @@ const MainFeed = () => {
             fullName={profile?.full_name}
             onCreatePost={() => setShowCreatePost(true)}
           />
-
-          {/* AI freelancer finder entry point */}
-          <AIHireBanner />
 
           {searchQuery.trim() && (
             <div className="mx-4 mt-3 flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2">
