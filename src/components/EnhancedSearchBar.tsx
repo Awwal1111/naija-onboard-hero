@@ -31,7 +31,6 @@ const CLIENT_SEARCH_OPTIONS = [
   { label: 'Find Verified Experts', icon: UserCheck, path: '/p/experts', desc: 'Browse top-rated professionals' },
   { label: 'Browse Gig Services', icon: ShoppingBag, path: '/p/gigs', desc: 'Ready-to-buy service packages' },
   { label: 'Design Contests', icon: Trophy, path: '/contests', desc: 'Get multiple creative options' },
-  { label: 'AI Hire Assistant', icon: Star, path: '/ai-hire', desc: 'Get matched with perfect talent' },
 ];
 
 // What FREELANCERS can search for (earning)
