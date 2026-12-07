@@ -91,6 +91,7 @@ async function searchPlatformJobs(supabase: any, query: string, location: string
     return queryMatch && locationMatch && remoteMatch;
   }).slice(0, 10).map((job: any) => {
     const externalUrl = typeof job.external_url === "string" && /^https?:\/\//i.test(job.external_url) ? job.external_url : null;
+    const isExternalSource = Boolean(externalUrl) || (typeof job.source === "string" && job.source !== "user");
     return {
       id: job.id,
       title: job.title,
@@ -107,7 +108,7 @@ async function searchPlatformJobs(supabase: any, query: string, location: string
       remote: job.is_remote === true,
       industry: job.industry,
       source: job.source || "NaijaLancers",
-      origin: externalUrl ? "External listing indexed on NaijaLancers" : "NaijaLancers",
+      origin: isExternalSource ? `External listing (${job.source || "third-party"}) indexed on NaijaLancers` : "NaijaLancers",
       url: externalUrl || `https://www.naijalancers.name.ng/p/job/${job.id}`,
       createdAt: job.created_at,
     };
