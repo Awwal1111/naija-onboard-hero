@@ -43,7 +43,7 @@ const SmartAIAssistant: React.FC<SmartAIAssistantProps> = ({ context }) => {
 // Internal component - only renders in non-MiniPay environments
 const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) => {
   const { user } = useAuth()
-  const { profile } = useProfile()
+  const { profile, refetch: refetchProfile } = useProfile()
   const { toast } = useToast()
   const location = useLocation()
   
@@ -213,7 +213,7 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
           timestamp: new Date()
         }
       ])
-      await supabase.auth.refreshSession()
+      await refetchProfile()
     } catch (error) {
       console.error('AI profile update error:', error)
       toast({
