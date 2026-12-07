@@ -1157,7 +1157,7 @@ export const BLOG_POSTS: BlogPost[] = [
               'Currency support — depends on the live wallet features and the bank account you use; check the currently supported currencies and networks.',
               'Settlement speed — varies by provider, verification, bank processing and network conditions.',
               'Record keeping — use available transaction history and keep your own invoices and records; do not assume a tax-ready export unless the feature is available.',
-              'Dispute handling — an in-platform support process may help with eligible orders; bank-transfer complaints follow the bank and payment provider's processes.',
+              "Dispute handling — an in-platform support process may help with eligible orders; bank-transfer complaints follow the bank and payment provider's processes.",
             ]}
           />
         </Section>
