@@ -9,7 +9,6 @@ import { useProfile } from '@/hooks/useProfile'
 import { useUserMode } from '@/hooks/useUserMode'
 import { useToast } from '@/hooks/use-toast'
 import { useNigerianStates } from '@/hooks/useNigerianStates'
-import { OnboardingTour } from '@/components/OnboardingTour'
 import { 
   User, 
   MapPin, 
@@ -474,7 +473,6 @@ const Onboarding = () => {
         </div>
       </div>
 
-      <OnboardingTour />
     </div>
   )
 }
