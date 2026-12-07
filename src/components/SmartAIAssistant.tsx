@@ -431,6 +431,16 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
                                 <p className="text-xs text-muted-foreground">{job.company || 'Employer'} · {job.location || (job.remote ? 'Remote' : 'Location not specified')}</p>
                                 <span className="text-[10px] text-muted-foreground">{job.origin}</span>
                                 <a href={job.url} target="_blank" rel="noopener noreferrer" className="block text-xs text-primary underline mt-1">View job</a>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  className="mt-2 w-full"
+                                  disabled={isLoading}
+                                  onClick={() => handleSuggestionClick(`Help me draft a tailored proposal for this NaijaLancers job: "${job.title}" at "${job.company || 'the listed employer'}". Use my current profile and skills to write a concise, honest proposal. Do not invent experience, claim you applied, or submit anything. Show me the complete draft for review.`)}
+                                >
+                                  Draft a proposal
+                                </Button>
                               </div>
                             ))}
                             {msg.jobs.length === 0 && <p className="text-xs text-muted-foreground">No matching approved listings were found on NaijaLancers.</p>}
