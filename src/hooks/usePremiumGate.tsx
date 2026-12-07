@@ -9,7 +9,7 @@ import { useProfile } from '@/hooks/useProfile';
  *
  * Free-tier limits (premium = unlimited or higher):
  *   chat_send     : 20 / 24h   (premium: unlimited)
- *   ai_use        : 3  / 24h   (premium: unlimited)
+ *   AI requests   : 3  / 24h   (premium: 30 / 24h; enforced server-side)
  *   edit_action   : 1  / 24h   (premium: unlimited)
  *   platform_msg  : 10 / 30d   (premium: 40 / 30d)
  */
@@ -35,7 +35,7 @@ export function usePremiumGate() {
 
   /**
    * Increment counter then enforce limit. Returns true if allowed.
-   * Premium users always pass without incrementing.
+   * Premium users pass according to their configured limit.
    */
   const enforce = useCallback(
     async (
