@@ -304,10 +304,7 @@ const AIChatInterface = () => {
     
     const resp = await fetch(CHAT_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-      },
+      headers: await getAiRequestHeaders(),
       body: JSON.stringify({ 
         messages: [{ role: 'user', content: prompt }],
         action: 'generate_image'
