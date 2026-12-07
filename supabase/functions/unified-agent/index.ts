@@ -46,7 +46,7 @@ function normalizeSearch(value: unknown, maxLength = 120): string {
 }
 
 function isJobSearchRequest(message: string): boolean {
-  return /\\b(find|search|show|look for|discover)\\b.{0,40}\\b(jobs?|vacancies|openings|work opportunities)\\b|\\b(remote jobs?|job openings|vacancies)\\b/i.test(message);
+  return /\b(find|search|show|look for|discover)\b.{0,40}\b(jobs?|vacancies|openings|work opportunities)\b|\b(remote jobs?|job openings|vacancies)\b/i.test(message);
 }
 
 function externalJobSearchLinks(query: string, location: string) {
@@ -80,7 +80,7 @@ async function searchPlatformJobs(supabase: any, query: string, location: string
     const remoteMatch = !remoteOnly || job.is_remote === true;
     return queryMatch && locationMatch && remoteMatch;
   }).slice(0, 10).map((job: any) => {
-    const externalUrl = typeof job.external_url === "string" && /^https?:\\/\\//i.test(job.external_url) ? job.external_url : null;
+    const externalUrl = typeof job.external_url === "string" && /^https?:\/\//i.test(job.external_url) ? job.external_url : null;
     return {
       id: job.id,
       title: job.title,
@@ -169,9 +169,9 @@ serve(async (req) => {
     const rawMessage = normalizeSearch(body?.message, 4000);
     const shouldSearchJobs = requestedAction === "search_jobs" || isJobSearchRequest(rawMessage);
     if (shouldSearchJobs) {
-      const query = normalizeSearch(body?.query, 120) || rawMessage.replace(/^(please\\s+)?(find|search|show|look for|discover)\\s+(me\\s+)?(some\\s+)?(jobs?|vacancies|openings|work opportunities)(\\s+(for|as))?\\s*/i, "").trim();
+      const query = normalizeSearch(body?.query, 120) || rawMessage.replace(/^(please\s+)?(find|search|show|look for|discover)\s+(me\s+)?(some\s+)?(jobs?|vacancies|openings|work opportunities)(\s+(for|as))?\s*/i, "").trim();
       const location = normalizeSearch(body?.location, 80);
-      const remoteOnly = body?.remoteOnly === true || /\\bremote\\b/i.test(rawMessage);
+      const remoteOnly = body?.remoteOnly === true || /\bremote\b/i.test(rawMessage);
       const result = await searchPlatformJobs(supabase, query, location, remoteOnly);
       return json({
         success: true,
