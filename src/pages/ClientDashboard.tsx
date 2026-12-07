@@ -390,14 +390,6 @@ const ClientDashboard = () => {
               <Button 
                 variant="outline" 
                 className="h-auto py-4 flex-col gap-2"
-                onClick={() => navigate('/ai-hire')}
-              >
-                <Star className="h-5 w-5 text-primary" />
-                <span className="text-sm">AI Hire Assistant</span>
-              </Button>
-              <Button 
-                variant="outline" 
-                className="h-auto py-4 flex-col gap-2"
                 onClick={() => navigate('/experts')}
               >
                 <Users className="h-5 w-5 text-primary" />

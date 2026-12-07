@@ -130,19 +130,6 @@ export const InboxList: React.FC<{ filter: InboxFilter }> = ({ filter }) => {
       {filter === 'all' && !q && !unreadOnly && <InboxNeedsReply limit={2} />}
       {(filter === 'all' || filter === 'chat') && !q && (
         <>
-          <button
-            type="button"
-            onClick={() => navigate('/chat/copilot')}
-            className="flex w-full items-center gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-left hover:bg-primary/10"
-          >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground">
-              <Sparkles className="h-5 w-5" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">NaijaLancers Copilot</span>
-              <span className="block text-xs text-muted-foreground">Your AI freelancing partner</span>
-            </span>
-          </button>
           <IntroRequestsList />
         </>
       )}

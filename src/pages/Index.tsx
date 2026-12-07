@@ -355,13 +355,6 @@ const Index = () => {
             </div>
             
             <div className="text-center mt-10 flex flex-col sm:flex-row gap-4 justify-center">
-              <BrandButton asChild size="lg">
-                <Link to="/ai-hire">
-                  <Users className="mr-2 w-5 h-5" />
-                  Find Talent with AI
-                  <ArrowRight className="ml-2 w-5 h-5" />
-                </Link>
-              </BrandButton>
               <BrandButton asChild size="lg" variant="outline">
                 <Link to="/p/gigs">
                   <Briefcase className="mr-2 w-5 h-5" />
