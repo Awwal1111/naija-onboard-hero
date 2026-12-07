@@ -134,9 +134,6 @@ const ChatPage = lazy(lazyWithRetry(() => import("./pages/ChatPage")));
 const CallHistoryPage = lazy(lazyWithRetry(() => import("./pages/CallHistoryPage")));
 const GroupChat = lazy(lazyWithRetry(() => import("./pages/GroupChat")));
 const Connections = lazy(lazyWithRetry(() => import("./pages/Connections")));
-const AIChat = lazy(lazyWithRetry(() => import("./pages/AIChat")));
-const AIHire = lazy(lazyWithRetry(() => import("./pages/AIHire")));
-const CopilotPage = lazy(lazyWithRetry(() => import("./pages/CopilotPage")));
 
 // Earn & Games
 const EnhancedEarn = lazy(lazyWithRetry(() => import("./pages/EnhancedEarn")));
@@ -370,9 +367,9 @@ const App = () => (
                 <Route path="/earn/predictor" element={<Navigate to="/earn" replace />} />
                 <Route path="/earn/articles" element={<Navigate to="/earn" replace />} />
                 <Route path="/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
-                <Route path="/chat/ai" element={<ProtectedRoute><AIChat /></ProtectedRoute>} />
-                <Route path="/ai-hire" element={<ProtectedRoute><AIHire /></ProtectedRoute>} />
-                <Route path="/chat/copilot" element={<ProtectedRoute><CopilotPage /></ProtectedRoute>} />
+                <Route path="/chat/ai" element={<Navigate to="/home" replace />} />
+                <Route path="/ai-hire" element={<Navigate to="/home" replace />} />
+                <Route path="/chat/copilot" element={<Navigate to="/home" replace />} />
                 <Route path="/chat/:userId" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
                 <Route path="/call-history" element={<ProtectedRoute><CallHistoryPage /></ProtectedRoute>} />
                 <Route path="/groups/:groupId" element={<ProtectedRoute><GroupChat /></ProtectedRoute>} />
