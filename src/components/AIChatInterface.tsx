@@ -9,6 +9,13 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
 
+
+async function getAiRequestHeaders() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) throw new Error('Your session expired. Please sign in again.');
+  return { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` };
+}
+
 interface Message {
   role: 'user' | 'assistant';
   content: string;
@@ -144,16 +151,9 @@ const AIChatInterface = () => {
     try {
       const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
       
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error('Your session expired. Please sign in again.');
-      const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.access_token) throw new Error('Your session expired. Please sign in again.');
-    const resp = await fetch(CHAT_URL, {
+      const resp = await fetch(CHAT_URL, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session?.access_token || ''}`,
-        },
+        headers: await getAiRequestHeaders(),
         body: JSON.stringify({ 
           messages: [{ role: 'assistant', content: text }],
           action: 'text_to_speech'
@@ -205,10 +205,7 @@ const AIChatInterface = () => {
     
     const resp = await fetch(CHAT_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-      },
+      headers: await getAiRequestHeaders(),
       body: JSON.stringify({ 
         messages: conversationMessages.map(m => ({
           role: m.role,
