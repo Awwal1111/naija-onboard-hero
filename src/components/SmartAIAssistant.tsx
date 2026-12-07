@@ -177,7 +177,9 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
         id: (Date.now() + 1).toString(),
         type: 'assistant',
         content: data.response || data.error || 'Sorry, I couldn\'t process that. Try again! 😊',
-        timestamp: new Date()
+        timestamp: new Date(),
+        jobs: data.jobs || undefined,
+        externalSearches: data.externalSearches || undefined
       }
 
       setMessages(prev => [...prev, assistantMessage])
