@@ -65,7 +65,6 @@ export const MoreMenuDrawer = ({ open, onOpenChange }: MoreMenuDrawerProps) => {
   const clientItems = [
     { icon: PlusCircle, label: "Post a Job", path: "/post-job", color: "text-emerald-500", description: "Hire freelancers" },
     { icon: Users, label: "Find Experts", path: "/experts", color: "text-blue-500", description: "Browse talent" },
-    { icon: Bot, label: "AI Hire Assistant", path: "/ai-hire", color: "text-primary", description: "AI-powered matching" },
   ];
 
   const sharedBusinessItems = [
