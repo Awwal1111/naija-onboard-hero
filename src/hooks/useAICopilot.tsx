@@ -4,6 +4,13 @@ import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useToast } from '@/hooks/use-toast';
 
+
+async function getAiRequestHeaders() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) throw new Error('Your session expired. Please sign in again.');
+  return { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` };
+}
+
 export interface CopilotSettings {
   id: string;
   user_id: string;
@@ -280,16 +287,11 @@ export const useAICopilot = () => {
           requestBody.prompt = detectedAction.prompt;
         }
 
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session?.access_token) throw new Error('Your session expired. Please sign in again.');
         const response = await fetch(
           `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-copilot`,
           {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${session?.access_token || ''}`,
-            },
+            headers: await getAiRequestHeaders(),
             body: JSON.stringify(requestBody)
           }
         );
@@ -336,16 +338,11 @@ export const useAICopilot = () => {
       // Regular streaming chat
       setIsStreaming(true);
 
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error('Your session expired. Please sign in again.');
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-copilot`,
         {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
+          headers: await getAiRequestHeaders(),
           body: JSON.stringify({
             message: content,
             context: {
