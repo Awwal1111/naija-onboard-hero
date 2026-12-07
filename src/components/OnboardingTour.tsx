@@ -89,13 +89,6 @@ const clientSteps: OnboardingStep[] = [
     path: "/post-job"
   },
   {
-    title: "AI Hiring Assistant",
-    description: "Let our AI match you with the perfect freelancer for your needs.",
-    icon: <Bot className="h-12 w-12 text-purple-500" />,
-    action: "Try AI Hire",
-    path: "/ai-hire"
-  },
-  {
     title: "Your Hiring Hub",
     description: "Track spending, manage projects, and review applications in one place.",
     icon: <Target className="h-12 w-12 text-amber-500" />,
