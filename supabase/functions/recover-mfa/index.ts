@@ -89,7 +89,16 @@ Deno.serve(async (req) => {
       const { error: deleteError } = await admin.auth.admin.mfa.deleteFactor({ id: factor.id, userId: user.id });
       if (deleteError) {
         console.error("Could not remove recovered MFA factor", deleteError);
-        return json({ error: "Code accepted but authenticator removal needs support assistance. Contact support." }, 503);
+        const { error: restoreError } = await admin.rpc("restore_mfa_recovery_code", {
+          p_user_id: user.id,
+          p_code_hash: codeHash,
+        });
+        if (restoreError) console.error("Could not restore recovery code after factor-removal failure", restoreError);
+        return json({
+          error: restoreError
+            ? "Authenticator recovery could not finish. Contact support before trying again."
+            : "Authenticator recovery could not finish. Your recovery code has been restored; please try again.",
+        }, 503);
       }
     }
   }
