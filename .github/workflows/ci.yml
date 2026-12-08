@@ -19,6 +19,8 @@ jobs:
         cache: 'npm'
     - name: Install dependencies
       run: npm ci
+    - name: Run automated regression tests
+      run: npm test
     - name: Lint (warnings allowed)
       run: npm run lint
       continue-on-error: true
