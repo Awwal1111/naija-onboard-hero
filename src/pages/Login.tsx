@@ -16,6 +16,7 @@ const Login = () => {
   // ALL HOOKS AT THE TOP
   const { isMiniPay } = useMiniPayContext()
   const { user, session, loading: authLoading, signIn, signInWithGoogle, signOut, checkProfileAndRedirect } = useAuth()
+  const userId = user?.id ?? null
   
   const [formData, setFormData] = useState({
     email: '',
@@ -66,8 +67,21 @@ const Login = () => {
     if (checkedSessionRef.current === accessToken) return
     checkedSessionRef.current = accessToken
     let active = true
+    // True once this run has either shown the code form, started the redirect or reported an error.
+    // If the effect is cancelled before that (for example the auth listener hands us a new `user`
+    // object while the check is still in flight), the next run must be allowed to start again.
+    // Otherwise nothing would ever leave the "Checking account security…" screen.
+    let settled = false
     setLoginStep('checking')
     setError('')
+
+    // Never spin forever: after 15 seconds offer a retry.
+    const watchdog = window.setTimeout(() => {
+      if (!active || settled) return
+      settled = true
+      setError('The security check is taking too long. Please retry or sign out and log in again.')
+      setLoginStep('check-error')
+    }, 15000)
 
     const inspectAuthenticator = async () => {
       try {
@@ -82,26 +96,36 @@ const Login = () => {
         if (factor) {
           const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: factor.id })
           if (challengeError) throw challengeError
-          if (!active) return
+          if (!active || settled) return
+          settled = true
           setFactorId(factor.id)
           setChallengeId(challenge.id)
           setLoginStep('authenticator')
           return
         }
 
-        if (!active || redirectingUserRef.current === user.id) return
-        redirectingUserRef.current = user.id
+        if (!active || settled) return
+        settled = true
+        if (redirectingUserRef.current === userId) return
+        redirectingUserRef.current = userId
         await checkProfileAndRedirect(user)
       } catch {
-        if (!active) return
+        if (!active || settled) return
+        settled = true
         setError('We couldn’t confirm your authenticator status. Please retry or sign out and log in again.')
         setLoginStep('check-error')
       }
     }
 
     void inspectAuthenticator()
-    return () => { active = false }
-  }, [authLoading, user, session?.access_token, checkProfileAndRedirect, securityRetryCount])
+    return () => {
+      active = false
+      window.clearTimeout(watchdog)
+      if (!settled && checkedSessionRef.current === accessToken) checkedSessionRef.current = null
+    }
+    // Depend on the user's id, not the user object: the auth listener can create a new object for
+    // the same person (tab focus, token refresh) and that must not restart or cancel the check.
+  }, [authLoading, userId, session?.access_token, checkProfileAndRedirect, securityRetryCount])
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
