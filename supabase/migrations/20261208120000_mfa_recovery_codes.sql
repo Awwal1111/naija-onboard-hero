@@ -39,10 +39,6 @@ begin
      or (select count(distinct h) from unnest(p_code_hashes) h) <> 10 then
     raise exception 'Exactly ten unique valid recovery codes are required';
   end if;
-  if not exists (
-    select 1 from auth.sessions s
-    where s.user_id = v_user_id
-  ) then raise exception 'Authenticated session required'; end if;
   delete from public.mfa_recovery_codes where user_id = v_user_id;
   insert into public.mfa_recovery_codes(user_id, code_hash)
   select v_user_id, h from unnest(p_code_hashes) h;
