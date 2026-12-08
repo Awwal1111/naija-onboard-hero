@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 const detectDeviceInfo = () => {
   const ua = navigator.userAgent;
-  
+
   let deviceType = 'desktop';
   if (/Mobi|Android/i.test(ua)) deviceType = 'mobile';
   else if (/Tablet|iPad/i.test(ua)) deviceType = 'tablet';
@@ -25,23 +25,31 @@ const detectDeviceInfo = () => {
   return { deviceType, browser, os, userAgent: ua };
 };
 
-const getClientIP = async (): Promise<string | null> => {
+// A random per-install identifier, not a fingerprint or authentication factor.
+// The server stores only a user-scoped SHA-256 hash of this value.
+const getOrCreateDeviceId = (): string | null => {
   try {
-    const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(3000) });
-    if (res.ok) {
-      const data = await res.json();
-      return data.ip;
-    }
-  } catch { /* ignore */ }
-  return null;
+    const storageKey = 'naijalancers_device_id';
+    const existing = window.localStorage.getItem(storageKey);
+    if (existing && /^[0-9a-f-]{36}$/i.test(existing)) return existing;
+
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    window.localStorage.setItem(storageKey, id);
+    return id;
+  } catch {
+    // Private browsing/storage restrictions should not prevent login.
+    return null;
+  }
 };
 
 /**
- * useLoginLogger - provides a logLogin function to be called explicitly after sign-in.
- * 
- * FIXED: No longer creates its own onAuthStateChange subscription.
- * Previously this was one of 5+ competing auth listeners causing race conditions.
- * Now it's a simple callable function triggered from the signIn flow.
+ * Callable login logger. Device IDs are only a convenience signal:
+ * they can be cleared/copied and must never be used to authenticate users.
  */
 export const useLoginLogger = () => {
   const loggedRef = useRef(false);
@@ -52,12 +60,12 @@ export const useLoginLogger = () => {
 
     try {
       const device = detectDeviceInfo();
-      const ip = await getClientIP();
-      
-      // Fire and forget - don't await
+      const deviceId = getOrCreateDeviceId();
+
+      // Fire and forget - security logging/alerts must not block sign-in.
       supabase.functions.invoke('log-login', {
         body: {
-          ip_address: ip,
+          device_id: deviceId,
           user_agent: device.userAgent,
           device_type: device.deviceType,
           browser: device.browser,
