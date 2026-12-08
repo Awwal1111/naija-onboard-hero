@@ -93,3 +93,25 @@ $$;
 
 revoke all on function public.consume_mfa_recovery_code(uuid, text) from public, anon, authenticated;
 grant execute on function public.consume_mfa_recovery_code(uuid, text) to service_role;
+
+-- Restore the just-consumed code if Auth factor removal fails partway through.
+-- This is callable only by the trusted recovery Edge Function.
+create or replace function public.restore_mfa_recovery_code(p_user_id uuid, p_code_hash text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_user_id is null or p_code_hash !~ '^[a-f0-9]{64}$' then
+    raise exception 'Invalid recovery restoration request';
+  end if;
+  insert into public.mfa_recovery_codes(user_id, code_hash)
+  values (p_user_id, p_code_hash)
+  on conflict (user_id, code_hash) do nothing;
+  delete from public.mfa_recovery_attempts where user_id = p_user_id;
+end;
+$$;
+
+revoke all on function public.restore_mfa_recovery_code(uuid, text) from public, anon, authenticated;
+grant execute on function public.restore_mfa_recovery_code(uuid, text) to service_role;
