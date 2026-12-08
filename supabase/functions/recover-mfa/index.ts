@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: "Enter one recovery code" }, 400);
   }
-  if (!/^[A-Z2-9]{4}(-[A-Z2-9]{4}){2}$/.test(code)) {
+  if (!/^[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){2}$/.test(code)) {
     return json({ error: "Recovery code format is invalid" }, 400);
   }
 
