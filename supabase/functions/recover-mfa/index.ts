@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: "Enter one recovery code" }, 400);
   }
-  if (!/^[A-Z2-9]{4}(-[A-Z2-9]{4}){2}$/.test(code)) {
+  if (!/^[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){2}$/.test(code)) {
     return json({ error: "Recovery code format is invalid" }, 400);
   }
 
@@ -101,6 +101,12 @@ Deno.serve(async (req) => {
         }, 503);
       }
     }
+  }
+
+  const { error: cleanupError } = await admin.rpc("clear_mfa_recovery_codes", { p_user_id: user.id });
+  if (cleanupError) {
+    console.error("Authenticator was removed but unused recovery-code cleanup failed", cleanupError);
+    return json({ error: "Authenticator recovery completed, but recovery-code cleanup needs support attention before you enroll a new authenticator." }, 503);
   }
 
   return json({ success: true, message: "Recovery accepted. Your old authenticator was removed. Sign in again and set up a new authenticator." });

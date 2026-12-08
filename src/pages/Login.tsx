@@ -8,7 +8,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useMiniPayContext } from '@/components/MiniPayAuthWrapper'
 import TurnstileCaptcha, { isTurnstileConfigured } from '@/components/auth/TurnstileCaptcha'
 import { supabase } from '@/integrations/supabase/client'
-import { getFactorRequiringChallenge } from '@/lib/mfa'
+import { getFactorRequiringChallenge, normalizeMfaRecoveryCode } from '@/lib/mfa'
 
 type LoginStep = 'password' | 'checking' | 'authenticator' | 'recovery' | 'check-error'
 
@@ -151,8 +151,8 @@ const Login = () => {
   }
 
   const recoverAuthenticator = async () => {
-    const normalizedCode = recoveryCode.trim().toUpperCase()
-    if (!/^[A-Z2-9]{4}(-[A-Z2-9]{4}){2}$/.test(normalizedCode)) return
+    const normalizedCode = normalizeMfaRecoveryCode(recoveryCode)
+    if (!normalizedCode) return
     setMfaWorking(true)
     setError('')
     try {
@@ -282,13 +282,13 @@ const Login = () => {
                         autoComplete="off"
                         maxLength={14}
                         value={recoveryCode}
-                        onChange={(event) => setRecoveryCode(event.target.value.toUpperCase().replace(/[^A-Z2-9-]/g, '').slice(0, 14))}
+                        onChange={(event) => setRecoveryCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9-]/g, '').slice(0, 14))}
                         placeholder="ABCD-EFGH-JKLM"
                         className="w-full px-4 py-3 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                       />
                       <p className="text-xs text-text-secondary">Each recovery code can only be used once.</p>
                     </div>
-                    <BrandButton className="w-full py-6" onClick={recoverAuthenticator} disabled={mfaWorking || !/^[A-Z2-9]{4}(-[A-Z2-9]{4}){2}$/.test(recoveryCode.trim().toUpperCase())}>
+                    <BrandButton className="w-full py-6" onClick={recoverAuthenticator} disabled={mfaWorking || !normalizeMfaRecoveryCode(recoveryCode)}>
                       {mfaWorking ? 'Recovering…' : 'Recover account'}
                     </BrandButton>
                     <BrandButton variant="secondary" className="w-full" onClick={() => { setLoginStep('authenticator'); setError('') }}>
@@ -309,6 +309,7 @@ const Login = () => {
                 )}
               </div>
             ) : (
+            <>
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
                 <label htmlFor="email" className="block text-sm font-medium mb-2 text-text-primary">
@@ -412,6 +413,7 @@ const Login = () => {
                 Continue with Google
               </BrandButton>
             </div>
+            </>
             )}
           </div>
 

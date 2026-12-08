@@ -26,7 +26,9 @@ export const TwoFactorSetup = () => {
     const { data, error } = await supabase.auth.mfa.listFactors();
     if (error) throw error;
     const verified = (data?.totp || []).find((factor) => factor.status === 'verified');
+    const pending = (data?.totp || []).find((factor) => factor.status === 'unverified');
     setVerifiedFactor(verified || null);
+    setPendingFactorId(verified ? null : pending?.id || null);
   };
 
   useEffect(() => {
@@ -36,7 +38,9 @@ export const TwoFactorSetup = () => {
         if (error) throw error;
         if (!active) return;
         const verified = (data?.totp || []).find((factor) => factor.status === 'verified');
+        const pending = (data?.totp || []).find((factor) => factor.status === 'unverified');
         setVerifiedFactor(verified || null);
+        setPendingFactorId(verified ? null : pending?.id || null);
       })
       .catch((error) => {
         console.error('[TwoFactorSetup] Could not read MFA factors:', error);
@@ -65,6 +69,24 @@ export const TwoFactorSetup = () => {
     } catch (error) {
       console.error('[TwoFactorSetup] Enrollment failed:', error);
       toast({ title: 'Could not start authenticator setup', description: error instanceof Error ? error.message : 'Please try again.', variant: 'destructive' });
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const removePendingEnrollment = async () => {
+    if (!pendingFactorId) return;
+    setWorking(true);
+    try {
+      const { error } = await supabase.auth.mfa.unenroll({ factorId: pendingFactorId });
+      if (error) throw error;
+      setPendingFactorId(null);
+      setQrDataUrl(null);
+      setSecret(null);
+      setCode('');
+      toast({ title: 'Unfinished setup removed', description: 'You can start a fresh authenticator setup whenever you are ready.' });
+    } catch (error) {
+      toast({ title: 'Could not remove unfinished setup', description: error instanceof Error ? error.message : 'Please try again.', variant: 'destructive' });
     } finally {
       setWorking(false);
     }
@@ -144,8 +166,19 @@ export const TwoFactorSetup = () => {
               <Button type="button" className="flex-1" onClick={verifyEnrollment} disabled={working || code.length !== 6}>
                 {working && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Verify and enable
               </Button>
-              <Button type="button" variant="outline" onClick={() => { setPendingFactorId(null); setQrDataUrl(null); setSecret(null); setCode(''); }} disabled={working}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={removePendingEnrollment} disabled={working}>Remove setup</Button>
             </div>
+          </div>
+        ) : pendingFactorId ? (
+          <div className="space-y-3">
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertDescription>An unfinished authenticator setup was found. Its QR code cannot be shown again, but you can remove it and start a fresh setup.</AlertDescription>
+            </Alert>
+            <Button type="button" variant="outline" onClick={removePendingEnrollment} disabled={working}>
+              {working && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Remove unfinished setup
+            </Button>
           </div>
         ) : (
           <div className="space-y-3">
