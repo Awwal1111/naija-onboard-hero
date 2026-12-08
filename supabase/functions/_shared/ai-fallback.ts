@@ -173,7 +173,7 @@ export async function aiFetch(url: string, init: RequestInit): Promise<Response>
   }
 
   if (primaryResponse.ok || !canFallback) return primaryResponse;
-  if (primaryResponse.status === 402 || primaryResponse.status === 429 || primaryResponse.status >= 500 || primaryResponse.status === 401) {
+  if (primaryResponse.status === 402 || primaryResponse.status === 429 || primaryResponse.status >= 500 || primaryResponse.status === 401 || primaryResponse.status === 403) {
     console.warn(`Primary AI returned ${primaryResponse.status}; using Groq/Pollinations fallback`);
     // Do not wrap fallback() in the primary fetch try/catch: a failed fallback
     // chain must not be executed twice.
