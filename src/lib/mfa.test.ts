@@ -66,7 +66,7 @@ describe('normalizeMfaRecoveryCode', () => {
     expect(normalizeMfaRecoveryCode('2345-6789-ABCD')).toBe('2345-6789-ABCD')
   })
 
-  it.each(['', 'ABCD-EFGH', 'ABCD-EFGH-JK', 'ABCD_EFGH_JKLM', 'ABCD-EFGH-I0LM', 'ABCD-EFGH-JKLM-'])(
+  it.each(['', 'ABCD-EFGH', 'ABCD-EFGH-JK', 'ABCD_EFGH_JKLM', 'ABCD-EFGH-IJKL', 'ABCD-EFGH-0KLM', 'ABCD-EFGH-JKLM-'])(
     'rejects malformed recovery code: %s',
     (code) => expect(normalizeMfaRecoveryCode(code)).toBeNull(),
   )
