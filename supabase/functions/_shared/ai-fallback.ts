@@ -160,20 +160,23 @@ export async function aiFetch(url: string, init: RequestInit): Promise<Response>
   const fallback = async (): Promise<Response> =>
     isImage ? imageFallbackResponse(body) : await textFallback(body);
 
+  let primaryResponse: Response;
   try {
-    const res = await fetch(url, init);
-    if (res.ok || !canFallback) return res;
-    if (res.status === 402 || res.status === 429 || res.status >= 500 || res.status === 401) {
-      console.warn(`Primary AI returned ${res.status}; using Groq/Pollinations fallback`);
-      const fb = await fallback();
-      return fb.ok ? fb : res;
-    }
-    return res;
+    primaryResponse = await fetch(url, init);
   } catch (err) {
     if (!canFallback) throw err;
     console.warn("Primary AI unreachable; using Groq/Pollinations fallback");
     return fallback();
   }
+
+  if (primaryResponse.ok || !canFallback) return primaryResponse;
+  if (primaryResponse.status === 402 || primaryResponse.status === 429 || primaryResponse.status >= 500 || primaryResponse.status === 401) {
+    console.warn(`Primary AI returned ${primaryResponse.status}; using Groq/Pollinations fallback`);
+    // Do not wrap fallback() in the primary fetch try/catch: a failed fallback
+    // chain must not be executed twice.
+    return fallback();
+  }
+  return primaryResponse;
 }
 
 // Convenience: simple prompt -> text, with fallback. Used by the new AI tools.
