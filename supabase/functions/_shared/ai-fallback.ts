@@ -3,7 +3,7 @@
 // Text: Pollinations returns OpenAI-compatible JSON, so callers parse it unchanged.
 // Images: a synthetic response is returned in the gateway's image shape
 // (choices[0].message.images[0].image_url.url) pointing to a Pollinations CDN URL.
-const POLLINATIONS_URL = "https://text.pollinations.ai/openai/chat/completions";
+const POLLINATIONS_URL = "https://gen.pollinations.ai/v1/chat/completions";
 
 async function callPollinations(body: Record<string, unknown>): Promise<Response> {
   const payload: Record<string, unknown> = {
@@ -13,15 +13,28 @@ async function callPollinations(body: Record<string, unknown>): Promise<Response
   };
   if (body.tools) payload.tools = body.tools;
   if (body.tool_choice) payload.tool_choice = body.tool_choice;
+  const headers = new Headers({ "Content-Type": "application/json" });
+  const apiKey = Deno.env.get("POLLINATIONS_API_KEY");
+  if (apiKey) headers.set("Authorization", `Bearer ${apiKey}`);
   const response = await fetch(POLLINATIONS_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(payload),
   });
 
   if (!response.ok) {
     const errorText = await response.text().catch(() => "");
     throw new Error(`Pollinations API request failed with status ${response.status}: ${errorText}`);
+  }
+
+  // Streaming responses are already a byte stream; parsing them as JSON breaks
+  // SSE clients and consumes the response body.
+  if (body.stream === true) {
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
   }
 
   let data: unknown;
@@ -78,7 +91,7 @@ const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 // Groq rate limits are per model, so when one model returns 429 we move to the next and
 // remember (per warm instance) to skip it until its retry-after has passed. Override the
 // list with the GROQ_MODELS secret (comma separated) if Groq retires a model.
-const GROQ_MODELS = (Deno.env.get("GROQ_MODELS") ?? "openai/gpt-oss-120b,llama-3.3-70b-versatile,llama-3.1-8b-instant")
+const GROQ_MODELS = (Deno.env.get("GROQ_MODELS") ?? "openai/gpt-oss-120b,openai/gpt-oss-20b")
   .split(",").map((m) => m.trim()).filter(Boolean);
 const groqCooldown = new Map<string, number>();
 
