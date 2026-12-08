@@ -584,10 +584,11 @@ serve(async (req) => {
     // Draft only from the authenticated user's existing profile facts; never invent skills or experience.
     if (priorProfileEditContext && /^(bio|rewrite my bio|update my bio|edit my bio)$/i.test(message.trim())) {
       const draftApiKey = Deno.env.get("LOVABLE_API_KEY");
-      if (!draftApiKey) return json({ error: "AI drafting is temporarily unavailable. No profile changes were made." }, 503);
+      const draftHeaders = new Headers({ "Content-Type": "application/json" });
+      if (draftApiKey) draftHeaders.set("Authorization", `Bearer ${draftApiKey}`);
       const draftResponse = await aiFetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
-        headers: { Authorization: `Bearer ${draftApiKey}`, "Content-Type": "application/json" },
+        headers: draftHeaders,
         body: JSON.stringify({
           model: "google/gemini-2.5-flash",
           messages: [
@@ -669,11 +670,14 @@ Authenticated profile context:
 ${JSON.stringify(trustedProfile)}`;
 
     const apiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (!apiKey) return json({ error: "AI service is temporarily unavailable." }, 503);
+    // Let aiFetch attempt the primary when configured, then use Groq/Pollinations
+    // if the primary key is absent or the gateway is unavailable.
+    const aiHeaders = new Headers({ "Content-Type": "application/json" });
+    if (apiKey) aiHeaders.set("Authorization", `Bearer ${apiKey}`);
 
     const response = await aiFetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      headers: aiHeaders,
       body: JSON.stringify({
         model: "google/gemini-2.5-flash",
         messages: [

@@ -1,0 +1,31 @@
+name: AI fallback tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/ai-fallback.ts"
+      - "supabase/functions/_shared/ai-fallback.test.ts"
+      - ".github/workflows/ai-fallback-tests.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/_shared/ai-fallback.ts"
+      - "supabase/functions/_shared/ai-fallback.test.ts"
+      - ".github/workflows/ai-fallback-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deno-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run AI fallback unit tests
+        run: deno test --allow-env supabase/functions/_shared/ai-fallback.test.ts

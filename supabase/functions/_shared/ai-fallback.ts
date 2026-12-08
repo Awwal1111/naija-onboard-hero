@@ -3,25 +3,38 @@
 // Text: Pollinations returns OpenAI-compatible JSON, so callers parse it unchanged.
 // Images: a synthetic response is returned in the gateway's image shape
 // (choices[0].message.images[0].image_url.url) pointing to a Pollinations CDN URL.
-const POLLINATIONS_URL = "https://text.pollinations.ai/openai/chat/completions";
+const POLLINATIONS_URL = "https://gen.pollinations.ai/v1/chat/completions";
 
 async function callPollinations(body: Record<string, unknown>): Promise<Response> {
   const payload: Record<string, unknown> = {
-    model: "openai-fast",
+    model: "openai/gpt-oss-20b",
     messages: body.messages,
     stream: body.stream ?? false,
   };
   if (body.tools) payload.tools = body.tools;
   if (body.tool_choice) payload.tool_choice = body.tool_choice;
+  const headers = new Headers({ "Content-Type": "application/json" });
+  const apiKey = Deno.env.get("POLLINATIONS_API_KEY");
+  if (apiKey) headers.set("Authorization", `Bearer ${apiKey}`);
   const response = await fetch(POLLINATIONS_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(payload),
   });
 
   if (!response.ok) {
     const errorText = await response.text().catch(() => "");
     throw new Error(`Pollinations API request failed with status ${response.status}: ${errorText}`);
+  }
+
+  // Streaming responses are already a byte stream; parsing them as JSON breaks
+  // SSE clients and consumes the response body.
+  if (body.stream === true) {
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
   }
 
   let data: unknown;
@@ -78,16 +91,19 @@ const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 // Groq rate limits are per model, so when one model returns 429 we move to the next and
 // remember (per warm instance) to skip it until its retry-after has passed. Override the
 // list with the GROQ_MODELS secret (comma separated) if Groq retires a model.
-const GROQ_MODELS = (Deno.env.get("GROQ_MODELS") ?? "openai/gpt-oss-120b,llama-3.3-70b-versatile,llama-3.1-8b-instant")
-  .split(",").map((m) => m.trim()).filter(Boolean);
+function getGroqModels(): string[] {
+  return (Deno.env.get("GROQ_MODELS") ?? "openai/gpt-oss-120b,openai/gpt-oss-20b")
+    .split(",").map((m) => m.trim()).filter(Boolean);
+}
 const groqCooldown = new Map<string, number>();
 
 export async function callGroq(body: Record<string, unknown>): Promise<Response> {
   const key = Deno.env.get("GROQ_API_KEY");
   if (!key) throw new Error("GROQ_API_KEY not set");
+  const models = getGroqModels();
   const now = Date.now();
-  const available = GROQ_MODELS.filter((m) => (groqCooldown.get(m) ?? 0) <= now);
-  const order = available.length ? available : GROQ_MODELS; // all cooling down: try anyway
+  const available = models.filter((m) => (groqCooldown.get(m) ?? 0) <= now);
+  const order = available.length ? available : models; // all cooling down: try anyway
   let lastError = "no Groq model available";
 
   for (const model of order) {
@@ -147,20 +163,23 @@ export async function aiFetch(url: string, init: RequestInit): Promise<Response>
   const fallback = async (): Promise<Response> =>
     isImage ? imageFallbackResponse(body) : await textFallback(body);
 
+  let primaryResponse: Response;
   try {
-    const res = await fetch(url, init);
-    if (res.ok || !canFallback) return res;
-    if (res.status === 402 || res.status === 429 || res.status >= 500 || res.status === 401) {
-      console.warn(`Primary AI returned ${res.status}; using Groq/Pollinations fallback`);
-      const fb = await fallback();
-      return fb.ok ? fb : res;
-    }
-    return res;
+    primaryResponse = await fetch(url, init);
   } catch (err) {
     if (!canFallback) throw err;
     console.warn("Primary AI unreachable; using Groq/Pollinations fallback");
     return fallback();
   }
+
+  if (primaryResponse.ok || !canFallback) return primaryResponse;
+  if (primaryResponse.status === 402 || primaryResponse.status === 429 || primaryResponse.status >= 500 || primaryResponse.status === 401 || primaryResponse.status === 403) {
+    console.warn(`Primary AI returned ${primaryResponse.status}; using Groq/Pollinations fallback`);
+    // Do not wrap fallback() in the primary fetch try/catch: a failed fallback
+    // chain must not be executed twice.
+    return fallback();
+  }
+  return primaryResponse;
 }
 
 // Convenience: simple prompt -> text, with fallback. Used by the new AI tools.
