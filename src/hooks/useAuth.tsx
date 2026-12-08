@@ -217,8 +217,21 @@ export const useAuth = () => {
   }, [logLogin, toast])
 
   const signInWithGoogle = useCallback(async (redirectTo?: string) => {
-    const defaultRedirectUrl = `${window.location.origin}/login`
-    const redirectUrl = redirectTo || defaultRedirectUrl
+    const hostname = window.location.hostname.toLowerCase()
+    const isProductionDomain = hostname === 'naijalancers.name.ng' || hostname === 'www.naijalancers.name.ng'
+    const primaryOrigin = 'https://www.naijalancers.name.ng'
+
+    // OAuth's PKCE verifier is stored against the origin that starts sign-in.
+    // Move apex-domain visitors to the canonical host BEFORE creating that verifier,
+    // then automatically resume the Google flow there.
+    if (isProductionDomain && hostname !== 'www.naijalancers.name.ng') {
+      window.location.replace(primaryOrigin + '/login?startGoogle=1')
+      return { error: null, redirectingToCanonicalDomain: true }
+    }
+
+    const origin = isProductionDomain ? primaryOrigin : window.location.origin
+    const requestedPath = redirectTo ? new URL(redirectTo, origin).pathname : '/login'
+    const redirectUrl = origin + requestedPath
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',

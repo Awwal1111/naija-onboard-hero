@@ -35,6 +35,21 @@ const Login = () => {
   const [securityRetryCount, setSecurityRetryCount] = useState(0)
   const checkedSessionRef = useRef<string | null>(null)
   const redirectingUserRef = useRef<string | null>(null)
+  const googleAutoStartedRef = useRef(false)
+
+  // Resume Google sign-in after moving an apex-domain visitor to the canonical host.
+  useEffect(() => {
+    if (authLoading || googleAutoStartedRef.current) return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('startGoogle') !== '1') return
+
+    googleAutoStartedRef.current = true
+    params.delete('startGoogle')
+    const remainingQuery = params.toString()
+    window.history.replaceState({}, '', window.location.pathname + (remainingQuery ? `?${remainingQuery}` : '') + window.location.hash)
+    setIsLoading(true)
+    void signInWithGoogle().finally(() => setIsLoading(false))
+  }, [authLoading, signInWithGoogle])
 
   useEffect(() => {
     if (authLoading) return
