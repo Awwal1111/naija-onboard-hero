@@ -106,7 +106,15 @@ Deno.serve(async (req) => {
   const { error: cleanupError } = await admin.rpc("clear_mfa_recovery_codes", { p_user_id: user.id });
   if (cleanupError) {
     console.error("Authenticator was removed but unused recovery-code cleanup failed", cleanupError);
-    return json({ error: "Authenticator recovery completed, but recovery-code cleanup needs support attention before you enroll a new authenticator." }, 503);
+    // The verified factors have already been removed. Report the completed
+    // recovery explicitly so the client signs out instead of leaving the user
+    // in a misleading "recovery failed" state. Do not enroll a new factor until
+    // support confirms the stale recovery-code records have been cleared.
+    return json({
+      success: true,
+      cleanupPending: true,
+      message: "Your old authenticator was removed, but recovery-code cleanup is incomplete. Sign in again and contact support before enrolling a new authenticator.",
+    });
   }
 
   return json({ success: true, message: "Recovery accepted. Your old authenticator was removed. Sign in again and set up a new authenticator." });
