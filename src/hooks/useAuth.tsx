@@ -208,7 +208,7 @@ export const useAuth = () => {
       toast({ title: "Login failed", description: errorMessage, variant: "destructive" })
     } else {
       throttleReset('login', email)
-      toast({ title: "Welcome back!", description: "You've been signed in successfully." })
+      toast({ title: "Password accepted", description: "Checking your account security before continuing…" })
       // The login screen checks for a verified authenticator before routing.
       logLogin('email')
     }

@@ -141,6 +141,12 @@ export const TwoFactorSetup = () => {
                 An authenticator factor is verified on this account. Use the recovery-code section below to create ten one-time codes. Save them before you lose access to your authenticator.
               </AlertDescription>
             </Alert>
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertDescription>
+                If you use a recovery code at sign-in, NaijaLancers removes every verified authenticator on this account, not just one device. You will need to sign in again and enroll a new authenticator.
+              </AlertDescription>
+            </Alert>
             <MfaRecoveryCodes />
           </>
         ) : pendingFactorId && qrDataUrl ? (
