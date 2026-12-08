@@ -329,7 +329,7 @@ async function getConnectionsOverview(supabase: any, userId: string) {
   const { data: profiles, error: profileError } = await supabase.from('profiles').select('user_id,full_name,profession,state_name').in('user_id', ids).limit(100);
   if (profileError) throw profileError;
   const lines = (profiles || []).slice(0, 12).map((person: any, index: number) => (index + 1) + '. ' + (person.full_name || 'NaijaLancers member') + ' — ' + (person.profession || 'profession not listed') + (person.state_name ? ', ' + person.state_name : ''));
-  return { summary: 'You have ' + ids.length + ' accepted connection(s). Recent connections:\n' + lines.join('\n'), navigationLinks: [{ label: 'View All Connections', path: '/connections', description: 'Manage your accepted connections' }] };
+  return { summary: 'You have ' + ids.length + ' accepted connection(s). Recent connections:\n' + lines.join('\n') + '\n\nThis is your existing connection list, not a verified partner-fit ranking. Tell me what you want to build and which skills you need, and I can help assess the best fit using available profile information.', navigationLinks: [{ label: 'View All Connections', path: '/connections', description: 'Manage your accepted connections' }] };
 }
 
 function isExpertSearchRequest(message: string): boolean {
@@ -338,7 +338,7 @@ function isExpertSearchRequest(message: string): boolean {
 async function searchPlatformExperts(supabase: any, userId: string, message: string) {
   const { data, error } = await supabase.rpc('get_personalized_experts', { p_user_id: userId, p_limit: 100, p_offset: 0 });
   if (error) throw error;
-  const terms = message.toLowerCase().replace(/[^a-z0-9+#. ]/g, ' ').split(/\s+/).filter((term: string) => term.length > 2 && !['which','expert','experts','developer','developers','professional','professionals','have','has','skills','skill','for','with','who','can','you','find','search','show','recommend','the','that','does'].includes(term));
+  const terms = message.toLowerCase().replace(/[^a-z0-9+#. ]/g, ' ').split(/\s+/).filter((term: string) => term.length > 1 && !['which','expert','experts','developer','developers','professional','professionals','have','has','skills','skill','for','with','who','can','you','find','search','show','recommend','the','that','does'].includes(term));
   const matches = (data || []).map((person: any) => {
     const searchable = [person.profession, person.skill_category, person.bio].join(' ').toLowerCase();
     const matchedTerms = terms.filter((term: string) => searchable.includes(term));
