@@ -23,6 +23,7 @@ interface Message {
   proposedAction?: { type: 'update_profile'; field: string; label: string; value: string }
   jobs?: { id: string; title: string; company: string | null; location: string | null; remote: boolean; origin: string; url: string }[]
   externalSearches?: { source: string; url: string; description: string }[]
+  clientSearches?: { source: string; url: string; description: string }[]
   navigationLinks?: { label: string; path: string; description: string }[]
   followUpPrompts?: { label: string; prompt: string }[]
 }
@@ -181,8 +182,10 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
         type: 'assistant',
         content: data.response || data.error || 'Sorry, I couldn\'t process that. Try again! 😊',
         timestamp: new Date(),
+        proposedAction: data.proposedAction?.type === 'update_profile' ? data.proposedAction : undefined,
         jobs: data.jobs || undefined,
         externalSearches: data.externalSearches || undefined,
+        clientSearches: data.clientSearches || undefined,
         navigationLinks: Array.isArray(data.navigationLinks) ? data.navigationLinks : undefined,
         followUpPrompts: Array.isArray(data.followUpPrompts) ? data.followUpPrompts : undefined
       }
@@ -431,10 +434,28 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
                                 <p className="text-xs text-muted-foreground">{job.company || 'Employer'} · {job.location || (job.remote ? 'Remote' : 'Location not specified')}</p>
                                 <span className="text-[10px] text-muted-foreground">{job.origin}</span>
                                 <a href={job.url} target="_blank" rel="noopener noreferrer" className="block text-xs text-primary underline mt-1">View job</a>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  className="mt-2 w-full"
+                                  disabled={isLoading}
+                                  onClick={() => handleSuggestionClick(`Help me draft a tailored proposal for this NaijaLancers job: "${job.title}" at "${job.company || 'the listed employer'}". Use my current profile and skills to write a concise, honest proposal. Do not invent experience, claim you applied, or submit anything. Show me the complete draft for review.`)}
+                                >
+                                  Draft a proposal
+                                </Button>
                               </div>
                             ))}
                             {msg.jobs.length === 0 && <p className="text-xs text-muted-foreground">No matching approved listings were found on NaijaLancers.</p>}
                             {msg.externalSearches?.map(source => (
+                              <a key={source.source} href={source.url} target="_blank" rel="noopener noreferrer" className="block text-xs text-primary underline">{source.source} — {source.description}</a>
+                            ))}
+                          </div>
+                        )}
+                        {msg.clientSearches && msg.clientSearches.length > 0 && (
+                          <div className="mt-3 space-y-2">
+                            <p className="text-xs font-medium text-muted-foreground">External prospecting searches — these are search links, not verified leads.</p>
+                            {msg.clientSearches.map(source => (
                               <a key={source.source} href={source.url} target="_blank" rel="noopener noreferrer" className="block text-xs text-primary underline">{source.source} — {source.description}</a>
                             ))}
                           </div>
