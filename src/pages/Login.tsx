@@ -8,7 +8,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useMiniPayContext } from '@/components/MiniPayAuthWrapper'
 import TurnstileCaptcha, { isTurnstileConfigured } from '@/components/auth/TurnstileCaptcha'
 import { supabase } from '@/integrations/supabase/client'
-import { getFactorRequiringChallenge } from '@/lib/mfa'
+import { getFactorRequiringChallenge, normalizeMfaRecoveryCode } from '@/lib/mfa'
 
 type LoginStep = 'password' | 'checking' | 'authenticator' | 'recovery' | 'check-error'
 
@@ -151,8 +151,8 @@ const Login = () => {
   }
 
   const recoverAuthenticator = async () => {
-    const normalizedCode = recoveryCode.trim().toUpperCase()
-    if (!/^[A-Z2-9]{4}(-[A-Z2-9]{4}){2}$/.test(normalizedCode)) return
+    const normalizedCode = normalizeMfaRecoveryCode(recoveryCode)
+    if (!normalizedCode) return
     setMfaWorking(true)
     setError('')
     try {
@@ -288,7 +288,7 @@ const Login = () => {
                       />
                       <p className="text-xs text-text-secondary">Each recovery code can only be used once.</p>
                     </div>
-                    <BrandButton className="w-full py-6" onClick={recoverAuthenticator} disabled={mfaWorking || !/^[A-Z2-9]{4}(-[A-Z2-9]{4}){2}$/.test(recoveryCode.trim().toUpperCase())}>
+                    <BrandButton className="w-full py-6" onClick={recoverAuthenticator} disabled={mfaWorking || !normalizeMfaRecoveryCode(recoveryCode)}>
                       {mfaWorking ? 'Recovering…' : 'Recover account'}
                     </BrandButton>
                     <BrandButton variant="secondary" className="w-full" onClick={() => { setLoginStep('authenticator'); setError('') }}>
