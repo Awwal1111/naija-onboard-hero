@@ -70,7 +70,7 @@ export const TwoFactorSetup = () => {
   };
 
   const verifyEnrollment = async () => {
-    if (!pendingFactorId || !/^\\d{6}$/.test(code)) {
+    if (!pendingFactorId || !/^\d{6}$/.test(code)) {
       toast({ title: 'Enter a valid six-digit code', variant: 'destructive' });
       return;
     }
@@ -134,7 +134,7 @@ export const TwoFactorSetup = () => {
             )}
             <div className="space-y-2">
               <Label htmlFor="totp-code">Six-digit authenticator code</Label>
-              <Input id="totp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\\D/g, '').slice(0, 6))} placeholder="000000" />
+              <Input id="totp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" />
             </div>
             <div className="flex gap-2">
               <Button type="button" className="flex-1" onClick={verifyEnrollment} disabled={working || code.length !== 6}>
