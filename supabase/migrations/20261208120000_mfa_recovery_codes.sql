@@ -31,6 +31,9 @@ declare
   v_count integer;
 begin
   if v_user_id is null then raise exception 'Authentication required'; end if;
+  if coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2' then
+    raise exception 'Verify your authenticator before generating recovery codes';
+  end if;
   if coalesce(cardinality(p_code_hashes), 0) <> 10
      or exists (select 1 from unnest(p_code_hashes) h where h !~ '^[a-f0-9]{64}$')
      or (select count(distinct h) from unnest(p_code_hashes) h) <> 10 then
