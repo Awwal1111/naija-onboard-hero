@@ -15,8 +15,11 @@ const AuthRedirectHandler = () => {
 
   useEffect(() => {
     const eligiblePath = ['/', '/index', '/index.html', '/login', '/signup', '/forgot-password', '/reset-password']
-    if (loading || !user || !eligiblePath.includes(location.pathname)) return
-    if (lastRedirectPath.current === location.pathname) return
+    if (!eligiblePath.includes(location.pathname)) {
+      lastRedirectPath.current = null
+      return
+    }
+    if (loading || !user || lastRedirectPath.current === location.pathname) return
 
     lastRedirectPath.current = location.pathname
     handleInitialRedirect()
