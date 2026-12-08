@@ -123,11 +123,11 @@ const GUIDE_DESTINATIONS: NavigationLink[] = [
 ];
 const GUIDE_ALIASES: Record<string, string[]> = {
   "/post-job": ["post a job", "create a job", "publish a job", "hire someone", "recruit"],
-  "/jobs": ["find jobs", "browse jobs", "job opportunities", "vacancies"],
+  "/jobs": ["find jobs", "browse jobs", "search jobs", "search for jobs", "job opportunities", "vacancies"],
   "/post-gig": ["post a gig", "create a gig", "publish a gig", "offer a service"],
-  "/gigs": ["find gigs", "browse gigs", "browse services"],
+  "/gigs": ["find gigs", "find gig", "browse gigs", "search gigs", "browse services"],
   "/my-gigs": ["my gigs", "manage my gigs", "edit my gig", "my services"],
-  "/experts": ["find experts", "browse experts", "search experts", "professionals", "talent"],
+  "/experts": ["find experts", "find expert", "browse experts", "search experts", "professionals", "talent"],
   "/expert-application": ["become an expert", "expert application", "apply as an expert"],
   "/expert-verification": ["expert verification", "verify my expertise"],
   "/profile": ["my profile", "edit profile", "profile settings", "my bio"],
@@ -169,7 +169,7 @@ function resolveNavigationLinks(message: string): NavigationLink[] {
   return GUIDE_DESTINATIONS.filter((item) => (GUIDE_ALIASES[item.path] || []).some((term) => text.includes(term))).slice(0, 3);
 }
 function getCurrentFeatureGuide(pageContext: string): string {
-  const match = pageContext.match(/Current page:\\s*([^|]+)/i);
+  const match = pageContext.match(/Current page:\s*([^|]+)/i);
   const path = match?.[1]?.trim().split("?")[0] ?? "";
   const feature = GUIDE_DESTINATIONS.find((item) => path === item.path || path.startsWith(item.path + "/"));
   return feature ? feature.label + ": " + feature.description : "No exact feature match; explain only what is known from the current page and ask if needed.";
