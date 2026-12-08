@@ -25,5 +25,5 @@ export function getFactorRequiringChallenge(
 /** Normalize and validate a one-time MFA recovery code before sending it to the server. */
 export function normalizeMfaRecoveryCode(value: string): string | null {
   const normalized = value.trim().toUpperCase()
-  return /^[A-Z2-9]{4}(-[A-Z2-9]{4}){2}$/.test(normalized) ? normalized : null
+  return /^[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){2}$/.test(normalized) ? normalized : null
 }
