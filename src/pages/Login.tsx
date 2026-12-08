@@ -282,7 +282,7 @@ const Login = () => {
                         autoComplete="off"
                         maxLength={14}
                         value={recoveryCode}
-                        onChange={(event) => setRecoveryCode(event.target.value.toUpperCase().replace(/[^A-Z2-9-]/g, '').slice(0, 14))}
+                        onChange={(event) => setRecoveryCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9-]/g, '').slice(0, 14))}
                         placeholder="ABCD-EFGH-JKLM"
                         className="w-full px-4 py-3 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                       />
