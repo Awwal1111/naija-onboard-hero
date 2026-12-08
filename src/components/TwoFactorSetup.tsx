@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { MfaRecoveryCodes } from '@/components/auth/MfaRecoveryCodes';
 
 type TotpFactor = { id: string; status: string; friendly_name?: string | null };
 
@@ -111,12 +112,15 @@ export const TwoFactorSetup = () => {
         {loading ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Checking authenticator status…</div>
         ) : verifiedFactor ? (
-          <Alert>
-            <CheckCircle2 className="h-4 w-4" />
-            <AlertDescription>
-              An authenticator factor is verified on this account. Recovery codes and withdrawal enforcement are separate rollout steps and are not yet active.
-            </AlertDescription>
-          </Alert>
+          <>
+            <Alert>
+              <CheckCircle2 className="h-4 w-4" />
+              <AlertDescription>
+                An authenticator factor is verified on this account. Use the recovery-code section below to create ten one-time codes. Save them before you lose access to your authenticator.
+              </AlertDescription>
+            </Alert>
+            <MfaRecoveryCodes />
+          </>
         ) : pendingFactorId && qrDataUrl ? (
           <div className="space-y-4">
             <Alert>
