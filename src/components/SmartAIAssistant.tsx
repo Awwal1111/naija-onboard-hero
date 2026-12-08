@@ -461,15 +461,36 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
                           </div>
                         )}
                         {msg.proposedAction && (
-                          <div className="mt-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={isLoading}
-                              onClick={() => confirmProposedAction(msg.id, msg.proposedAction!)}
-                            >
-                              Confirm profile update
-                            </Button>
+                          <div className="mt-3 rounded-lg border border-primary/30 bg-muted/40 p-3 space-y-2">
+                            <p className="text-sm font-semibold">Review this change before I apply it</p>
+                            <div className="text-sm">
+                              <span className="text-muted-foreground">Field:</span> {msg.proposedAction.label}
+                            </div>
+                            <div className="rounded-md bg-background border border-border p-2 text-sm break-words">
+                              <span className="text-muted-foreground">New value:</span>
+                              <p className="font-medium mt-1 whitespace-pre-wrap">{msg.proposedAction.value}</p>
+                            </div>
+                            <p className="text-xs text-muted-foreground">Nothing has changed yet. Approve only if these details are correct.</p>
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                size="sm"
+                                disabled={isLoading}
+                                onClick={() => confirmProposedAction(msg.id, msg.proposedAction!)}
+                              >
+                                {isLoading ? 'Applying…' : 'Approve and update'}
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={isLoading}
+                                onClick={() => setMessages(prev => [
+                                  ...prev.map(item => item.id === msg.id ? { ...item, proposedAction: undefined } : item),
+                                  { id: (Date.now() + 3).toString(), type: 'assistant', content: 'Cancelled. No changes were made.', timestamp: new Date() }
+                                ])}
+                              >
+                                Cancel
+                              </Button>
+                            </div>
                           </div>
                         )}
                       </>
