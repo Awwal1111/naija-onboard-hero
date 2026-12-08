@@ -18,6 +18,7 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { detectMiniPaySync } from "@/lib/minipay";
 import { useOneSignalPush } from "@/hooks/useOneSignalPush";
 import { trackAmplitudeEvent } from "@/lib/amplitude";
+import MfaChallengeGate from "@/components/auth/MfaChallengeGate";
 
 import { lazyWithRetry } from "@/utils/chunkErrorHandler";
 import { RefreshCw } from "lucide-react";
@@ -243,6 +244,7 @@ const App = () => (
         <AuthProvider>
           <UserModeProvider>
           <WebRTCProvider>
+            <MfaChallengeGate>
             <MiniPayAuthWrapper>
               <RouteCanonical />
               <GlobalDepositPrompt />
@@ -405,6 +407,7 @@ const App = () => (
                 </Suspense>
               )}
             </MiniPayAuthWrapper>
+            </MfaChallengeGate>
           </WebRTCProvider>
           </UserModeProvider>
         </AuthProvider>
