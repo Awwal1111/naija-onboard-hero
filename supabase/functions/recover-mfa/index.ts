@@ -57,6 +57,16 @@ Deno.serve(async (req) => {
     return json({ error: "Recovery is only available before authenticator verification" }, 403);
   }
 
+  const { data: factors, error: factorsError } = await admin.auth.admin.mfa.listFactors({ userId: user.id });
+  if (factorsError) {
+    console.error("Could not list MFA factors for recovery", factorsError);
+    return json({ error: "Recovery is temporarily unavailable. Contact support if this continues." }, 503);
+  }
+  const verifiedTotpFactors = (factors?.factors ?? []).filter(
+    (factor) => factor.factor_type === "totp" && factor.status === "verified",
+  );
+  if (verifiedTotpFactors.length === 0) return json({ error: "No verified authenticator is enrolled on this account." }, 409);
+
   const codeHash = await sha256(code);
   const { data: consumed, error: consumeError } = await admin.rpc("consume_mfa_recovery_code", {
     p_user_id: user.id,
@@ -68,12 +78,6 @@ Deno.serve(async (req) => {
   }
   if (consumed !== true) return json({ error: "That recovery code is invalid, expired, or already used." }, 400);
 
-  const { data: factors, error: factorsError } = await admin.auth.admin.mfa.listFactors({ userId: user.id });
-  if (factorsError) {
-    console.error("Could not list MFA factors for recovery", factorsError);
-    return json({ error: "Code accepted but authenticator removal needs support assistance. Contact support before retrying." }, 503);
-  }
-
   for (const factor of factors?.factors ?? []) {
     if (factor.factor_type === "totp" && factor.status === "verified") {
       const { error: deleteError } = await admin.auth.admin.mfa.deleteFactor({ id: factor.id, userId: user.id });
@@ -84,8 +88,5 @@ Deno.serve(async (req) => {
     }
   }
 
-  // A recovery code is a one-time account-recovery credential. End this session
-  // so the user must sign in again and immediately enroll a replacement factor.
-  await admin.auth.admin.signOut(token, "global");
   return json({ success: true, message: "Recovery accepted. Your old authenticator was removed. Sign in again and set up a new authenticator." });
 });
