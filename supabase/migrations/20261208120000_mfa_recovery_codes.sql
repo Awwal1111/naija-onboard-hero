@@ -83,7 +83,6 @@ begin
     where user_id = p_user_id and code_hash = p_code_hash;
   get diagnostics v_deleted = row_count;
   if v_deleted = 1 then
-    delete from public.mfa_recovery_codes where user_id = p_user_id;
     delete from public.mfa_recovery_attempts where user_id = p_user_id;
     return true;
   end if;
@@ -115,3 +114,23 @@ $$;
 
 revoke all on function public.restore_mfa_recovery_code(uuid, text) from public, anon, authenticated;
 grant execute on function public.restore_mfa_recovery_code(uuid, text) to service_role;
+
+
+-- Clear unused codes only after the Authenticator factors have been removed.
+-- Keeping them until then allows the recovery function to restore the consumed
+-- code if Supabase Auth cannot remove a factor.
+create or replace function public.clear_mfa_recovery_codes(p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_user_id is null then raise exception 'User is required'; end if;
+  delete from public.mfa_recovery_codes where user_id = p_user_id;
+  delete from public.mfa_recovery_attempts where user_id = p_user_id;
+end;
+$$;
+
+revoke all on function public.clear_mfa_recovery_codes(uuid) from public, anon, authenticated;
+grant execute on function public.clear_mfa_recovery_codes(uuid) to service_role;
