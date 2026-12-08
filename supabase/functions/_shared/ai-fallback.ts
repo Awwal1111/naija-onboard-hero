@@ -91,16 +91,19 @@ const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 // Groq rate limits are per model, so when one model returns 429 we move to the next and
 // remember (per warm instance) to skip it until its retry-after has passed. Override the
 // list with the GROQ_MODELS secret (comma separated) if Groq retires a model.
-const GROQ_MODELS = (Deno.env.get("GROQ_MODELS") ?? "openai/gpt-oss-120b,openai/gpt-oss-20b")
-  .split(",").map((m) => m.trim()).filter(Boolean);
+function getGroqModels(): string[] {
+  return (Deno.env.get("GROQ_MODELS") ?? "openai/gpt-oss-120b,openai/gpt-oss-20b")
+    .split(",").map((m) => m.trim()).filter(Boolean);
+}
 const groqCooldown = new Map<string, number>();
 
 export async function callGroq(body: Record<string, unknown>): Promise<Response> {
   const key = Deno.env.get("GROQ_API_KEY");
   if (!key) throw new Error("GROQ_API_KEY not set");
+  const models = getGroqModels();
   const now = Date.now();
-  const available = GROQ_MODELS.filter((m) => (groqCooldown.get(m) ?? 0) <= now);
-  const order = available.length ? available : GROQ_MODELS; // all cooling down: try anyway
+  const available = models.filter((m) => (groqCooldown.get(m) ?? 0) <= now);
+  const order = available.length ? available : models; // all cooling down: try anyway
   let lastError = "no Groq model available";
 
   for (const model of order) {
