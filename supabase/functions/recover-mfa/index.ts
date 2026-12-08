@@ -1,0 +1,85 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const json = (body: Record<string, unknown>, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+async function sha256(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value.trim().toUpperCase());
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  const authorization = req.headers.get("Authorization") ?? "";
+  const token = authorization.replace(/^Bearer\s+/i, "");
+  if (!token || token === authorization) return json({ error: "Sign in first" }, 401);
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceKey) return json({ error: "Recovery service is not configured" }, 503);
+
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: userResult, error: userError } = await admin.auth.getUser(token);
+  const user = userResult?.user;
+  if (userError || !user) return json({ error: "Your sign-in session expired. Sign in again." }, 401);
+
+  let code = "";
+  try {
+    const body = await req.json();
+    code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
+  } catch {
+    return json({ error: "Enter one recovery code" }, 400);
+  }
+  if (!/^[A-Z2-9]{4}(-[A-Z2-9]{4}){2}$/.test(code)) {
+    return json({ error: "Recovery code format is invalid" }, 400);
+  }
+
+  const { data: assurance, error: assuranceError } = await admin.auth.mfa.getAuthenticatorAssuranceLevel({ jwt: token });
+  if (assuranceError || assurance?.currentLevel !== "aal1") {
+    return json({ error: "Recovery is only available before authenticator verification" }, 403);
+  }
+
+  const codeHash = await sha256(code);
+  const { data: consumed, error: consumeError } = await admin.rpc("consume_mfa_recovery_code", {
+    p_user_id: user.id,
+    p_code_hash: codeHash,
+  });
+  if (consumeError) {
+    console.error("MFA recovery validation failed", consumeError);
+    return json({ error: "Recovery is temporarily unavailable. Try again later." }, 503);
+  }
+  if (consumed !== true) return json({ error: "That recovery code is invalid, expired, or already used." }, 400);
+
+  const { data: factors, error: factorsError } = await admin.auth.admin.mfa.listFactors({ userId: user.id });
+  if (factorsError) {
+    console.error("Could not list MFA factors for recovery", factorsError);
+    return json({ error: "Code accepted but authenticator removal needs support assistance. Contact support before retrying." }, 503);
+  }
+
+  for (const factor of factors?.factors ?? []) {
+    if (factor.factor_type === "totp" && factor.status === "verified") {
+      const { error: deleteError } = await admin.auth.admin.mfa.deleteFactor({ id: factor.id, userId: user.id });
+      if (deleteError) {
+        console.error("Could not remove recovered MFA factor", deleteError);
+        return json({ error: "Code accepted but authenticator removal needs support assistance. Contact support." }, 503);
+      }
+    }
+  }
+
+  // A recovery code is a one-time account-recovery credential. End this session
+  // so the user must sign in again and immediately enroll a replacement factor.
+  await admin.auth.admin.signOut(token, "global");
+  return json({ success: true, message: "Recovery accepted. Your old authenticator was removed. Sign in again and set up a new authenticator." });
+});
