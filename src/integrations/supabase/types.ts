@@ -14,6 +14,43 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_restrictions: {
+        Row: {
+          created_at: string
+          created_by: string
+          expires_at: string | null
+          id: string
+          lift_reason: string | null
+          lifted_at: string | null
+          lifted_by: string | null
+          reason: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          expires_at?: string | null
+          id?: string
+          lift_reason?: string | null
+          lifted_at?: string | null
+          lifted_by?: string | null
+          reason: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          expires_at?: string | null
+          id?: string
+          lift_reason?: string | null
+          lifted_at?: string | null
+          lifted_by?: string | null
+          reason?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       action_restrictions: {
         Row: {
           action_name: string
@@ -381,6 +418,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      ai_request_usage: {
+        Row: {
+          request_count: number
+          updated_at: string
+          user_id: string
+          window_started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          request_count?: number
+          updated_at?: string
+          user_id: string
+          window_started_at?: string
+        }
+        Update: {
+          request_count?: number
+          updated_at?: string
+          user_id?: string
+          window_started_at?: string
+        }
+        Relationships: []
       }
       api_idempotency: {
         Row: {
@@ -3507,6 +3566,8 @@ export type Database = {
           expert_signed_at: string | null
           hourly_rate: number | null
           id: string
+          job_application_id: string | null
+          job_post_id: string | null
           pdf_url: string | null
           platform_fee: number
           scope: string
@@ -3534,6 +3595,8 @@ export type Database = {
           expert_signed_at?: string | null
           hourly_rate?: number | null
           id?: string
+          job_application_id?: string | null
+          job_post_id?: string | null
           pdf_url?: string | null
           platform_fee?: number
           scope: string
@@ -3560,6 +3623,8 @@ export type Database = {
           expert_signed_at?: string | null
           hourly_rate?: number | null
           id?: string
+          job_application_id?: string | null
+          job_post_id?: string | null
           pdf_url?: string | null
           platform_fee?: number
           scope?: string
@@ -3568,6 +3633,88 @@ export type Database = {
           total_amount?: number
           updated_at?: string
           weekly_cap_hours?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hire_contracts_job_application_id_fkey"
+            columns: ["job_application_id"]
+            isOneToOne: false
+            referencedRelation: "job_post_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hire_contracts_job_post_id_fkey"
+            columns: ["job_post_id"]
+            isOneToOne: false
+            referencedRelation: "job_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      identity_document_submissions: {
+        Row: {
+          back_path: string | null
+          challenge_code: string
+          challenge_expires_at: string
+          challenge_order: string[]
+          consent_at: string | null
+          created_at: string
+          doc_type: string
+          files_deleted_at: string | null
+          frame_paths: string[] | null
+          front_path: string | null
+          holding_path: string | null
+          id: string
+          purge_after: string | null
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          back_path?: string | null
+          challenge_code: string
+          challenge_expires_at: string
+          challenge_order: string[]
+          consent_at?: string | null
+          created_at?: string
+          doc_type: string
+          files_deleted_at?: string | null
+          frame_paths?: string[] | null
+          front_path?: string | null
+          holding_path?: string | null
+          id?: string
+          purge_after?: string | null
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string | null
+          user_id: string
+        }
+        Update: {
+          back_path?: string | null
+          challenge_code?: string
+          challenge_expires_at?: string
+          challenge_order?: string[]
+          consent_at?: string | null
+          created_at?: string
+          doc_type?: string
+          files_deleted_at?: string | null
+          frame_paths?: string[] | null
+          front_path?: string | null
+          holding_path?: string | null
+          id?: string
+          purge_after?: string | null
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -3747,6 +3894,49 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      job_match_email_deliveries: {
+        Row: {
+          job_id: string
+          sent_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          job_id: string
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          job_id?: string
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_match_email_deliveries_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "job_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_match_email_runs: {
+        Row: {
+          last_sent_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_sent_at?: string
+          user_id: string
+        }
+        Update: {
+          last_sent_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       job_post_applications: {
         Row: {
@@ -4145,7 +4335,6 @@ export type Database = {
           city: string | null
           country: string | null
           created_at: string
-          device_fingerprint: string | null
           device_type: string | null
           id: string
           ip_address: string | null
@@ -4161,7 +4350,6 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string
-          device_fingerprint?: string | null
           device_type?: string | null
           id?: string
           ip_address?: string | null
@@ -4330,6 +4518,51 @@ export type Database = {
           },
         ]
       }
+      mini_app_consents: {
+        Row: {
+          consented_at: string
+          created_at: string
+          id: string
+          identity_access: boolean
+          mini_app_id: string
+          revoked_at: string | null
+          transaction_access: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          consented_at?: string
+          created_at?: string
+          id?: string
+          identity_access?: boolean
+          mini_app_id: string
+          revoked_at?: string | null
+          transaction_access?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          consented_at?: string
+          created_at?: string
+          id?: string
+          identity_access?: boolean
+          mini_app_id?: string
+          revoked_at?: string | null
+          transaction_access?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mini_app_consents_mini_app_id_fkey"
+            columns: ["mini_app_id"]
+            isOneToOne: false
+            referencedRelation: "mini_apps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mini_app_transactions: {
         Row: {
           amount: number
@@ -4386,8 +4619,6 @@ export type Database = {
       }
       mini_apps: {
         Row: {
-          support_email: string | null
-          support_phone: string | null
           admin_notes: string | null
           app_description: string
           app_icon_url: string | null
@@ -4408,6 +4639,8 @@ export type Database = {
           review_count: number | null
           sdk_app_id: string | null
           status: string | null
+          support_email: string | null
+          support_phone: string | null
           total_earnings: number | null
           updated_at: string | null
           webhook_secret: string | null
@@ -4415,8 +4648,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          support_email?: string | null
-          support_phone?: string | null
           admin_notes?: string | null
           app_description: string
           app_icon_url?: string | null
@@ -4437,14 +4668,14 @@ export type Database = {
           review_count?: number | null
           sdk_app_id?: string | null
           status?: string | null
+          support_email?: string | null
+          support_phone?: string | null
           total_earnings?: number | null
           updated_at?: string | null
           webhook_secret?: string | null
           webhook_url?: string | null
         }
         Update: {
-          support_email?: string | null
-          support_phone?: string | null
           admin_notes?: string | null
           app_description?: string
           app_icon_url?: string | null
@@ -4465,6 +4696,8 @@ export type Database = {
           review_count?: number | null
           sdk_app_id?: string | null
           status?: string | null
+          support_email?: string | null
+          support_phone?: string | null
           total_earnings?: number | null
           updated_at?: string | null
           webhook_secret?: string | null
@@ -4806,6 +5039,7 @@ export type Database = {
           id: string
           method: string
           provider_reference: string | null
+          request_key: string | null
           status: string
           updated_at: string
           user_id: string
@@ -4821,6 +5055,7 @@ export type Database = {
           id?: string
           method?: string
           provider_reference?: string | null
+          request_key?: string | null
           status?: string
           updated_at?: string
           user_id: string
@@ -4835,6 +5070,7 @@ export type Database = {
           id?: string
           method?: string
           provider_reference?: string | null
+          request_key?: string | null
           status?: string
           updated_at?: string
           user_id?: string
@@ -4843,6 +5079,7 @@ export type Database = {
       }
       phone_verification_codes: {
         Row: {
+          attempts: number
           code: string
           created_at: string
           expires_at: string
@@ -4853,6 +5090,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attempts?: number
           code: string
           created_at?: string
           expires_at: string
@@ -4862,6 +5100,7 @@ export type Database = {
           verified?: boolean
         }
         Update: {
+          attempts?: number
           code?: string
           created_at?: string
           expires_at?: string
@@ -6461,6 +6700,82 @@ export type Database = {
           },
         ]
       }
+      safepay_payment_links: {
+        Row: {
+          amount: number
+          context_id: string | null
+          context_type: string
+          created_at: string
+          currency: string
+          expires_at: string
+          funded_at: string | null
+          funding_wallet_transaction_id: string | null
+          id: string
+          note: string | null
+          payer_id: string | null
+          safepay_id: string | null
+          seller_id: string
+          short_code: string
+          status: string
+          title: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          context_id?: string | null
+          context_type?: string
+          created_at?: string
+          currency?: string
+          expires_at?: string
+          funded_at?: string | null
+          funding_wallet_transaction_id?: string | null
+          id?: string
+          note?: string | null
+          payer_id?: string | null
+          safepay_id?: string | null
+          seller_id: string
+          short_code?: string
+          status?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          context_id?: string | null
+          context_type?: string
+          created_at?: string
+          currency?: string
+          expires_at?: string
+          funded_at?: string | null
+          funding_wallet_transaction_id?: string | null
+          id?: string
+          note?: string | null
+          payer_id?: string | null
+          safepay_id?: string | null
+          seller_id?: string
+          short_code?: string
+          status?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "safepay_payment_links_funding_wallet_transaction_id_fkey"
+            columns: ["funding_wallet_transaction_id"]
+            isOneToOne: true
+            referencedRelation: "wallet_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "safepay_payment_links_safepay_id_fkey"
+            columns: ["safepay_id"]
+            isOneToOne: true
+            referencedRelation: "safepay_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       safepay_transactions: {
         Row: {
           admin_ruling: string | null
@@ -6475,7 +6790,9 @@ export type Database = {
           dispute_reason: string | null
           disputed_at: string | null
           expires_at: string | null
+          funding_wallet_transaction_id: string | null
           id: string
+          payment_link_id: string | null
           released_at: string | null
           seller_id: string | null
           status: string | null
@@ -6495,7 +6812,9 @@ export type Database = {
           dispute_reason?: string | null
           disputed_at?: string | null
           expires_at?: string | null
+          funding_wallet_transaction_id?: string | null
           id?: string
+          payment_link_id?: string | null
           released_at?: string | null
           seller_id?: string | null
           status?: string | null
@@ -6514,7 +6833,9 @@ export type Database = {
           dispute_reason?: string | null
           disputed_at?: string | null
           expires_at?: string | null
+          funding_wallet_transaction_id?: string | null
           id?: string
+          payment_link_id?: string | null
           released_at?: string | null
           seller_id?: string | null
           status?: string | null
@@ -6562,6 +6883,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles_public"
             referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "safepay_transactions_funding_wallet_transaction_id_fkey"
+            columns: ["funding_wallet_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "safepay_transactions_payment_link_id_fkey"
+            columns: ["payment_link_id"]
+            isOneToOne: false
+            referencedRelation: "safepay_payment_links"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "safepay_transactions_seller_fk"
@@ -7337,6 +7672,31 @@ export type Database = {
           },
         ]
       }
+      transfer_idempotency: {
+        Row: {
+          created_at: string
+          idempotency_key: string
+          request_fingerprint: string
+          result: NonNullable<Json>
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          idempotency_key: string
+          request_fingerprint: string
+          result: NonNullable<Json>
+          sender_id: string
+        }
+        Update: {
+          created_at?: string
+          idempotency_key?: string
+          request_fingerprint?: string
+          result?: NonNullable<Json>
+          sender_id?: string
+        }
+        Relationships: []
+      }
       trivia_questions: {
         Row: {
           category: string | null
@@ -7668,6 +8028,7 @@ export type Database = {
           sandbox_api_key_last4: string | null
           totp_secret: string | null
           transaction_pin: string | null
+          transaction_pin_hash: string | null
           updated_at: string
           user_id: string
         }
@@ -7686,6 +8047,7 @@ export type Database = {
           sandbox_api_key_last4?: string | null
           totp_secret?: string | null
           transaction_pin?: string | null
+          transaction_pin_hash?: string | null
           updated_at?: string
           user_id: string
         }
@@ -7703,6 +8065,7 @@ export type Database = {
           sandbox_api_key_last4?: string | null
           totp_secret?: string | null
           transaction_pin?: string | null
+          transaction_pin_hash?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -7985,6 +8348,56 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      withdrawal_balance_reservations: {
+        Row: {
+          amount: number
+          created_at: string
+          reference: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          reference: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          reference?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      withdrawal_pin_attempts: {
+        Row: {
+          failed_attempts: number
+          locked_until: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          failed_attempts?: number
+          locked_until?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          failed_attempts?: number
+          locked_until?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       work_diary_entries: {
         Row: {
@@ -8585,6 +8998,23 @@ export type Database = {
             Returns: undefined
           }
         | { Args: { p_safepay_id: string }; Returns: undefined }
+      admin_adjust_user_wallet: {
+        Args: {
+          p_amount: number
+          p_direction: string
+          p_reason: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      admin_approve_manual_deposit: {
+        Args: { p_admin_notes?: string; p_amount: number; p_deposit_id: string }
+        Returns: Json
+      }
+      admin_claim_payout_approval: {
+        Args: { p_admin_id: string; p_payout_id: string }
+        Returns: Json
+      }
       admin_create_institutional_partner: {
         Args: {
           p_name: string
@@ -8596,21 +9026,31 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_finalize_payout_approval: {
+        Args: { p_admin_id: string; p_payout_id: string }
+        Returns: Json
+      }
       admin_list_institutional_partners: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
-      admin_adjust_user_wallet: {
-        Args: { p_amount: number; p_direction: string; p_reason: string; p_user_id: string }
-        Returns: Json
-      }
-      admin_approve_manual_deposit: {
-        Args: { p_admin_notes?: string | null; p_amount: number; p_deposit_id: string }
-        Returns: Json
-      }
-      admin_reject_manual_deposit: {
-        Args: { p_admin_notes?: string | null; p_deposit_id: string }
-        Returns: Json
+      admin_list_problem_transactions: {
+        Args: { p_days?: number; p_limit?: number }
+        Returns: {
+          amount: number
+          category: string
+          created_at: string
+          currency: string
+          details: Json
+          id: string
+          problem: string
+          reason: string
+          reference: string
+          source: string
+          status: string
+          user_id: string
+          user_name: string
+        }[]
       }
       admin_lookup_profile_by_wallet: {
         Args: { _wallet: string }
@@ -8623,6 +9063,14 @@ export type Database = {
         Args: { p_amount: number; p_notes?: string; p_partner_id: string }
         Returns: Json
       }
+      admin_reject_manual_deposit: {
+        Args: { p_admin_notes?: string; p_deposit_id: string }
+        Returns: Json
+      }
+      admin_reject_payout_atomic: {
+        Args: { p_admin_id: string; p_payout_id: string; p_reason?: string }
+        Returns: Json
+      }
       admin_release_fundraising_funds: {
         Args: { p_admin_id: string; p_fundraising_id: string }
         Returns: Json
@@ -8631,9 +9079,30 @@ export type Database = {
         Args: { p_dispute_id: string; p_response?: string; p_ruling: string }
         Returns: undefined
       }
+      admin_review_expert_verification: {
+        Args: { p_status: string; p_user_id: string }
+        Returns: Json
+      }
+      admin_review_identity_submission: {
+        Args: { p_decision: string; p_id: string; p_reason?: string }
+        Returns: Json
+      }
+      admin_set_account_restriction: {
+        Args: {
+          p_lift?: boolean
+          p_lift_reason?: string
+          p_reason: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       admin_set_institutional_partner_active: {
         Args: { p_is_active: boolean; p_partner_id: string }
         Returns: boolean
+      }
+      approve_referral_submission: {
+        Args: { p_admin_comment?: string; p_submission_id: string }
+        Returns: Json
       }
       attach_institutional_partner_attribution: {
         Args: { p_slug: string }
@@ -8731,6 +9200,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      commit_withdrawable_balance: {
+        Args: { p_reference: string }
+        Returns: boolean
+      }
       complete_gig_order: { Args: { p_order_id: string }; Returns: Json }
       complete_hire_contract: { Args: { p_contract_id: string }; Returns: Json }
       compute_expert_level: { Args: { _user_id: string }; Returns: string }
@@ -8760,6 +9233,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      consume_ai_request: { Args: Record<PropertyKey, never>; Returns: Json }
       contribute_to_fundraising: {
         Args: {
           p_amount: number
@@ -8773,6 +9247,32 @@ export type Database = {
           p_input_amount?: number
           p_output_amount?: number
           p_user_id: string
+        }
+        Returns: Json
+      }
+      create_payout_request: {
+        Args: {
+          p_amount: number
+          p_bank_details: Json
+          p_method: string
+          p_request_key: string
+        }
+        Returns: {
+          payout_id: string
+          transfer_reference: string
+          was_existing: boolean
+        }[]
+      }
+      create_safepay_payment_link: {
+        Args: { p_amount: number; p_expires_hours?: number; p_note?: string }
+        Returns: Json
+      }
+      create_user_referral_task: {
+        Args: {
+          p_description: string
+          p_reward: number
+          p_title: string
+          p_total_slots: number
         }
         Returns: Json
       }
@@ -8829,6 +9329,10 @@ export type Database = {
       }
       fund_developer_escrow: {
         Args: { p_developer_id: string; p_escrow_id: string }
+        Returns: Json
+      }
+      fund_safepay_payment_link: {
+        Args: { p_pin: string; p_short_code: string }
         Returns: Json
       }
       generate_api_key: { Args: Record<PropertyKey, never>; Returns: string }
@@ -8946,8 +9450,8 @@ export type Database = {
           full_name: string
           is_boosted: boolean
           is_expert: boolean
-          is_verified_expert: boolean
           is_premium: boolean
+          is_verified_expert: boolean
           lga_name: string
           premium_expires_at: string
           profession: string
@@ -9116,6 +9620,7 @@ export type Database = {
           bio: string
           expert_level: string
           full_name: string
+          is_verified_expert: boolean
           lga_name: string
           portfolio_link: string
           profession: string
@@ -9125,7 +9630,6 @@ export type Database = {
           user_id: string
           username: string
           years_experience: number
-          is_verified_expert: boolean
         }[]
       }
       get_public_experts: {
@@ -9135,6 +9639,7 @@ export type Database = {
           bio: string
           expert_verified_at: string
           full_name: string
+          is_verified_expert: boolean
           profession: string
           profile_picture_url: string
           rating_count: number
@@ -9144,7 +9649,6 @@ export type Database = {
           user_id: string
           username: string
           years_experience: number
-          is_verified_expert: boolean
         }[]
       }
       get_public_gigs: {
@@ -9218,6 +9722,7 @@ export type Database = {
           expert_verified_at: string
           full_name: string
           is_expert: boolean
+          is_verified_expert: boolean
           lga_name: string
           profession: string
           profile_picture_url: string
@@ -9228,7 +9733,6 @@ export type Database = {
           user_id: string
           username: string
           years_experience: number
-          is_verified_expert: boolean
         }[]
       }
       get_public_profile_by_username: {
@@ -9322,6 +9826,10 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_safepay_payment_link: {
+        Args: { p_short_code: string }
+        Returns: Json
+      }
       get_suspicious_users: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -9379,7 +9887,10 @@ export type Database = {
         Args: { p_developer_id: string; p_escrow_id: string; p_reason: string }
         Returns: Json
       }
+      is_account_restricted: { Args: { p_user_id: string }; Returns: boolean }
       is_admin_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_course_enrolled: { Args: { p_course_id: string }; Returns: boolean }
+      is_course_owner: { Args: { p_course_id: string }; Returns: boolean }
       is_digital_product_owner: {
         Args: { p_product_id: string }
         Returns: boolean
@@ -9404,6 +9915,9 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_workroom_member: { Args: { p_workroom_id: string }; Returns: boolean }
+      is_workroom_owner: { Args: { p_workroom_id: string }; Returns: boolean }
       join_class: { Args: { p_class_id: string }; Returns: Json }
       log_ip_activity: {
         Args: {
@@ -9423,6 +9937,19 @@ export type Database = {
         Args: { p_course_id: string; p_note?: string; p_status: string }
         Returns: undefined
       }
+      pay_expert_verification_fee: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      pay_payment_request: {
+        Args: {
+          p_amount: number
+          p_payer_id: string
+          p_pin: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
       place_gig_order: {
         Args: {
           p_amount: number
@@ -9436,6 +9963,7 @@ export type Database = {
         }
         Returns: Json
       }
+      play_spin_wheel: { Args: Record<PropertyKey, never>; Returns: Json }
       process_ivorypay_deposit: {
         Args: {
           p_crypto_currency: string
@@ -9503,6 +10031,10 @@ export type Database = {
         Args: { p_escrow_id: string; p_requester: string }
         Returns: undefined
       }
+      refund_withdrawable_balance: {
+        Args: { p_reference: string }
+        Returns: boolean
+      }
       release_course_escrow: {
         Args: { p_enrollment_id?: string }
         Returns: number
@@ -9524,6 +10056,15 @@ export type Database = {
         Args: { p_fundraising_id: string; p_user_id: string }
         Returns: Json
       }
+      reserve_withdrawable_balance: {
+        Args: {
+          p_amount: number
+          p_pin: string
+          p_reference: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       resolve_user_id_by_email: { Args: { p_email: string }; Returns: string }
       respond_to_connection_request: {
         Args: { p_accept: boolean; p_request_id: string }
@@ -9540,11 +10081,43 @@ export type Database = {
         Args: { p_target_user_id: string }
         Returns: Json
       }
+      settle_pretium_onramp_release_once: {
+        Args: {
+          p_receipt?: string
+          p_reference: string
+          p_transaction_code?: string
+          p_webhook_payload?: Json
+        }
+        Returns: Json
+      }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       sign_hire_contract: {
         Args: { p_contract_id: string; p_signature: string }
         Returns: Json
+      }
+      start_identity_submission: {
+        Args: { p_doc_type: string }
+        Returns: {
+          challenge_code: string
+          challenge_expires_at: string
+          challenge_order: string[]
+          id: string
+        }[]
+      }
+      submit_identity_submission: {
+        Args: {
+          p_back: string
+          p_frames: string[]
+          p_front: string
+          p_holding: string
+          p_id: string
+        }
+        Returns: Json
+      }
+      submit_transaction_dispute: {
+        Args: { p_details?: string; p_reason: string; p_transaction_id: string }
+        Returns: string
       }
       subscribe_premium: {
         Args: { p_months?: number; p_user_id: string }
@@ -9558,6 +10131,16 @@ export type Database = {
           pin_hash: string
           recipient_email: string
           sender_id: string
+        }
+        Returns: Json
+      }
+      transfer_funds_idempotent: {
+        Args: {
+          p_amount: number
+          p_idempotency_key: string
+          p_pin: string
+          p_recipient_email: string
+          p_sender_id: string
         }
         Returns: Json
       }
