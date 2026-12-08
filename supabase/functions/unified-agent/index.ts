@@ -277,7 +277,19 @@ async function getAccountOverview(supabase: any, userId: string) {
       : "No recent gig orders appear to need immediate attention.",
   ];
 
-  return lines.join("\n\n");
+  return {
+    summary: lines.join("\n\n"),
+    contractLinks: pendingContracts.slice(0, 5).map((item: any) => ({
+      label: `Review contract: ${item.title}`,
+      path: `/contracts/${encodeURIComponent(String(item.id))}`,
+      description: `Open your contract — ${String(item.status).replace(/_/g, " ")}`,
+    })),
+    orderLinks: needsAttentionOrders.slice(0, 5).map((item: any) => ({
+      label: `Review order: ${item.title}`,
+      path: `/orders/${encodeURIComponent(String(item.id))}`,
+      description: `Open your order — ${String(item.status).replace(/_/g, " ")}`,
+    })),
+  };
 }
 
 serve(async (req) => {
@@ -314,11 +326,11 @@ serve(async (req) => {
         return json({
           success: true,
           action: "account_overview",
-          response: overview,
+          response: overview.summary,
           navigationLinks: [
             { label: "Review Notifications", path: "/notifications", description: "Open your notifications" },
-            { label: "Review Orders", path: "/orders", description: "Open your gig orders" },
-            { label: "Open Payments & Escrow", path: "/payments", description: "Review payment and escrow workflows" },
+            ...overview.contractLinks,
+            ...overview.orderLinks,
           ],
           scope: ["own_notifications", "own_hire_contracts", "own_gig_orders"],
         });
