@@ -95,8 +95,8 @@ function resolveNavigationLinks(message: string): NavigationLink[] {
     { test: /\b(inbox|messages?|chat)\b/, link: { label: "Open Inbox", path: "/inbox", description: "View your conversations" } },
     { test: /\b(my profile|edit profile|profile settings)\b/, link: { label: "Open My Profile", path: "/profile", description: "View or manage your profile" } },
     { test: /\b(orders?|my orders)\b/, link: { label: "View Orders", path: "/orders", description: "Review your orders" } },
-    { test: /\b(learn|learning|courses?|training|study)\b/, link: { label: "Open Learn Hub", path: "/learn", description: "Explore learning paths and resources" } },
     { test: /\b(courses?|classes)\b/, link: { label: "Browse Courses", path: "/courses", description: "Explore available courses" } },
+    { test: /\b(learn|learning|courses?|training|study)\b/, link: { label: "Open Learn Hub", path: "/learn", description: "Explore learning paths and resources" } },
     { test: /\b(blog|articles?)\b/, link: { label: "Read the Blog", path: "/blog", description: "Read NaijaLancers articles" } },
   ];
   const match = routes.find(({ test }) => test.test(text));
