@@ -93,3 +93,42 @@ Deno.test({
     }
   }),
 });
+
+Deno.test({
+  name: "a failed fallback chain is not executed twice",
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: withEnv({ LOVABLE_API_KEY: undefined, GROQ_API_KEY: "test-groq-key", GROQ_MODELS: "openai/gpt-oss-20b", POLLINATIONS_API_KEY: "test-pollinations-key" }, async () => {
+    const counts = { primary: 0, groq: 0, pollinations: 0 };
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("ai.gateway.lovable.dev")) {
+        counts.primary++;
+        return new Response("unauthorized", { status: 401 });
+      }
+      if (url.includes("api.groq.com")) {
+        counts.groq++;
+        return new Response("Groq unavailable", { status: 503 });
+      }
+      if (url.includes("gen.pollinations.ai")) {
+        counts.pollinations++;
+        return new Response("Pollinations unavailable", { status: 503 });
+      }
+      return new Response("unexpected provider", { status: 500 });
+    }) as typeof fetch;
+
+    let rejected = false;
+    try {
+      await aiFetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "hello" }] }),
+      });
+    } catch {
+      rejected = true;
+    }
+    if (!rejected || counts.primary !== 1 || counts.groq !== 1 || counts.pollinations !== 1) {
+      throw new Error(`Fallback chain should run once; counts: ${JSON.stringify(counts)}`);
+    }
+  }),
+});
