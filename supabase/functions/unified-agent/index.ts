@@ -293,10 +293,10 @@ async function getAccountOverview(supabase: any, userId: string) {
 }
 
 function isInboxOverviewRequest(message: string): boolean {
-  return /\\b(who|which person)\\b.{0,35}\\b(chatted|messaged|sent me|last message|last replied)\\b|\\b(latest|last|recent)\\b.{0,25}\\b(messages?|chats?|conversations?)\\b|\\b(unread messages?|my inbox)\\b/i.test(message);
+  return /\b(who|which person)\b.{0,35}\b(chatted|messaged|sent me|last message|last replied)\b|\b(latest|last|recent)\b.{0,25}\b(messages?|chats?|conversations?)\b|\b(unread messages?|my inbox)\b/i.test(message);
 }
 function isConnectionsOverviewRequest(message: string): boolean {
-  return /\\b(who|which people|list)\\b.{0,35}\\b(am i connected|my connections|connected to)\\b|\\b(my connections|people i'm connected|who am i connected)\\b/i.test(message);
+  return /\b(who|which people|list)\b.{0,35}\b(am i connected|my connections|connected to)\b|\b(my connections|people i'm connected|who am i connected)\b/i.test(message);
 }
 async function getInboxOverview(supabase: any, userId: string) {
   const { data: chats, error: chatsError } = await supabase.from('chats').select('id,user1_id,user2_id,updated_at').or('user1_id.eq.' + userId + ',user2_id.eq.' + userId).order('updated_at', { ascending: false }).limit(50);
@@ -326,7 +326,7 @@ async function getConnectionsOverview(supabase: any, userId: string) {
   const { data: profiles, error: profileError } = await supabase.from('profiles').select('user_id,full_name,profession,state_name').in('user_id', ids).limit(100);
   if (profileError) throw profileError;
   const lines = (profiles || []).slice(0, 12).map((person: any, index: number) => (index + 1) + '. ' + (person.full_name || 'NaijaLancers member') + ' — ' + (person.profession || 'profession not listed') + (person.state_name ? ', ' + person.state_name : ''));
-  return { summary: 'You have ' + ids.length + ' accepted connection(s). Recent connections:\\n' + lines.join('\\n'), navigationLinks: [{ label: 'View All Connections', path: '/connections', description: 'Manage your accepted connections' }] };
+  return { summary: 'You have ' + ids.length + ' accepted connection(s). Recent connections:\n' + lines.join('\n'), navigationLinks: [{ label: 'View All Connections', path: '/connections', description: 'Manage your accepted connections' }] };
 }
 
 serve(async (req) => {
