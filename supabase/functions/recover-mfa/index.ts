@@ -30,7 +30,13 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !serviceKey) return json({ error: "Recovery service is not configured" }, 503);
 
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!anonKey) return json({ error: "Recovery service is not configured" }, 503);
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const userClient = createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
   const { data: userResult, error: userError } = await admin.auth.getUser(token);
   const user = userResult?.user;
   if (userError || !user) return json({ error: "Your sign-in session expired. Sign in again." }, 401);
@@ -46,7 +52,7 @@ Deno.serve(async (req) => {
     return json({ error: "Recovery code format is invalid" }, 400);
   }
 
-  const { data: assurance, error: assuranceError } = await admin.auth.mfa.getAuthenticatorAssuranceLevel({ jwt: token });
+  const { data: assurance, error: assuranceError } = await userClient.auth.mfa.getAuthenticatorAssuranceLevel();
   if (assuranceError || assurance?.currentLevel !== "aal1") {
     return json({ error: "Recovery is only available before authenticator verification" }, 403);
   }
