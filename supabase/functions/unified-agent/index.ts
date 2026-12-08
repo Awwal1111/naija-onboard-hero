@@ -372,6 +372,7 @@ serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const confirmedAction = body?.confirmedAction;
+    const rawMessage = normalizeSearch(body?.message, 4000);
 
     const accountAction = normalizeSearch(body?.action, 40);
     if (accountAction === 'inbox_overview' || isInboxOverviewRequest(rawMessage)) {
@@ -382,7 +383,6 @@ serve(async (req) => {
       try { const overview = await getConnectionsOverview(supabase, userId); return json({ success: true, action: 'connections_overview', response: overview.summary, navigationLinks: overview.navigationLinks, scope: ['own_accepted_connections', 'public_profile_fields'] }); }
       catch (error) { console.error('Unified agent connections overview unavailable:', error); return json({ error: 'I could not load your connections securely. Please try again.' }, 503); }
     }
-    const rawMessage = normalizeSearch(body?.message, 4000);
     if (accountAction === "account_overview" || isAccountOverviewRequest(rawMessage)) {
       try {
         const overview = await getAccountOverview(supabase, userId);
