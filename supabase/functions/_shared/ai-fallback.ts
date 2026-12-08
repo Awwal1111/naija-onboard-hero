@@ -7,7 +7,7 @@ const POLLINATIONS_URL = "https://gen.pollinations.ai/v1/chat/completions";
 
 async function callPollinations(body: Record<string, unknown>): Promise<Response> {
   const payload: Record<string, unknown> = {
-    model: "openai-fast",
+    model: "openai/gpt-oss-20b",
     messages: body.messages,
     stream: body.stream ?? false,
   };
