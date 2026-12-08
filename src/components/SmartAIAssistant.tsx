@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/useProfile'
 import { supabase } from '@/integrations/supabase/client'
+import { FunctionsFetchError, FunctionsHttpError, FunctionsRelayError } from '@supabase/supabase-js'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { detectMiniPaySync } from '@/lib/minipay'
 
@@ -201,11 +202,31 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
 
     } catch (error) {
       console.error('AI error:', error)
-      
+
+      let friendlyMessage = 'I could not reach the NaijaLancers assistant. Check your internet connection and try again.'
+      if (error instanceof FunctionsHttpError) {
+        try {
+          const payload = await error.context.json()
+          friendlyMessage = typeof payload?.error === 'string'
+            ? payload.error
+            : error.context.status === 429
+              ? 'You have reached your AI request limit. Please try again after it resets or review Premium.'
+              : 'The assistant could not complete that request. Please try again.'
+        } catch {
+          friendlyMessage = error.context.status === 429
+            ? 'You have reached your AI request limit. Please try again after it resets or review Premium.'
+            : 'The assistant returned an error. Please try again.'
+        }
+      } else if (error instanceof FunctionsRelayError) {
+        friendlyMessage = 'Supabase could not relay your request. Please wait a moment and try again.'
+      } else if (error instanceof FunctionsFetchError) {
+        friendlyMessage = 'The assistant service could not be reached. Check your connection and try again.'
+      }
+
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         type: 'assistant',
-        content: 'Connection issue. Please try again! 😊',
+        content: friendlyMessage,
         timestamp: new Date()
       }
 
