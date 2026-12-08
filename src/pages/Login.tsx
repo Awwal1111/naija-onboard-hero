@@ -162,7 +162,9 @@ const Login = () => {
       await supabase.auth.signOut()
       setRecoveryCode('')
       setLoginStep('password')
-      setError('Recovery complete. Please log in again and set up a new authenticator in Settings.')
+      setError(data.cleanupPending
+        ? (data.message || 'Your old authenticator was removed, but recovery-code cleanup is incomplete. Contact support before enrolling a new authenticator.')
+        : 'Recovery complete. Please log in again and set up a new authenticator in Settings.')
     } catch (recoveryError) {
       setError(recoveryError instanceof Error ? recoveryError.message : 'Recovery failed. Check your code or contact support.')
     } finally {
