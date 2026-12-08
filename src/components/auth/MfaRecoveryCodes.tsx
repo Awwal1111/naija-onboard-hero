@@ -36,7 +36,7 @@ export const MfaRecoveryCodes = () => {
       }
       const nextCodes = Array.from({ length: 10 }, makeRecoveryCode);
       const hashes = await Promise.all(nextCodes.map(hashCode));
-      const { error: saveError } = await supabase.rpc('replace_mfa_recovery_codes', {
+      const { error: saveError } = await supabase.rpc('replace_mfa_recovery_codes' as any, {
         p_code_hashes: hashes,
       });
       if (saveError) throw saveError;
