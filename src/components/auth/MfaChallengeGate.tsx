@@ -183,7 +183,7 @@ export const MfaChallengeGate = ({ children }: { children: ReactNode }) => {
                 {!challengeId && <p className="text-xs text-muted-foreground">A secure challenge could not be prepared. Please retry.</p>}
                 <Button variant="outline" className="w-full" onClick={() => { setRecoveryMode(true); setError(''); }}><KeyRound className="h-4 w-4 mr-2" />Lost your authenticator? Use a recovery code</Button>
               </>
-            )}}
+            )}
             <Button variant="ghost" className="w-full" onClick={signOut}><LogOut className="h-4 w-4 mr-2" />Sign out</Button>
           </CardContent>
         </Card>
