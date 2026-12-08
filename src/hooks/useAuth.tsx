@@ -75,9 +75,10 @@ export const useAuth = () => {
   const handleInitialRedirect = useCallback(() => {
     if (!user) return
     const currentPath = window.location.pathname
-    const hasInitialRedirect = sessionStorage.getItem('hasAuthRedirect') === 'true'
-    if (!hasInitialRedirect && (currentPath === '/' || currentPath === '/index' || currentPath === '/index.html' || authPaths.includes(currentPath))) {
-      sessionStorage.setItem('hasAuthRedirect', 'true')
+    // AuthRedirectHandler already runs this once per page load. Do not also gate it on a
+    // per-tab flag: a flag left over from an earlier login would stop a later Google
+    // sign-in from ever leaving the front page.
+    if (currentPath === '/' || currentPath === '/index' || currentPath === '/index.html' || authPaths.includes(currentPath)) {
       checkProfileAndRedirect(user)
     }
   }, [user, checkProfileAndRedirect])
@@ -295,7 +296,6 @@ export const useAuth = () => {
   }, [toast, navigate, validatePasswordAgainstBreaches])
 
   const signOut = useCallback(async () => {
-    sessionStorage.removeItem('hasAuthRedirect')
     resetLogger()
     const { error } = await supabase.auth.signOut()
     if (error) {
