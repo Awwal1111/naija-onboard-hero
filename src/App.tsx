@@ -74,7 +74,9 @@ const RootRedirect = () => {
     return <PageLoader />;
   }
 
-  return user ? <Navigate to="/home" replace /> : <Index />;
+  // AuthRedirectHandler owns the profile-aware redirect after the global MFA gate
+  // has released the app. Do not race it with a direct /home redirect here.
+  return user ? <PageLoader /> : <Index />;
 };
 
 // ===== LAZY LOADED PAGES WITH CHUNK ERROR RECOVERY =====

@@ -1,24 +1,29 @@
 import { useEffect, useRef } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 
 /**
- * AuthRedirectHandler - handles initial redirect for logged-in users
- * who land on auth pages (/, /login, /signup).
- * 
- * This replaces the redirect logic that was previously inside
- * the useAuth hook's onAuthStateChange listener.
+ * Owns the single profile-aware redirect for authenticated users who arrive
+ * at a public entry or auth page. This component is rendered inside the
+ * global MFA gate, so it cannot redirect until the security check releases
+ * the application.
  */
 const AuthRedirectHandler = () => {
   const { user, loading, handleInitialRedirect } = useAuth()
-  const hasRun = useRef(false)
+  const location = useLocation()
+  const lastRedirectPath = useRef<string | null>(null)
 
   useEffect(() => {
-    if (loading || hasRun.current) return
-    if (user) {
-      hasRun.current = true
-      handleInitialRedirect()
+    const eligiblePath = ['/', '/index', '/index.html', '/login', '/signup', '/forgot-password', '/reset-password']
+    if (!eligiblePath.includes(location.pathname)) {
+      lastRedirectPath.current = null
+      return
     }
-  }, [user, loading, handleInitialRedirect])
+    if (loading || !user || lastRedirectPath.current === location.pathname) return
+
+    lastRedirectPath.current = location.pathname
+    handleInitialRedirect()
+  }, [user, loading, location.pathname, handleInitialRedirect])
 
   return null
 }

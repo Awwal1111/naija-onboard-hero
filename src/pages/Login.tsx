@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Helmet } from 'react-helmet-async'
-import { Link, Navigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Logo } from '@/components/ui/logo'
 import { BrandButton } from '@/components/ui/brand-button'
 import { Eye, EyeOff, Mail, Lock, Sparkles, Shield, Zap } from 'lucide-react'
@@ -70,9 +70,15 @@ const Login = () => {
     )
   }
   
-  // If user is already authenticated, redirect to feed
+  // AuthRedirectHandler performs the single profile-aware redirect after
+  // the global MFA gate has completed. Keep this page in a loading state
+  // rather than racing that redirect with a hard-coded /home navigation.
   if (user) {
-    return <Navigate to="/home" replace />
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full" />
+      </div>
+    )
   }
 
   return (
