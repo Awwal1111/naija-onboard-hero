@@ -172,7 +172,14 @@ const SmartAIAssistantInternal: React.FC<SmartAIAssistantProps> = ({ context }) 
 
     try {
       const { data, error } = await supabase.functions.invoke('unified-agent', {
-        body: { message: userMessage.content, pageContext: getCurrentContext() }
+        body: {
+          message: userMessage.content,
+          pageContext: getCurrentContext(),
+          conversationHistory: messages.slice(-8).map(item => ({
+            role: item.type,
+            content: item.content
+          }))
+        }
       })
 
       if (error) throw error
