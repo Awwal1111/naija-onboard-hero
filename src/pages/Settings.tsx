@@ -16,7 +16,6 @@ import { useUserSecrets } from '@/hooks/useUserSecrets'
 import { Logo } from '@/components/ui/logo'
 import { Separator } from '@/components/ui/separator'
 import { PushNotificationToggle } from '@/components/PushNotificationToggle'
-import { TwoFactorSetup } from '@/components/TwoFactorSetup'
 import { EmailVerificationStatus } from '@/components/EmailVerificationBanner'
 import { UserBadges } from '@/components/UserBadges'
 
@@ -591,8 +590,8 @@ const Settings = () => {
                     {hasPin ? 'Change' : 'Set Up'}
                   </Button>
                 </div>
-                <Separator />
-                <TwoFactorSetup />
+                {/* Authenticator setup is hidden while the sign-in check is rolled back, so nobody
+                    enrolls an authenticator that login would not enforce. */}
               </CardContent>
             </Card>
           </TabsContent>

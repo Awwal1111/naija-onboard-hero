@@ -75,7 +75,9 @@ export const useAuth = () => {
   const handleInitialRedirect = useCallback(() => {
     if (!user) return
     const currentPath = window.location.pathname
-    if (currentPath === '/' || currentPath === '/index' || currentPath === '/index.html' || authPaths.includes(currentPath)) {
+    const hasInitialRedirect = sessionStorage.getItem('hasAuthRedirect') === 'true'
+    if (!hasInitialRedirect && (currentPath === '/' || currentPath === '/index' || currentPath === '/index.html' || authPaths.includes(currentPath))) {
+      sessionStorage.setItem('hasAuthRedirect', 'true')
       checkProfileAndRedirect(user)
     }
   }, [user, checkProfileAndRedirect])
@@ -208,13 +210,19 @@ export const useAuth = () => {
       toast({ title: "Login failed", description: errorMessage, variant: "destructive" })
     } else {
       throttleReset('login', email)
-      toast({ title: "Password accepted", description: "Checking your account security before continuing…" })
-      // The login screen checks for a verified authenticator before routing.
+      toast({ title: "Welcome back!", description: "You've been signed in successfully." })
+      // Fire and forget - non-blocking
       logLogin('email')
+      supabase.auth.getUser().then(({ data }) => {
+        if (data.user) {
+          // Explicit navigation after login (don't rely solely on React re-render)
+          setTimeout(() => checkProfileAndRedirect(data.user), 100)
+        }
+      })
     }
     return { error }
 
-  }, [logLogin, toast])
+  }, [logLogin, toast, checkProfileAndRedirect])
 
   const signInWithGoogle = useCallback(async (redirectTo?: string) => {
     const hostname = window.location.hostname.toLowerCase()
@@ -223,14 +231,14 @@ export const useAuth = () => {
 
     // OAuth's PKCE verifier is stored against the origin that starts sign-in.
     // Move apex-domain visitors to the canonical host BEFORE creating that verifier,
-    // then automatically resume the Google flow there.
+    // then automatically resume the Google flow there (see Login).
     if (isProductionDomain && hostname !== 'www.naijalancers.name.ng') {
       window.location.replace(primaryOrigin + '/login?startGoogle=1')
       return { error: null, redirectingToCanonicalDomain: true }
     }
 
     const origin = isProductionDomain ? primaryOrigin : window.location.origin
-    const requestedPath = redirectTo ? new URL(redirectTo, origin).pathname : '/login'
+    const requestedPath = redirectTo ? new URL(redirectTo, origin).pathname : '/'
     const redirectUrl = origin + requestedPath
 
     const { error } = await supabase.auth.signInWithOAuth({
@@ -310,6 +318,5 @@ export const useAuth = () => {
     resetPassword,
     updatePassword,
     handleInitialRedirect,
-    checkProfileAndRedirect,
   }
 }

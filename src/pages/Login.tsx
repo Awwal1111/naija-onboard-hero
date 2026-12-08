@@ -1,22 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { Logo } from '@/components/ui/logo'
 import { BrandButton } from '@/components/ui/brand-button'
 import { Eye, EyeOff, Mail, Lock, Sparkles, Shield, Zap } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useMiniPayContext } from '@/components/MiniPayAuthWrapper'
 import TurnstileCaptcha, { isTurnstileConfigured } from '@/components/auth/TurnstileCaptcha'
-import { supabase } from '@/integrations/supabase/client'
-import { getFactorRequiringChallenge, normalizeMfaRecoveryCode } from '@/lib/mfa'
-
-type LoginStep = 'password' | 'checking' | 'authenticator' | 'recovery' | 'check-error'
 
 const Login = () => {
   // ALL HOOKS AT THE TOP
   const { isMiniPay } = useMiniPayContext()
-  const { user, session, loading: authLoading, signIn, signInWithGoogle, signOut, checkProfileAndRedirect } = useAuth()
-  const userId = user?.id ?? null
+  const { user, loading: authLoading, signIn, signInWithGoogle } = useAuth()
   
   const [formData, setFormData] = useState({
     email: '',
@@ -27,15 +22,6 @@ const Login = () => {
   const [error, setError] = useState('')
   const [captchaToken, setCaptchaToken] = useState('')
   const [captchaResetKey, setCaptchaResetKey] = useState(0)
-  const [loginStep, setLoginStep] = useState<LoginStep>('password')
-  const [factorId, setFactorId] = useState<string | null>(null)
-  const [challengeId, setChallengeId] = useState<string | null>(null)
-  const [mfaCode, setMfaCode] = useState('')
-  const [recoveryCode, setRecoveryCode] = useState('')
-  const [mfaWorking, setMfaWorking] = useState(false)
-  const [securityRetryCount, setSecurityRetryCount] = useState(0)
-  const checkedSessionRef = useRef<string | null>(null)
-  const redirectingUserRef = useRef<string | null>(null)
   const googleAutoStartedRef = useRef(false)
 
   // Resume Google sign-in after moving an apex-domain visitor to the canonical host.
@@ -51,81 +37,6 @@ const Login = () => {
     setIsLoading(true)
     void signInWithGoogle().finally(() => setIsLoading(false))
   }, [authLoading, signInWithGoogle])
-
-  useEffect(() => {
-    if (authLoading) return
-    if (!user || !session) {
-      checkedSessionRef.current = null
-      redirectingUserRef.current = null
-      setLoginStep('password')
-      setFactorId(null)
-      setChallengeId(null)
-      return
-    }
-
-    const accessToken = session.access_token
-    if (checkedSessionRef.current === accessToken) return
-    checkedSessionRef.current = accessToken
-    let active = true
-    // True once this run has either shown the code form, started the redirect or reported an error.
-    // If the effect is cancelled before that (for example the auth listener hands us a new `user`
-    // object while the check is still in flight), the next run must be allowed to start again.
-    // Otherwise nothing would ever leave the "Checking account security…" screen.
-    let settled = false
-    setLoginStep('checking')
-    setError('')
-
-    // Never spin forever: after 15 seconds offer a retry.
-    const watchdog = window.setTimeout(() => {
-      if (!active || settled) return
-      settled = true
-      setError('The security check is taking too long. Please retry or sign out and log in again.')
-      setLoginStep('check-error')
-    }, 15000)
-
-    const inspectAuthenticator = async () => {
-      try {
-        const [assuranceResult, factorsResult] = await Promise.all([
-          supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
-          supabase.auth.mfa.listFactors(),
-        ])
-        if (assuranceResult.error) throw assuranceResult.error
-        if (factorsResult.error) throw factorsResult.error
-
-        const factor = getFactorRequiringChallenge(assuranceResult.data, factorsResult.data)
-        if (factor) {
-          const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: factor.id })
-          if (challengeError) throw challengeError
-          if (!active || settled) return
-          settled = true
-          setFactorId(factor.id)
-          setChallengeId(challenge.id)
-          setLoginStep('authenticator')
-          return
-        }
-
-        if (!active || settled) return
-        settled = true
-        if (redirectingUserRef.current === userId) return
-        redirectingUserRef.current = userId
-        await checkProfileAndRedirect(user)
-      } catch {
-        if (!active || settled) return
-        settled = true
-        setError('We couldn’t confirm your authenticator status. Please retry or sign out and log in again.')
-        setLoginStep('check-error')
-      }
-    }
-
-    void inspectAuthenticator()
-    return () => {
-      active = false
-      window.clearTimeout(watchdog)
-      if (!settled && checkedSessionRef.current === accessToken) checkedSessionRef.current = null
-    }
-    // Depend on the user's id, not the user object: the auth listener can create a new object for
-    // the same person (tab focus, token refresh) and that must not restart or cancel the check.
-  }, [authLoading, userId, session?.access_token, checkProfileAndRedirect, securityRetryCount])
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
@@ -143,7 +54,6 @@ const Login = () => {
       return
     }
     setIsLoading(true)
-    setError('')
     try {
       const result = await signIn(formData.email, formData.password, captchaToken || undefined)
       if (result?.error) {
@@ -157,63 +67,6 @@ const Login = () => {
       setCaptchaToken('')
       setCaptchaResetKey(value => value + 1)
     }
-  }
-
-  const finishAfterMfa = async () => {
-    if (!user || redirectingUserRef.current === user.id) return
-    redirectingUserRef.current = user.id
-    await checkProfileAndRedirect(user)
-  }
-
-  const verifyAuthenticator = async () => {
-    if (!factorId || !challengeId || !/^\d{6}$/.test(mfaCode)) return
-    setMfaWorking(true)
-    setError('')
-    try {
-      const { error: verifyError } = await supabase.auth.mfa.verify({ factorId, challengeId, code: mfaCode })
-      if (verifyError) throw verifyError
-      const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-      if (assuranceError) throw assuranceError
-      if (assurance?.currentLevel !== 'aal2') throw new Error('The security check did not finish. Please try again.')
-      setMfaCode('')
-      await finishAfterMfa()
-    } catch (verificationError) {
-      setError(verificationError instanceof Error ? verificationError.message : 'That code was not accepted. Check your authenticator and try again.')
-      setChallengeId(null)
-      if (factorId) {
-        const { data: nextChallenge } = await supabase.auth.mfa.challenge({ factorId })
-        if (nextChallenge?.id) setChallengeId(nextChallenge.id)
-      }
-    } finally {
-      setMfaWorking(false)
-    }
-  }
-
-  const recoverAuthenticator = async () => {
-    const normalizedCode = normalizeMfaRecoveryCode(recoveryCode)
-    if (!normalizedCode) return
-    setMfaWorking(true)
-    setError('')
-    try {
-      const { data, error: recoveryError } = await supabase.functions.invoke('recover-mfa', { body: { code: normalizedCode } })
-      if (recoveryError) throw recoveryError
-      if (!data?.success) throw new Error(data?.error || 'Account recovery could not be completed.')
-      await supabase.auth.signOut()
-      setRecoveryCode('')
-      setLoginStep('password')
-      setError(data.cleanupPending
-        ? (data.message || 'Your old authenticator was removed, but recovery-code cleanup is incomplete. Contact support before enrolling a new authenticator.')
-        : 'Recovery complete. Please log in again and set up a new authenticator in Settings.')
-    } catch (recoveryError) {
-      setError(recoveryError instanceof Error ? recoveryError.message : 'Recovery failed. Check your code or contact support.')
-    } finally {
-      setMfaWorking(false)
-    }
-  }
-
-  const retrySecurityCheck = () => {
-    checkedSessionRef.current = null
-    setSecurityRetryCount((count) => count + 1)
   }
 
   const handleGoogleSignIn = async () => {
@@ -232,6 +85,11 @@ const Login = () => {
     )
   }
   
+  // If user is already authenticated, redirect to feed
+  if (user) {
+    return <Navigate to="/home" replace />
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5 flex flex-col">
       <Helmet><meta name="robots" content="noindex,follow" /></Helmet>
@@ -250,11 +108,11 @@ const Login = () => {
             <div className="flex items-center justify-center gap-2 mb-2">
               <Sparkles className="h-6 w-6 text-primary animate-pulse" />
               <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-                {user ? 'Verify it’s you' : 'Welcome Back'}
+                Welcome Back
               </h1>
             </div>
             <p className="text-text-secondary text-sm">
-              {user ? 'Complete your authenticator check to continue.' : 'Log in to continue your journey with NaijaLancers'}
+              Log in to continue your journey with NaijaLancers
             </p>
           </div>
 
@@ -281,76 +139,7 @@ const Login = () => {
                 <p className="text-sm text-destructive text-center">{error}</p>
               </div>
             )}
-            {user ? (
-              <div className="space-y-5">
-                {loginStep === 'checking' && (
-                  <div className="flex items-center justify-center gap-2 py-4 text-sm text-text-secondary">
-                    <span className="animate-spin">⚪</span>Checking account security…
-                  </div>
-                )}
-                {loginStep === 'authenticator' && (
-                  <>
-                    <div className="space-y-2">
-                      <label htmlFor="signin-totp-code" className="block text-sm font-medium">Six-digit authenticator code</label>
-                      <input
-                        id="signin-totp-code"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        maxLength={6}
-                        value={mfaCode}
-                        onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="000000"
-                        className="w-full px-4 py-3 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                      />
-                    </div>
-                    <BrandButton className="w-full py-6" onClick={verifyAuthenticator} disabled={mfaWorking || mfaCode.length !== 6 || !challengeId}>
-                      {mfaWorking ? 'Verifying…' : 'Verify and continue'}
-                    </BrandButton>
-                    <BrandButton variant="secondary" className="w-full" onClick={() => { setLoginStep('recovery'); setError('') }}>
-                      Use a recovery code instead
-                    </BrandButton>
-                    <BrandButton variant="ghost" className="w-full" onClick={() => { void signOut() }}>
-                      Sign out
-                    </BrandButton>
-                  </>
-                )}
-                {loginStep === 'recovery' && (
-                  <>
-                    <div className="space-y-2">
-                      <label htmlFor="signin-recovery-code" className="block text-sm font-medium">One-time recovery code</label>
-                      <input
-                        id="signin-recovery-code"
-                        autoComplete="off"
-                        maxLength={14}
-                        value={recoveryCode}
-                        onChange={(event) => setRecoveryCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9-]/g, '').slice(0, 14))}
-                        placeholder="ABCD-EFGH-JKLM"
-                        className="w-full px-4 py-3 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                      />
-                      <p className="text-xs text-text-secondary">Each recovery code can only be used once.</p>
-                    </div>
-                    <BrandButton className="w-full py-6" onClick={recoverAuthenticator} disabled={mfaWorking || !normalizeMfaRecoveryCode(recoveryCode)}>
-                      {mfaWorking ? 'Recovering…' : 'Recover account'}
-                    </BrandButton>
-                    <BrandButton variant="secondary" className="w-full" onClick={() => { setLoginStep('authenticator'); setError('') }}>
-                      Use authenticator app instead
-                    </BrandButton>
-                  </>
-                )}
-                {loginStep === 'check-error' && (
-                  <>
-                    <BrandButton className="w-full py-6" onClick={retrySecurityCheck}>Retry security check</BrandButton>
-                    <BrandButton variant="ghost" className="w-full" onClick={() => { void signOut() }}>Sign out</BrandButton>
-                  </>
-                )}
-                {loginStep === 'password' && (
-                  <div className="flex items-center justify-center gap-2 py-4 text-sm text-text-secondary">
-                    <span className="animate-spin">⚪</span>Checking account security…
-                  </div>
-                )}
-              </div>
-            ) : (
-            <>
+
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
                 <label htmlFor="email" className="block text-sm font-medium mb-2 text-text-primary">
@@ -454,8 +243,6 @@ const Login = () => {
                 Continue with Google
               </BrandButton>
             </div>
-            </>
-            )}
           </div>
 
           {/* Sign Up Link */}
