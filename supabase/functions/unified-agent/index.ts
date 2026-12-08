@@ -439,9 +439,6 @@ serve(async (req) => {
     const userId = claimsData?.claims?.sub;
     if (claimsError || typeof userId !== "string") return json({ error: "Invalid or expired session" }, 401);
 
-    const quotaResponse = await enforceAiRequestQuota(supabase);
-    if (quotaResponse) return quotaResponse;
-
     const body = await req.json().catch(() => ({}));
     const confirmedAction = body?.confirmedAction;
     const rawMessage = normalizeSearch(body?.message, 4000);
@@ -583,6 +580,10 @@ serve(async (req) => {
     // A short reply such as "Bio" is resolved against the recent conversation.
     // Draft only from the authenticated user's existing profile facts; never invent skills or experience.
     if (priorProfileEditContext && /^(bio|rewrite my bio|update my bio|edit my bio)$/i.test(message.trim())) {
+      // Only AI-generated content consumes quota. Deterministic account actions above do not.
+      const quotaResponse = await enforceAiRequestQuota(supabase);
+      if (quotaResponse) return quotaResponse;
+
       const draftApiKey = Deno.env.get("LOVABLE_API_KEY");
       const draftHeaders = new Headers({ "Content-Type": "application/json" });
       if (draftApiKey) draftHeaders.set("Authorization", `Bearer ${draftApiKey}`);
@@ -668,6 +669,11 @@ Platform guide:
 ${platformGuide}
 Authenticated profile context:
 ${JSON.stringify(trustedProfile)}`;
+
+    // Charge quota only when we are about to make a billable AI generation request.
+    // Profile writes, account summaries, inbox summaries, and marketplace searches above are deterministic.
+    const quotaResponse = await enforceAiRequestQuota(supabase);
+    if (quotaResponse) return quotaResponse;
 
     const apiKey = Deno.env.get("LOVABLE_API_KEY");
     // Let aiFetch attempt the primary when configured, then use Groq/Pollinations
