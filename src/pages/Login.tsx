@@ -309,6 +309,7 @@ const Login = () => {
                 )}
               </div>
             ) : (
+            <>
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
                 <label htmlFor="email" className="block text-sm font-medium mb-2 text-text-primary">
@@ -412,6 +413,7 @@ const Login = () => {
                 Continue with Google
               </BrandButton>
             </div>
+            </>
             )}
           </div>
 
