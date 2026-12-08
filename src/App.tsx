@@ -246,11 +246,12 @@ const App = () => (
         <AuthProvider>
           <UserModeProvider>
           <WebRTCProvider>
+            {/* Keep redirect coordination mounted while MFA temporarily blocks route rendering. */}
+            {!isMiniPayEnv && <AuthRedirectHandler />}
             <MfaChallengeGate>
             <MiniPayAuthWrapper>
               <RouteCanonical />
               <GlobalDepositPrompt />
-              {!isMiniPayEnv && <AuthRedirectHandler />}
               {!isMiniPayEnv && <AppStateManager />}
               {!isMiniPayEnv && <OneSignalInitializer />}
               
