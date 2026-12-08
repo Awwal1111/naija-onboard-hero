@@ -75,9 +75,7 @@ export const useAuth = () => {
   const handleInitialRedirect = useCallback(() => {
     if (!user) return
     const currentPath = window.location.pathname
-    const hasInitialRedirect = sessionStorage.getItem('hasAuthRedirect') === 'true'
-    if (!hasInitialRedirect && (currentPath === '/' || currentPath === '/index' || currentPath === '/index.html' || authPaths.includes(currentPath))) {
-      sessionStorage.setItem('hasAuthRedirect', 'true')
+    if (currentPath === '/' || currentPath === '/index' || currentPath === '/index.html' || authPaths.includes(currentPath)) {
       checkProfileAndRedirect(user)
     }
   }, [user, checkProfileAndRedirect])
@@ -211,18 +209,14 @@ export const useAuth = () => {
     } else {
       throttleReset('login', email)
       toast({ title: "Welcome back!", description: "You've been signed in successfully." })
-      // Fire and forget - non-blocking
+      // The global MFA gate holds route rendering until the required
+      // authenticator challenge is complete. AuthRedirectHandler then performs
+      // the single profile-aware redirect; do not navigate from this callback.
       logLogin('email')
-      supabase.auth.getUser().then(({ data }) => {
-        if (data.user) {
-          // Explicit navigation after login (don't rely solely on React re-render)
-          setTimeout(() => checkProfileAndRedirect(data.user), 100)
-        }
-      })
     }
     return { error }
 
-  }, [logLogin, toast, checkProfileAndRedirect])
+  }, [logLogin, toast])
 
   const signInWithGoogle = useCallback(async (redirectTo?: string) => {
     const defaultRedirectUrl = window.location.hostname === 'localhost'
