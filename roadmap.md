@@ -1,4 +1,4 @@
-- [ ] Move MFA challenges to sign-in and protect private pages only when a verified authenticator is enrolled.
+- [x] Move MFA challenges to sign-in and protect private pages only when a verified authenticator is enrolled.
 - [ ] Add a self-service option to remove an unfinished authenticator setup; verify login, challenge, and recovery paths.
 
 - [ ] Refocus public Developer API on escrow and payments: remove unrelated endpoint exposure while preserving hosted charge sessions and developer payouts.
