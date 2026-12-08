@@ -209,9 +209,7 @@ export const useAuth = () => {
     } else {
       throttleReset('login', email)
       toast({ title: "Welcome back!", description: "You've been signed in successfully." })
-      // The global MFA gate holds route rendering until the required
-      // authenticator challenge is complete. AuthRedirectHandler then performs
-      // the single profile-aware redirect; do not navigate from this callback.
+      // The login screen checks for a verified authenticator before routing.
       logLogin('email')
     }
     return { error }
@@ -219,9 +217,7 @@ export const useAuth = () => {
   }, [logLogin, toast])
 
   const signInWithGoogle = useCallback(async (redirectTo?: string) => {
-    const defaultRedirectUrl = window.location.hostname === 'localhost'
-      ? `${window.location.origin}/`
-      : `${window.location.protocol}//${window.location.host}/`
+    const defaultRedirectUrl = `${window.location.origin}/login`
     const redirectUrl = redirectTo || defaultRedirectUrl
 
     const { error } = await supabase.auth.signInWithOAuth({
@@ -301,5 +297,6 @@ export const useAuth = () => {
     resetPassword,
     updatePassword,
     handleInitialRedirect,
+    checkProfileAndRedirect,
   }
 }

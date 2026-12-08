@@ -1,9 +1,12 @@
+import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuthContext } from '@/contexts/AuthContext'
 import { detectMiniPaySync } from '@/lib/minipay'
 import { emergencyHeal } from '@/utils/cacheHealer'
-import { RefreshCw, WifiOff } from 'lucide-react'
+import { RefreshCw, WifiOff, Loader2, LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { supabase } from '@/integrations/supabase/client'
+import { getFactorRequiringChallenge } from '@/lib/mfa'
 
 const isMiniPayEnv = detectMiniPaySync().isMiniPay
 
@@ -24,6 +27,34 @@ export const ProtectedRoute = ({
   redirectTo = '/login'
 }: ProtectedRouteProps) => {
   const { user, session, loading, authTimedOut, retryAuth } = useAuthContext()
+  const [mfaState, setMfaState] = useState<'checking' | 'clear' | 'required' | 'error'>('checking')
+  const [mfaRetryCount, setMfaRetryCount] = useState(0)
+
+  useEffect(() => {
+    if (loading || !user || !session) return
+
+    let active = true
+    setMfaState('checking')
+
+    const checkMfa = async () => {
+      try {
+        const [assuranceResult, factorsResult] = await Promise.all([
+          supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+          supabase.auth.mfa.listFactors(),
+        ])
+        if (assuranceResult.error) throw assuranceResult.error
+        if (factorsResult.error) throw factorsResult.error
+        if (!active) return
+
+        setMfaState(getFactorRequiringChallenge(assuranceResult.data, factorsResult.data) ? 'required' : 'clear')
+      } catch {
+        if (active) setMfaState('error')
+      }
+    }
+
+    void checkMfa()
+    return () => { active = false }
+  }, [loading, user?.id, session?.access_token, mfaRetryCount])
 
   if (loading) {
     return (
@@ -84,6 +115,37 @@ export const ProtectedRoute = ({
 
   if (!user && !session) {
     return <Navigate to={redirectTo} replace />
+  }
+
+  if (mfaState === 'required') {
+    return <Navigate to="/login" replace />
+  }
+
+  if (mfaState === 'checking') {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />Checking account security…
+        </div>
+      </div>
+    )
+  }
+
+  if (mfaState === 'error') {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="w-full max-w-sm space-y-4 text-center">
+          <h2 className="text-lg font-semibold">Security check unavailable</h2>
+          <p className="text-sm text-muted-foreground">We couldn’t confirm your authenticator status. Try again, or sign out and log in again.</p>
+          <Button className="w-full" onClick={() => setMfaRetryCount((count) => count + 1)}>
+            <RefreshCw className="mr-2 h-4 w-4" />Try again
+          </Button>
+          <Button variant="ghost" className="w-full" onClick={() => { void supabase.auth.signOut() }}>
+            <LogOut className="mr-2 h-4 w-4" />Sign out
+          </Button>
+        </div>
+      </div>
+    )
   }
 
   return <>{children}</>
