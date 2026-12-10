@@ -83,6 +83,36 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
   }, [sourceType, sourceId, currentUserId, toast]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (!session?.id || !currentUserId) { setPendingFix(null); return; }
+    let cancelled = false;
+    void getPendingPhysicalLocationFix(currentUserId, session.id).then(async fix => {
+      if (cancelled) return;
+      if (fix && (Date.now() - new Date(fix.capturedAt).getTime() > MAX_PENDING_LOCATION_AGE_MS || Date.now() < new Date(fix.capturedAt).getTime() - 30000)) {
+        await deletePendingPhysicalLocationFix(currentUserId, session.id);
+        if (!cancelled) {
+          setPendingFix(null);
+          toast({ title: 'Pending location expired', description: 'For your safety, an old or invalid location was discarded. Share a fresh location when ready.' });
+        }
+        return;
+      }
+      setPendingFix(fix);
+    }).catch(() => {
+      if (!cancelled) toast({ title: 'Offline location storage unavailable', description: 'No location was saved on this device. You can try sharing again when connected.', variant: 'destructive' });
+    });
+    return () => { cancelled = true; };
+  }, [session?.id, currentUserId, toast]);
+
+  useEffect(() => {
+    const listener = supabase.auth.onAuthStateChange((event, authSession) => {
+      if (event === 'SIGNED_OUT' || (authSession?.user?.id && authSession.user.id !== currentUserId)) {
+        void clearPendingPhysicalLocationFixesForUser(currentUserId).catch(() => undefined);
+        setPendingFix(null);
+      }
+    });
+    return () => listener.data.subscription.unsubscribe();
+  }, [currentUserId]);
   const loadTrustedContacts = useCallback(async () => {
     const { data, error } = await (supabase as any).from('physical_work_trusted_contacts')
       .select('id,contact_name,contact_phone').order('created_at', { ascending: true });
@@ -101,7 +131,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
     const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(session.meeting_point);
     const ownLat = isClient ? session.client_lat : session.artisan_lat;
     const ownLng = isClient ? session.client_lng : session.artisan_lng;
-    const ownUpdatedAt = isClient ? session.client_location_updated_at : session.artisan_location_updated_at;
+    const ownUpdatedAt = isClient ? (session.client_location_captured_at || session.client_location_updated_at) : (session.artisan_location_captured_at || session.artisan_location_updated_at);
     const location = mySharing && ownLat != null && ownLng != null
       ? ' | My latest shared location (' + (ownUpdatedAt ? new Date(ownUpdatedAt).toLocaleString() : 'time unknown') + '): https://www.google.com/maps?q=' + ownLat + ',' + ownLng
       : ' | I have not shared a current location yet; please call me to confirm where I am.';
@@ -323,7 +353,8 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
   const otherConfirmed = !!(isClient ? session?.artisan_confirmed_at : session?.client_confirmed_at);
   const mySharing = !!(isClient ? session?.client_sharing_enabled : session?.artisan_sharing_enabled);
   const otherSharing = !!(isClient ? session?.artisan_sharing_enabled : session?.client_sharing_enabled);
-  const otherLocationAt = isClient ? session?.artisan_location_updated_at : session?.client_location_updated_at;
+  const otherLocationAt = isClient ? (session?.artisan_location_captured_at || session?.artisan_location_updated_at) : (session?.client_location_captured_at || session?.client_location_updated_at);
+  const otherLocationAccuracy = isClient ? session?.artisan_location_accuracy_m : session?.client_location_accuracy_m;
   const otherLat = isClient ? session?.artisan_lat : session?.client_lat;
   const otherLng = isClient ? session?.artisan_lng : session?.client_lng;
   const myNextCheckinAt = isClient ? session?.client_next_checkin_at : session?.artisan_next_checkin_at;
@@ -401,7 +432,8 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
                       {myNextCheckinAt && <p className="text-xs text-muted-foreground">Next check-in planned: {new Date(myNextCheckinAt).toLocaleString()}</p>}
                     </div>
                     <p className="text-sm font-medium">Location sharing</p>
-                    <p className="text-xs text-muted-foreground">Tap to send your current location. It updates only when you tap; it does not track you continuously. You can stop sharing at any time.</p>
+                    <p className="text-xs text-muted-foreground">Tap to send one GPS fix. It updates only when you tap; it does not track you continuously. You can stop sharing at any time.</p>
+                    {pendingFix && <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 space-y-2"><p className="text-sm font-medium">Location waiting to retry — not shared yet</p><p className="text-xs text-muted-foreground">Captured {new Date(pendingFix.capturedAt).toLocaleTimeString()} · GPS accuracy about {Math.round(pendingFix.accuracyMeters)} m. It expires after 5 minutes and retries only while this screen is open in the foreground.</p><Button size="sm" variant="outline" onClick={() => { void deletePendingPhysicalLocationFix(currentUserId, session.id).catch(() => undefined); setPendingFix(null); toast({ title: 'Pending location cancelled' }); }} disabled={busy}>Cancel pending location</Button></div>}
                     <Button onClick={() => updateLocation(!mySharing)} disabled={busy} variant={mySharing ? 'destructive' : 'default'}>
                       <Navigation className="h-4 w-4 mr-2" />{mySharing ? 'Stop sharing my location' : 'Share my current location'}
                     </Button>
@@ -424,7 +456,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
                     ))}
                   </div>
                 )}
-                {otherSharing && otherLat != null && otherLng != null && <div className="text-xs text-muted-foreground space-y-1"><p>Last location update: {otherLocationAt ? new Date(otherLocationAt).toLocaleString() : 'Time unavailable'}</p><a className="text-primary underline" href={`https://www.google.com/maps?q=${otherLat},${otherLng}`} target="_blank" rel="noreferrer">Open shared location in Google Maps</a></div>}
+                {otherSharing && otherLat != null && otherLng != null && <div className="text-xs text-muted-foreground space-y-1"><p>Location captured: {otherLocationAt ? new Date(otherLocationAt).toLocaleString() : 'Time unavailable'} (may be an earlier update, not live)</p>{otherLocationAccuracy != null && <p>GPS accuracy: about {Math.round(otherLocationAccuracy)} m {otherLocationAccuracy > 100 ? '— this pin may be imprecise.' : ''}</p>}<a className="text-primary underline" href={`https://www.google.com/maps?q=${otherLat},${otherLng}`} target="_blank" rel="noreferrer">Open shared location in Google Maps</a></div>}
                 {!myWorkCompletedAt && <Button size="sm" variant="outline" onClick={() => closeSession(false)} disabled={busy}>End safety session</Button>}
               </div>
             )}
