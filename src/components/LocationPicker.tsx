@@ -12,9 +12,21 @@ import {
 import { MapPin, Search, Navigation, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
+export interface ListingLocationSelection {
+  lat: number;
+  lng: number;
+  address: string;
+  countryCode?: string;
+  country?: string;
+  region?: string;
+  city?: string;
+  locality?: string;
+  source: 'gps' | 'search';
+}
+
 interface LocationPickerProps {
-  value?: { lat: number; lng: number; address: string };
-  onChange: (location: { lat: number; lng: number; address: string }) => void;
+  value?: ListingLocationSelection;
+  onChange: (location: ListingLocationSelection) => void;
   placeholder?: string;
 }
 
@@ -23,7 +35,36 @@ interface SearchResult {
   display_name: string;
   lat: string;
   lon: string;
+  address?: Record<string, string>;
 }
+
+const toPublicLocation = (
+  lat: number,
+  lng: number,
+  displayName: string,
+  address?: Record<string, string>,
+  source: 'gps' | 'search' = 'search'
+): ListingLocationSelection => {
+  const locality = address?.neighbourhood || address?.suburb || address?.village ||
+    address?.town || address?.hamlet || address?.city_district || address?.county;
+  const city = address?.city || address?.town || address?.village || address?.municipality;
+  const region = address?.state || address?.province || address?.region;
+  const country = address?.country;
+  const parts = [locality, city && city !== locality ? city : undefined, region, country]
+    .filter((part, index, all): part is string => Boolean(part) && all.indexOf(part) === index);
+  return {
+    // Keep public listing coordinates approximate; never publish a device's exact GPS fix.
+    lat: Number(lat.toFixed(2)),
+    lng: Number(lng.toFixed(2)),
+    address: parts.length ? parts.join(', ') : displayName,
+    countryCode: address?.country_code?.toUpperCase(),
+    country,
+    region,
+    city,
+    locality,
+    source
+  };
+};
 
 export const LocationPicker = ({
   value,
@@ -76,22 +117,17 @@ export const LocationPicker = ({
     }
   };
 
-  // Reverse geocode coordinates to address
-  const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
+  // Reverse geocode only after the user explicitly requests their current location.
+  const reverseGeocode = async (lat: number, lng: number): Promise<ListingLocationSelection> => {
     try {
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
-        {
-          headers: {
-            'Accept': 'application/json',
-            'User-Agent': 'NaijaLancers App'
-          }
-        }
+        `https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=${lat}&lon=${lng}`
       );
+      if (!response.ok) throw new Error('Reverse geocoding unavailable');
       const data = await response.json();
-      return data.display_name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-    } catch (error) {
-      return `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      return toPublicLocation(lat, lng, data.display_name || '', data.address, 'gps');
+    } catch {
+      return toPublicLocation(lat, lng, `${lat.toFixed(4)}, ${lng.toFixed(4)}`, undefined, 'gps');
     }
   };
 
@@ -110,8 +146,8 @@ export const LocationPicker = ({
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
-        const address = await reverseGeocode(latitude, longitude);
-        setSelectedLocation({ lat: latitude, lng: longitude, address });
+        const location = await reverseGeocode(latitude, longitude);
+        setSelectedLocation(location);
         setGettingLocation(false);
       },
       (error) => {
@@ -129,11 +165,13 @@ export const LocationPicker = ({
 
   // Handle search result selection
   const selectResult = (result: SearchResult) => {
-    setSelectedLocation({
-      lat: parseFloat(result.lat),
-      lng: parseFloat(result.lon),
-      address: result.display_name
-    });
+    setSelectedLocation(toPublicLocation(
+      parseFloat(result.lat),
+      parseFloat(result.lon),
+      result.display_name,
+      result.address,
+      'search'
+    ));
     setSearchResults([]);
     setSearchQuery('');
   };
