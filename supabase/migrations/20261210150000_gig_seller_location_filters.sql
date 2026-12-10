@@ -92,4 +92,5 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.get_personalized_gigs(uuid, integer, integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_personalized_gigs(uuid, integer, integer) TO authenticated;
