@@ -176,13 +176,17 @@ Deno.serve(async (req) => {
     const cached = await loadCached(cacheKey);
     if (cached) return json({ results: cached, cached: true });
 
-    // Apply the shared upstream quota only to cache misses. Four requests per
-    // second leaves headroom below Geoapify's published five-requests/second limit.
-    const providerAllowed = await consumeQuota("global:second", 1, 4);
-    if (!providerAllowed) return json({ error: "Location search is busy. Please wait a moment and try again." }, 429);
-
     if (!GEOAPIFY_API_KEY) {
       return json({ error: "Location search is being configured. You can still enter the place name manually." }, 503);
+    }
+
+    // Protect both the provider's per-second rate and its daily free allowance.
+    // The 2,500/day ceiling intentionally leaves headroom below 3,000 credits.
+    const providerSecondAllowed = await consumeQuota("global:second", 1, 4);
+    const providerDayAllowed = providerSecondAllowed
+      && await consumeQuota("global:day", 86400, 2500);
+    if (!providerSecondAllowed || !providerDayAllowed) {
+      return json({ error: "Location search is busy. Please wait a moment and try again." }, 429);
     }
     providerUrl.searchParams.set("apiKey", GEOAPIFY_API_KEY);
 
