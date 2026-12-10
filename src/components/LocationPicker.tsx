@@ -59,6 +59,7 @@ export const LocationPicker = ({
   const [selectedLocation, setSelectedLocation] = useState(value);
   const [gettingLocation, setGettingLocation] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
+  const searchRequestId = useRef(0);
 
   useEffect(() => {
     setSelectedLocation(value);
@@ -72,22 +73,27 @@ export const LocationPicker = ({
       return;
     }
 
+    const requestId = ++searchRequestId.current;
     setSearching(true);
     try {
       const { data, error } = await supabase.functions.invoke('geocode-location', {
         body: { action: 'search', query: query.trim() }
       });
       if (error) throw error;
-      setSearchResults(Array.isArray(data?.results) ? data.results : []);
+      if (requestId === searchRequestId.current) {
+        setSearchResults(Array.isArray(data?.results) ? data.results : []);
+      }
     } catch (error) {
-      console.error('Search error:', error);
-      toast({
-        title: 'Search Failed',
-        description: 'Could not search locations. Try again.',
-        variant: 'destructive'
-      });
+      if (requestId === searchRequestId.current) {
+        console.error('Search error:', error);
+        toast({
+          title: 'Search Failed',
+          description: 'Could not search locations. Try again.',
+          variant: 'destructive'
+        });
+      }
     } finally {
-      setSearching(false);
+      if (requestId === searchRequestId.current) setSearching(false);
     }
   };
 
@@ -140,6 +146,7 @@ export const LocationPicker = ({
 
   // Handle search result selection
   const selectResult = (result: SearchResult) => {
+    searchRequestId.current += 1;
     setSelectedLocation(toPublicLocation(parseFloat(result.lat), parseFloat(result.lon), result.address, 'search'));
     setSearchResults([]);
     setSearchQuery('');
@@ -196,7 +203,10 @@ export const LocationPicker = ({
               <Input
                 placeholder="Search for a city, town, neighbourhood or address anywhere..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  searchRequestId.current += 1;
+                  setSearchQuery(e.target.value);
+                }}
                 className="pl-10 pr-10"
               />
               {searchQuery && (
@@ -205,6 +215,7 @@ export const LocationPicker = ({
                   variant="ghost"
                   className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
                   onClick={() => {
+                    searchRequestId.current += 1;
                     setSearchQuery('');
                     setSearchResults([]);
                   }}
@@ -262,6 +273,7 @@ export const LocationPicker = ({
                 variant="outline"
                 className="w-full"
                 onClick={() => {
+                  searchRequestId.current += 1;
                   setSelectedLocation({
                     lat: null,
                     lng: null,
