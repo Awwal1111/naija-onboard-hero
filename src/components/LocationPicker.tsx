@@ -21,7 +21,7 @@ export interface ListingLocationSelection {
   region?: string;
   city?: string;
   locality?: string;
-  source: 'gps' | 'search';
+  source?: 'gps' | 'search';
 }
 
 interface LocationPickerProps {
