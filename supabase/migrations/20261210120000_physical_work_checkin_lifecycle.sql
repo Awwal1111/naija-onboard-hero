@@ -117,7 +117,7 @@ CREATE OR REPLACE FUNCTION public.set_physical_work_meeting_point(
   p_lng double precision DEFAULT NULL
 ) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
-AS $
+AS $$
 DECLARE
   v_actor uuid := auth.uid();
 BEGIN
@@ -145,7 +145,7 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Meeting point can only be changed before both parties confirm'; END IF;
   RETURN jsonb_build_object('success', true);
 END;
-$;
+$$;
 
 -- Do not permit a completed participant to resume location sharing by calling
 -- the RPC directly after the UI has hidden the control.
@@ -156,7 +156,7 @@ CREATE OR REPLACE FUNCTION public.update_physical_work_location(
   p_lng double precision DEFAULT NULL
 ) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
-AS $
+AS $$
 DECLARE
   v_actor uuid := auth.uid();
 BEGIN
@@ -183,7 +183,7 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Active participant confirmation is required before sharing'; END IF;
   RETURN jsonb_build_object('success', true, 'sharing_enabled', p_enabled);
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.record_physical_work_checkin(uuid, timestamptz, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.record_physical_work_checkin(uuid, timestamptz, boolean) TO authenticated;
