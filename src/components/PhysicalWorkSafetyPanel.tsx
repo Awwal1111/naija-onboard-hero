@@ -196,3 +196,9 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
             {session.status === 'meeting_pending' && (
               <Button size="sm" variant="outline" onClick={() => closeSession(true)} disabled={busy}>Cancel safety setup</Button>
             )}
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
