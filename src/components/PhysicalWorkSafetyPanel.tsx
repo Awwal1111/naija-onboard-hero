@@ -371,6 +371,9 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
   const otherSharing = !!(isClient ? session?.artisan_sharing_enabled : session?.client_sharing_enabled);
   const otherLocationAt = isClient ? (session?.artisan_location_captured_at || session?.artisan_location_updated_at) : (session?.client_location_captured_at || session?.client_location_updated_at);
   const otherLocationAccuracy = isClient ? session?.artisan_location_accuracy_m : session?.client_location_accuracy_m;
+  const otherLocationTimeSource = isClient
+    ? (session?.artisan_location_captured_at ? 'device-reported capture time' : 'server receipt time')
+    : (session?.client_location_captured_at ? 'device-reported capture time' : 'server receipt time');
   const otherLat = isClient ? session?.artisan_lat : session?.client_lat;
   const otherLng = isClient ? session?.artisan_lng : session?.client_lng;
   const myNextCheckinAt = isClient ? session?.client_next_checkin_at : session?.artisan_next_checkin_at;
@@ -479,7 +482,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
                     ))}
                   </div>
                 )}
-                {otherSharing && otherLat != null && otherLng != null && <div className="text-xs text-muted-foreground space-y-1"><p>Location capture time: {otherLocationAt ? new Date(otherLocationAt).toLocaleString() : 'Time unavailable'} (device-reported; may be earlier, not live)</p>{otherLocationAccuracy != null && <p>GPS accuracy: about {Math.round(otherLocationAccuracy)} m {otherLocationAccuracy > 100 ? '— this pin may be imprecise.' : ''}</p>}<a className="text-primary underline" href={`https://www.google.com/maps?q=${otherLat},${otherLng}`} target="_blank" rel="noreferrer">Open shared location in Google Maps</a></div>}
+                {otherSharing && otherLat != null && otherLng != null && <div className="text-xs text-muted-foreground space-y-1"><p>Location capture time: {otherLocationAt ? new Date(otherLocationAt).toLocaleString() : 'Time unavailable'} ({otherLocationTimeSource}; may be earlier, not live)</p>{otherLocationAccuracy != null && <p>GPS accuracy: about {Math.round(otherLocationAccuracy)} m {otherLocationAccuracy > 100 ? '— this pin may be imprecise.' : ''}</p>}<a className="text-primary underline" href={`https://www.google.com/maps?q=${otherLat},${otherLng}`} target="_blank" rel="noreferrer">Open shared location in Google Maps</a></div>}
                 {!myWorkCompletedAt && <Button size="sm" variant="outline" onClick={() => closeSession(false)} disabled={busy}>End safety session</Button>}
               </div>
             )}
