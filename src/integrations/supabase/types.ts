@@ -9537,8 +9537,8 @@ export type Database = {
           seller_picture: string
           seller_rating: number
           seller_state: string
-          seller_lga: string
-          seller_area: string
+          seller_lga: string | null
+          seller_area: string | null
           status: string
           title: string
         }[]
