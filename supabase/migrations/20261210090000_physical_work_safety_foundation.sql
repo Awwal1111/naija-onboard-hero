@@ -76,6 +76,24 @@ CREATE TABLE IF NOT EXISTS public.physical_work_trusted_contacts (
 );
 CREATE INDEX IF NOT EXISTS idx_physical_work_contacts_user
   ON public.physical_work_trusted_contacts (user_id, created_at DESC);
+
+-- Enforce the two-contact limit in the database as well as the UI.
+CREATE OR REPLACE FUNCTION public.enforce_physical_work_trusted_contact_limit()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+DECLARE v_count integer;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended(NEW.user_id::text, 0));
+  SELECT count(*) INTO v_count FROM public.physical_work_trusted_contacts
+    WHERE user_id = NEW.user_id AND id <> COALESCE(NEW.id, gen_random_uuid());
+  IF v_count >= 2 THEN RAISE EXCEPTION 'You can save up to two trusted contacts'; END IF;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS enforce_physical_work_trusted_contact_limit
+  ON public.physical_work_trusted_contacts;
+CREATE TRIGGER enforce_physical_work_trusted_contact_limit
+  BEFORE INSERT OR UPDATE OF user_id ON public.physical_work_trusted_contacts
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_physical_work_trusted_contact_limit();
 ALTER TABLE public.physical_work_trusted_contacts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.physical_work_trusted_contacts FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.physical_work_trusted_contacts TO authenticated;
