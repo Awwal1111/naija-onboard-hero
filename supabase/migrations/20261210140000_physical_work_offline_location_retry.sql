@@ -8,6 +8,32 @@ ALTER TABLE public.physical_work_safety_sessions
   ADD COLUMN IF NOT EXISTS client_location_captured_at timestamptz,
   ADD COLUMN IF NOT EXISTS artisan_location_captured_at timestamptz;
 
+-- Existing completion/session-close RPCs predate these metadata columns.
+-- Clear the new metadata whenever a participant's sharing is disabled.
+CREATE OR REPLACE FUNCTION public.clear_disabled_physical_location_metadata()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $
+BEGIN
+  IF NOT NEW.client_sharing_enabled OR NEW.client_work_completed_at IS NOT NULL THEN
+    NEW.client_location_accuracy_m := NULL;
+    NEW.client_location_captured_at := NULL;
+  END IF;
+  IF NOT NEW.artisan_sharing_enabled OR NEW.artisan_work_completed_at IS NOT NULL THEN
+    NEW.artisan_location_accuracy_m := NULL;
+    NEW.artisan_location_captured_at := NULL;
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS clear_disabled_physical_location_metadata
+  ON public.physical_work_safety_sessions;
+CREATE TRIGGER clear_disabled_physical_location_metadata
+  BEFORE INSERT OR UPDATE ON public.physical_work_safety_sessions
+  FOR EACH ROW EXECUTE FUNCTION public.clear_disabled_physical_location_metadata();
+
 -- Replace the older four-argument RPC so callers cannot bypass freshness checks.
 DROP FUNCTION IF EXISTS public.update_physical_work_location(uuid, boolean, double precision, double precision);
 
