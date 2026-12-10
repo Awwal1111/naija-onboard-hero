@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MapPin, ShieldCheck, Navigation, RefreshCw, Share2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { clearPendingPhysicalLocationFixesForUser, deletePendingPhysicalLocationFix, getPendingPhysicalLocationFix, MAX_PENDING_LOCATION_AGE_MS, savePendingPhysicalLocationFix, type PendingPhysicalLocationFix } from '@/lib/physicalWorkLocationQueue';
 
 type SourceType = 'gig_order' | 'job_application';
 type SafetySession = {
@@ -22,9 +23,13 @@ type SafetySession = {
   client_lat: number | null;
   client_lng: number | null;
   client_location_updated_at: string | null;
+  client_location_accuracy_m?: number | null;
+  client_location_captured_at?: string | null;
   artisan_lat: number | null;
   artisan_lng: number | null;
   artisan_location_updated_at: string | null;
+  artisan_location_accuracy_m?: number | null;
+  artisan_location_captured_at?: string | null;
   client_next_checkin_at: string | null;
   client_last_checkin_at: string | null;
   client_work_completed_at: string | null;
@@ -50,6 +55,8 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
   const [busy, setBusy] = useState(false);
   const [eligible, setEligible] = useState(true);
   const [trustedContacts, setTrustedContacts] = useState<TrustedContact[]>([]);
+  const [pendingFix, setPendingFix] = useState<PendingPhysicalLocationFix | null>(null);
+  const retryingPendingRef = useRef(false);
 
   const load = useCallback(async () => {
     setLoading(true);
