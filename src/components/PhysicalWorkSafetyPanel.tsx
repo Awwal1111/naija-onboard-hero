@@ -78,7 +78,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
 
   const addTrustedContact = async () => {
     const name = contactName.trim(); const phone = contactPhone.trim();
-    if (name.length < 2 || phone.replace(/\\s/g, '').length < 7) {
+    if (name.length < 2 || phone.replaceAll(' ', '').length < 7) {
       toast({ title: 'Check the contact details', description: 'Enter a name and a valid phone number.', variant: 'destructive' }); return;
     }
     if (contacts.length >= 2) { toast({ title: 'Contact limit reached', description: 'You can save up to two trusted contacts.' }); return; }
