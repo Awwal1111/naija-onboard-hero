@@ -14,12 +14,12 @@ This migration adds backend primitives for a job-scoped safety flow. It delibera
 
 ## Important rollout notes
 
-This is a backend foundation, not the complete user-facing feature. The frontend still needs to:
-1. Add a simple remote/physical selector to gig create/edit flows.
-2. Add a safety panel to physical order and hired-job screens.
-3. Use browser/device geolocation only after an explicit user action and while sharing is enabled.
-4. Display stale-location timestamps and a clear stop-sharing control.
-5. Add user-facing trusted-contact management and an emergency contact-sharing workflow only after a separate privacy review.
+The first user-facing flow is included:
+1. Gig create/edit screens offer a simple remote/physical selector.
+2. Eligible physical orders and active onsite/hybrid hire contracts show the safety panel.
+3. Device location is requested only after the user taps Share, and only one location fix is stored per tap.
+4. The panel shows the timestamp of the other participant's latest shared location and provides a stop-sharing control.
+5. Users can manage up to two private trusted contacts. The panel opens user-reviewed WhatsApp drafts for a safety plan, safe-arrival check-in, or urgent help. Messages are never sent automatically.
 
 Do not advertise live monitoring or emergency dispatch. This version stores only a participant's latest opted-in location; it does not guarantee that a family member or emergency service receives an alert.
 
@@ -34,4 +34,4 @@ Do not advertise live monitoring or emergency dispatch. This version stores only
 Trusted contacts: users can privately save, view, and remove up to two trusted contacts. A database trigger enforces the limit. No emergency notification or third-party sharing is active in this phase.
 
 
-Manual trusted-contact sharing: once the meeting point is confirmed, the safety panel can open a WhatsApp draft for either a normal safety-plan check-in or an urgent help message. If the participant has voluntarily shared a location in the safety session, the draft includes that latest coordinate and its timestamp. The user must review and send the message; this is not emergency dispatch and does not guarantee delivery. If a session is ended while the underlying gig order or hire contract is still active, either participant can restart the safety setup; the old meeting point and location data are cleared.
+Manual trusted-contact sharing: once the meeting point is confirmed, the safety panel can open WhatsApp drafts for a safety plan, a safe-arrival check-in, or an urgent help message. If the participant has voluntarily shared a location in the safety session, the draft includes that latest coordinate and its timestamp. The user must review and send the message; opening a safe-arrival draft does not record arrival in NaijaLancers, this is not emergency dispatch, and delivery is not guaranteed. If a session is ended while the underlying gig order or hire contract is still active, either participant can restart the safety setup; the old meeting point and location data are cleared.
