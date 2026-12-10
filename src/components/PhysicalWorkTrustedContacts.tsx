@@ -32,8 +32,8 @@ export default function PhysicalWorkTrustedContacts() {
 
   const add = async () => {
     const cleanPhone = phone.trim();
-    const phoneLength = cleanPhone.replaceAll(' ', '').replaceAll('-', '').replaceAll('(', '').replaceAll(')', '').length;
-    if (!user?.id || name.trim().length < 2 || phoneLength < 7) {
+    const digits = cleanPhone.replace(/\\D/g, '');
+    if (!user?.id || name.trim().length < 2 || digits.length < 7 || digits.length > 15) {
       toast({ title: 'Check the contact details', description: 'Enter a name and a valid phone number.', variant: 'destructive' }); return;
     }
     if (contacts.length >= 2) { toast({ title: 'Contact limit reached', description: 'You can save up to two trusted contacts.' }); return; }
@@ -76,7 +76,7 @@ export default function PhysicalWorkTrustedContacts() {
           <Button type="button" variant="outline" onClick={() => void add()} disabled={busy || name.trim().length < 2 || phone.trim().length < 7}><UserRoundPlus className="h-4 w-4 mr-2" />Save trusted contact</Button>
         </div>}
         {!loading && contacts.length >= 2 && <p className="text-xs text-muted-foreground">You have saved the maximum of two trusted contacts.</p>}
-        <p className="text-xs text-muted-foreground">Important: NaijaLancers does not notify these people or share your work location with them yet. This is private contact storage only.</p>
+        <p className="text-xs text-muted-foreground">NaijaLancers stores these details privately. During an active safety session, you may choose to open a WhatsApp message draft and send your plan, safe-arrival check-in, or urgent-help message yourself. Nothing is sent automatically.</p>
       </CardContent>
     </Card>
   );
