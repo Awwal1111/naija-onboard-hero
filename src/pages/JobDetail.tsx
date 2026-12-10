@@ -84,6 +84,14 @@ export default function JobDetail() {
   });
   const isOwner = !!user && !!job && job.user_id === user.id;
 
+  const isDeadlinePassed = !!job?.application_deadline &&
+    new Date(job.application_deadline).getTime() <= Date.now();
+  const isApplicationClosed = !!job && (
+    job.status !== "open" ||
+    isDeadlinePassed ||
+    (!!job.moderation_status && job.moderation_status !== "approved")
+  );
+
   const { data: applications, refetch: refetchApplications } = useQuery({
     queryKey: ["job-applications", id],
     queryFn: async () => {
@@ -448,6 +456,13 @@ export default function JobDetail() {
                     <Badge variant={hasApplied.status === "accepted" ? "default" : "secondary"}>
                       {hasApplied.status}
                     </Badge>
+                  </div>
+                ) : isApplicationClosed ? (
+                  <div className="text-center p-4 bg-muted rounded-lg">
+                    <p className="font-semibold mb-1">Applications are closed</p>
+                    <p className="text-xs text-muted-foreground">
+                      {isDeadlinePassed ? "The application deadline has passed." : "This job is not currently accepting applications."}
+                    </p>
                   </div>
                 ) : (job as any).external_url ? (
                   <Button asChild className="w-full" size="lg">
