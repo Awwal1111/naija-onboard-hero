@@ -11,6 +11,8 @@ import { Badge } from '@/components/ui/badge';
 type SourceType = 'gig_order' | 'job_application';
 type SafetySession = {
   id: string;
+  client_id: string;
+  artisan_id: string;
   status: 'meeting_pending' | 'ready' | 'completed' | 'cancelled';
   meeting_point: string | null;
   client_confirmed_at: string | null;
