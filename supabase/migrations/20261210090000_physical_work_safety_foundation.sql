@@ -118,7 +118,6 @@ BEGIN
     FROM public.job_post_applications a
     JOIN public.job_posts j ON j.id = a.job_post_id
     WHERE a.id = p_source_id
-      AND a.status = 'hired'
       AND j.job_type IN ('onsite', 'hybrid');
     IF NOT FOUND THEN
       RAISE EXCEPTION 'A hired onsite or hybrid job application is required';
@@ -128,7 +127,7 @@ BEGIN
       WHERE h.job_application_id = p_source_id
         AND h.job_post_id = (SELECT job_post_id FROM public.job_post_applications WHERE id = p_source_id)
         AND h.client_id = v_client AND h.expert_id = v_artisan
-        AND h.status IN ('active', 'completed')
+        AND h.status = 'active'
     ) THEN
       RAISE EXCEPTION 'An active hire contract is required before safety setup';
     END IF;
