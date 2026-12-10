@@ -32,7 +32,7 @@ export default function PhysicalWorkTrustedContacts() {
 
   const add = async () => {
     const cleanPhone = phone.trim();
-    const digits = cleanPhone.replace(/\\D/g, '');
+    const digits = cleanPhone.replace(/\D/g, '');
     if (!user?.id || name.trim().length < 2 || digits.length < 7 || digits.length > 15) {
       toast({ title: 'Check the contact details', description: 'Enter a name and a valid phone number.', variant: 'destructive' }); return;
     }
