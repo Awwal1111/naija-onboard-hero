@@ -414,6 +414,8 @@ export interface PersonalizedGig {
   seller_rating: number
   seller_is_expert: boolean
   seller_state?: string
+  seller_lga?: string
+  seller_area?: string
   average_rating: number
   review_count: number
   relevance_score: number
