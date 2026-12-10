@@ -263,7 +263,13 @@ const PostGig = () => {
             location_region: formData.work_mode === 'physical' ? listingLocation?.region ?? null : null,
             location_city: formData.work_mode === 'physical' ? listingLocation?.city ?? null : null,
             location_locality: formData.work_mode === 'physical' ? listingLocation?.locality ?? null : null,
-            location_source: formData.work_mode === 'physical' ? listingLocation?.source ?? null : null
+            location_source: formData.work_mode === 'physical' ? listingLocation?.source ?? null : null,
+            location_attribution: formData.work_mode === 'physical' && listingLocation?.attribution ? {
+              source: listingLocation.dataSource ?? null,
+              text: listingLocation.attribution,
+              url: listingLocation.attributionUrl ?? null,
+              license: listingLocation.dataLicense ?? null,
+            } : null
           }
         ])
 
