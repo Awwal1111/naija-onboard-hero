@@ -26,6 +26,7 @@ import { InternationalSettings } from '@/components/settings/InternationalSettin
 import { UserModeSettings } from '@/components/settings/UserModeSettings'
 import { SMSNotificationSettings } from '@/components/settings/SMSNotificationSettings'
 import TelegramConnectCard from '@/components/TelegramConnectCard'
+import PhysicalWorkTrustedContacts from '@/components/PhysicalWorkTrustedContacts'
 
 const BiometricToggle = () => {
   const { isAvailable, isEnabled, enableBiometric, disableBiometric, loading } = useBiometric()
@@ -547,6 +548,8 @@ const Settings = () => {
                 </div>
               </CardContent>
             </Card>
+
+            <PhysicalWorkTrustedContacts />
 
             {/* Biometric Authentication */}
             <Card className="border-primary/20 bg-primary/5">
