@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/hooks/useAuth'
+import { matchesGigSellerLocation } from '@/lib/gigLocationFilters'
 
 // Personalized Connection Suggestions
 export interface PersonalizedConnection {
@@ -416,6 +417,14 @@ export interface PersonalizedGig {
   seller_state?: string
   seller_lga?: string | null
   seller_area?: string | null
+  location?: string | null
+  location_country_code?: string | null
+  location_country?: string | null
+  location_region?: string | null
+  location_city?: string | null
+  location_locality?: string | null
+  location_latitude?: number | null
+  location_longitude?: number | null
   average_rating: number
   review_count: number
   relevance_score: number
@@ -440,7 +449,7 @@ export const usePersonalizedGigs = (limit = 20, offset = 0, stateFilter = 'all',
           return rows
         }
         const profileByUserId = new Map((sellerProfiles || []).map(profile => [profile.user_id, profile]))
-        return rows.map(gig => {
+        const sellerEnriched = rows.map(gig => {
           const seller = profileByUserId.get(gig.seller_id || gig.user_id)
           return {
             ...gig,
@@ -455,6 +464,26 @@ export const usePersonalizedGigs = (limit = 20, offset = 0, stateFilter = 'all',
             seller_is_premium: gig.seller_is_premium ?? seller?.is_premium ?? false,
           }
         })
+        const gigIds = sellerEnriched.map(gig => gig.id).filter(Boolean)
+        if (!gigIds.length) return sellerEnriched
+        const { data: listingLocations, error: listingLocationError } = await supabase
+          .from('jobs_services')
+          .select('id, location, location_country_code, location_country, location_region, location_city, location_locality, location_latitude, location_longitude')
+          .in('id', gigIds)
+        if (listingLocationError) {
+          console.warn('[Gigs] Could not load listing locations:', listingLocationError)
+          return sellerEnriched
+        }
+        const listingById = new Map((listingLocations || []).map(item => [item.id, item]))
+        return sellerEnriched.map(gig => ({ ...gig, ...(listingById.get(gig.id) || {}) }))
+      }
+      const hasLocationFilter = stateFilter !== 'all' || communityFilter.trim().length > 0
+      const fetchLimit = hasLocationFilter ? Math.max(limit * 4, 100) : limit
+      const filterByLocation = async (rows: any[]) => {
+        const enriched = await attachSellerLocations(rows)
+        return enriched.filter(gig =>
+          matchesGigSellerLocation(gig, stateFilter, communityFilter)
+        ).slice(0, limit)
       }
 
       if (!user) {
@@ -463,18 +492,20 @@ export const usePersonalizedGigs = (limit = 20, offset = 0, stateFilter = 'all',
           .select('*')
           .eq('status', 'active')
           .order('created_at', { ascending: false })
-          .range(offset, offset + limit - 1)
+          .range(offset, offset + fetchLimit - 1)
         if (error) throw error
-        return attachSellerLocations(basic || [])
+        return filterByLocation(basic || [])
       }
 
       const { data: gigs, error } = await supabase
         .rpc('get_personalized_gigs', {
           p_user_id: user.id,
-          p_limit: limit,
+          p_limit: fetchLimit,
           p_offset: offset,
-          p_state: stateFilter && stateFilter !== 'all' ? stateFilter : null,
-          p_community: communityFilter.trim() || null
+          // Filter after enriching both listing and seller locations. This prevents
+          // the seller's home profile from hiding a gig offered in another town.
+          p_state: null,
+          p_community: null
         })
 
       if (error) {
@@ -484,13 +515,14 @@ export const usePersonalizedGigs = (limit = 20, offset = 0, stateFilter = 'all',
           .select('*')
           .eq('status', 'active')
           .order('created_at', { ascending: false })
-          .range(offset, offset + limit - 1)
+          .range(offset, offset + fetchLimit - 1)
         if (fallbackError) throw fallbackError
-        return attachSellerLocations(fallback || [])
+        return filterByLocation(fallback || [])
       }
 
-      console.log('[Gigs] Personalized results:', gigs?.length || 0)
-      return gigs || []
+      const filteredGigs = await filterByLocation(gigs || [])
+      console.log('[Gigs] Personalized results:', filteredGigs.length)
+      return filteredGigs
     },
     staleTime: 5 * 60 * 1000,
   })

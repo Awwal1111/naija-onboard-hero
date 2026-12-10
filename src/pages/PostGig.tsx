@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast'
 import { AIWritingAssistant } from '@/components/AIWritingAssistant'
 import { usePremiumGate } from '@/hooks/usePremiumGate'
 import { BlogTip } from '@/components/BlogTip'
+import { LocationPicker, type ListingLocationSelection } from '@/components/LocationPicker'
 
 const PostGig = () => {
   const navigate = useNavigate()
@@ -23,6 +24,7 @@ const PostGig = () => {
   const [uploadingImages, setUploadingImages] = useState(false)
   const [selectedImages, setSelectedImages] = useState<File[]>([])
   const [previewUrls, setPreviewUrls] = useState<string[]>([])
+  const [listingLocation, setListingLocation] = useState<ListingLocationSelection | undefined>()
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -180,6 +182,11 @@ const PostGig = () => {
       return
     }
 
+    if (formData.work_mode === 'physical' && !listingLocation) {
+      toast({ title: 'Work location required', description: 'Choose the area where customers will receive this in-person service.', variant: 'destructive' })
+      return
+    }
+
     // Validate price
     const price = parseFloat(formData.price)
     if (isNaN(price) || price <= 0) {
@@ -247,7 +254,22 @@ const PostGig = () => {
             category: formData.category,
             photo_urls: photoUrls,
             status: 'active',
-            work_mode: formData.work_mode
+            work_mode: formData.work_mode,
+            location: formData.work_mode === 'physical' ? listingLocation?.address || null : null,
+            location_latitude: formData.work_mode === 'physical' ? listingLocation?.lat ?? null : null,
+            location_longitude: formData.work_mode === 'physical' ? listingLocation?.lng ?? null : null,
+            location_country_code: formData.work_mode === 'physical' ? listingLocation?.countryCode ?? null : null,
+            location_country: formData.work_mode === 'physical' ? listingLocation?.country ?? null : null,
+            location_region: formData.work_mode === 'physical' ? listingLocation?.region ?? null : null,
+            location_city: formData.work_mode === 'physical' ? listingLocation?.city ?? null : null,
+            location_locality: formData.work_mode === 'physical' ? listingLocation?.locality ?? null : null,
+            location_source: formData.work_mode === 'physical' ? listingLocation?.source ?? null : null,
+            location_attribution: formData.work_mode === 'physical' && listingLocation?.attribution ? {
+              source: listingLocation.dataSource ?? null,
+              text: listingLocation.attribution,
+              url: listingLocation.attributionUrl ?? null,
+              license: listingLocation.dataLicense ?? null,
+            } : null
           }
         ])
 
@@ -383,6 +405,13 @@ const PostGig = () => {
               <SelectContent><SelectItem value="remote">Online / Remote</SelectItem><SelectItem value="physical">In-person / Physical work</SelectItem></SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">Choose in-person only when the customer and artisan must meet physically. Existing online services remain unchanged.</p>
+            {formData.work_mode === 'physical' && (
+              <div className="space-y-2 pt-2">
+                <label className="text-sm font-medium">Service location *</label>
+                <LocationPicker value={listingLocation} onChange={setListingLocation} placeholder="Search the service area worldwide..." />
+                <p className="text-xs text-muted-foreground">Choose the service area or a public meeting place. Do not publish your private home address.</p>
+              </div>
+            )}
           </div>
 
           {/* Basic Information */}

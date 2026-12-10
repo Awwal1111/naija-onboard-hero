@@ -17,6 +17,7 @@ import { looksLikeGigOffer } from '@/lib/jobFilters';
 import { useNavigate } from 'react-router-dom';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Crown, ShieldCheck } from 'lucide-react';
+import { LocationPicker, type ListingLocationSelection } from '@/components/LocationPicker';
 
 interface CreateJobPostDialogProps {
   open: boolean;
@@ -36,6 +37,7 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [skillInput, setSkillInput] = useState('');
+  const [listingLocation, setListingLocation] = useState<ListingLocationSelection | undefined>();
 
   
   const [formData, setFormData] = useState({
@@ -115,7 +117,21 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
         title: formData.title,
         description: formData.description,
         company_name: formData.company_name || null,
-        location: [formData.location_area, formData.location_lga, formData.location_state].filter(Boolean).join(', ') || null,
+        location: listingLocation?.address || [formData.location_area, formData.location_lga, formData.location_state].filter(Boolean).join(', ') || null,
+        location_latitude: listingLocation?.lat ?? null,
+        location_longitude: listingLocation?.lng ?? null,
+        location_country_code: listingLocation?.countryCode ?? null,
+        location_country: listingLocation?.country ?? null,
+        location_region: listingLocation?.region ?? null,
+        location_city: listingLocation?.city ?? null,
+        location_locality: listingLocation?.locality ?? null,
+        location_source: listingLocation?.source ?? (formData.location_state || formData.location_lga || formData.location_area ? 'manual' : null),
+        location_attribution: listingLocation?.attribution ? {
+          source: listingLocation.dataSource ?? null,
+          text: listingLocation.attribution,
+          url: listingLocation.attributionUrl ?? null,
+          license: listingLocation.dataLicense ?? null,
+        } : null,
         job_type: formData.job_type,
         experience_level: formData.experience_level,
         budget_min: formData.budget_min ? parseFloat(formData.budget_min) : null,
@@ -144,6 +160,7 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
 
 
       onOpenChange(false);
+      setListingLocation(undefined);
       setFormData({
         title: '',
         description: '',
@@ -240,12 +257,13 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
             />
           </div>
 
-          {/* Structured Nigerian location, stored in the existing location column for compatibility */}
+          {/* Universal location picker; legacy Nigerian text fields remain below for compatibility */}
           <div className="space-y-3 rounded-lg border p-3">
             <div>
               <label className="text-sm font-medium">Work Location</label>
-              <p className="text-xs text-muted-foreground">Add the most precise location you can. Example: Kontagora, Kontagora LGA, Niger State.</p>
+              <p className="text-xs text-muted-foreground">Search anywhere in the world or choose Use Current Location. Confirm the actual work area, not your private home location.</p>
             </div>
+            <LocationPicker value={listingLocation} onChange={setListingLocation} placeholder="Search work location worldwide..." />
             <div className="space-y-1.5">
               <label className="text-sm font-medium">State</label>
               <Select value={formData.location_state} onValueChange={(v) => handleInputChange('location_state', v)}>
