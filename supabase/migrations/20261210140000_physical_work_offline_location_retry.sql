@@ -23,7 +23,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE
   v_actor uuid := auth.uid();
-  v_capture timestamptz := COALESCE(p_captured_at, now());
+  v_capture timestamptz := p_captured_at;
 BEGIN
   IF v_actor IS NULL THEN RAISE EXCEPTION 'Sign in required'; END IF;
 
@@ -31,6 +31,7 @@ BEGIN
     p_lat IS NULL OR p_lng IS NULL
     OR p_lat NOT BETWEEN -90 AND 90 OR p_lng NOT BETWEEN -180 AND 180
     OR p_accuracy_m IS NULL OR p_accuracy_m <= 0 OR p_accuracy_m > 100000
+    OR p_captured_at IS NULL
   ) THEN
     RAISE EXCEPTION 'Valid coordinates and GPS accuracy are required';
   END IF;
