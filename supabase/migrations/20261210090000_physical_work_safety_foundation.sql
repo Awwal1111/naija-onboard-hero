@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS public.physical_work_trusted_contacts (
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   contact_name text NOT NULL CHECK (length(btrim(contact_name)) BETWEEN 2 AND 100),
   relationship text CHECK (relationship IS NULL OR length(relationship) <= 40),
-  contact_phone text NOT NULL CHECK (length(regexp_replace(contact_phone, '\\s', '', 'g')) BETWEEN 7 AND 20),
+  contact_phone text NOT NULL CHECK (length(regexp_replace(contact_phone, '[[:space:]]', '', 'g')) BETWEEN 7 AND 20),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
