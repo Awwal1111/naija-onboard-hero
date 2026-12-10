@@ -24,6 +24,7 @@ import { GigSortFilterBar, SortOption } from '@/components/gigs/GigSortFilterBar
 import { GigCardCompact } from '@/components/gigs/GigCardCompact'
 import { getCategoryPlaceholder, normalizeCategory } from '@/lib/gigCategories'
 import { looksLikeGigOffer } from '@/lib/jobFilters'
+import { useNigerianStates } from '@/hooks/useNigerianStates'
 
 
 const Jobs = () => {
@@ -31,11 +32,13 @@ const Jobs = () => {
   const location = useLocation()
   const { user } = useAuth()
   const { profile } = useProfile()
+  const { states } = useNigerianStates()
   const { jobPosts, loading: jobsLoading } = usePersonalizedJobPosts(50)
   const { gigs, loading: gigsLoading } = usePersonalizedGigs(50)
   const { addSearch } = useSearchHistory()
   const [searchQuery, setSearchQuery] = useState('')
   const [stateFilter, setStateFilter] = useState('all')
+  const [lgaFilter, setLgaFilter] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
   
   const [activeTab, setActiveTab] = useState('jobs')
@@ -172,24 +175,30 @@ const Jobs = () => {
 
     const matchesSearch = job.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          job.description?.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesState = !stateFilter || stateFilter === 'all' || job.location?.includes(stateFilter)
+    const locationText = (job.location || '').toLowerCase()
+    const matchesState = !stateFilter || stateFilter === 'all' || locationText.includes(stateFilter.toLowerCase())
+    const matchesLga = !lgaFilter.trim() || locationText.includes(lgaFilter.trim().toLowerCase())
     const matchesCategory = !categoryFilter || categoryFilter === 'all' || 
                            categoryFilter === 'All Categories' ||
                            job.required_skills?.some((skill: string) => skill.toLowerCase().includes(categoryFilter.toLowerCase()))
-    return matchesSearch && matchesState && matchesCategory
+    return matchesSearch && matchesState && matchesLga && matchesCategory
   })
 
   // Count active filters
   const activeFilterCount = [
     priceRange !== null,
     expertOnly,
-    categoryFilter !== 'all'
+    categoryFilter !== 'all',
+    stateFilter !== 'all',
+    lgaFilter.trim().length > 0
   ].filter(Boolean).length
 
   const clearFilters = () => {
     setPriceRange(null)
     setExpertOnly(false)
     setCategoryFilter('all')
+    setStateFilter('all')
+    setLgaFilter('')
   }
 
   const loading = jobsLoading || gigsLoading
@@ -331,6 +340,26 @@ const Jobs = () => {
               totalResults={filteredAndSortedGigs.length}
             />
 
+            {/* Location filters for local and nationwide opportunities */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <Select value={stateFilter} onValueChange={setStateFilter}>
+                <SelectTrigger aria-label="Filter jobs by state">
+                  <SelectValue placeholder="All states" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All states (Nigeria)</SelectItem>
+                  {states.map((state) => (
+                    <SelectItem key={state.name} value={state.name}>{state.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <BrandInput
+                value={lgaFilter}
+                onChange={(e) => setLgaFilter(e.target.value)}
+                placeholder="Filter by LGA or town (e.g. Kontagora)"
+                aria-label="Filter jobs by LGA or town"
+              />
+            </div>
             {/* Explainer Card */}
             {showGigExplainer && (
               <div className="pt-3">
@@ -481,7 +510,10 @@ const Jobs = () => {
                 <CardContent className="py-12 text-center">
                   <Briefcase className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                   <h3 className="font-semibold mb-2">No Jobs Found</h3>
-                  <p className="text-sm text-muted-foreground">Try adjusting your filters</p>
+                  <p className="text-sm text-muted-foreground">Try another state, LGA or town, or clear your location filters to see nationwide opportunities.</p>
+              {(stateFilter !== 'all' || lgaFilter.trim()) && (
+                <Button variant="outline" size="sm" className="mt-3" onClick={() => { setStateFilter('all'); setLgaFilter(''); }}>Clear location filters</Button>
+              )}
                 </CardContent>
               </Card>
             ) : (
