@@ -82,7 +82,9 @@ export const usePersonalizedJobPosts = (limit = 20, offset = 0) => {
         const { data: jobPosts, error } = await supabase.rpc('get_personalized_job_posts', {
           p_user_id: user.id,
           p_limit: limit,
-          p_offset: offset
+          p_offset: offset,
+          p_state: stateFilter && stateFilter !== 'all' ? stateFilter : null,
+          p_community: communityFilter.trim() || null
         })
 
         if (error) {
@@ -421,11 +423,11 @@ export interface PersonalizedGig {
   relevance_score: number
 }
 
-export const usePersonalizedGigs = (limit = 20, offset = 0) => {
+export const usePersonalizedGigs = (limit = 20, offset = 0, stateFilter = 'all', communityFilter = '') => {
   const { user } = useAuth()
 
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['personalized-gigs', user?.id, limit, offset],
+    queryKey: ['personalized-gigs', user?.id, limit, offset, stateFilter, communityFilter.trim()],
     queryFn: async () => {
       const attachSellerLocations = async (rows: any[]) => {
         if (!rows.length) return rows
