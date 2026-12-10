@@ -257,7 +257,7 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
               <label className="text-sm font-medium">Work Location</label>
               <p className="text-xs text-muted-foreground">Search anywhere in the world or choose Use Current Location. Confirm the actual work area, not your private home location.</p>
             </div>
-            <LocationPicker value={listingLocation} onChange={setListingLocation} placeholder="Search work location worldwide..."
+            <LocationPicker value={listingLocation} onChange={setListingLocation} placeholder="Search work location worldwide..." />
             <div className="space-y-1.5">
               <label className="text-sm font-medium">State</label>
               <Select value={formData.location_state} onValueChange={(v) => handleInputChange('location_state', v)}>
