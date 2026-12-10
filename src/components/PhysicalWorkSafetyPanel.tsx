@@ -25,15 +25,27 @@ type SafetySession = {
   artisan_lat: number | null;
   artisan_lng: number | null;
   artisan_location_updated_at: string | null;
+  client_next_checkin_at: string | null;
+  client_last_checkin_at: string | null;
+  client_work_completed_at: string | null;
+  artisan_next_checkin_at: string | null;
+  artisan_last_checkin_at: string | null;
+  artisan_work_completed_at: string | null;
 };
 
 type TrustedContact = { id: string; contact_name: string; contact_phone: string };
+const toLocalDateTimeInput = (value: string | null | undefined) => {
+  if (!value) return '';
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
 type Props = { sourceType: SourceType; sourceId: string; currentUserId: string };
 
 export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentUserId }: Props) {
   const { toast } = useToast();
   const [session, setSession] = useState<SafetySession | null>(null);
   const [meetingPoint, setMeetingPoint] = useState('');
+  const [nextCheckinInput, setNextCheckinInput] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [eligible, setEligible] = useState(true);
@@ -57,9 +69,11 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
     } else {
       setSession(data as SafetySession | null);
       setMeetingPoint(data?.meeting_point || '');
+      const isCurrentClient = data?.client_id === currentUserId;
+      setNextCheckinInput(toLocalDateTimeInput(isCurrentClient ? data?.client_next_checkin_at : data?.artisan_next_checkin_at));
     }
     setLoading(false);
-  }, [sourceType, sourceId, toast]);
+  }, [sourceType, sourceId, currentUserId, toast]);
 
   useEffect(() => { void load(); }, [load]);
   const loadTrustedContacts = useCallback(async () => {
@@ -127,6 +141,33 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
     'Your meeting confirmation was saved'
   );
 
+  const recordCheckin = (completed = false) => {
+    if (!session) return;
+    let nextCheckinAt: string | null = null;
+    if (!completed && nextCheckinInput) {
+      const parsed = new Date(nextCheckinInput);
+      if (Number.isNaN(parsed.getTime())) {
+        toast({ title: 'Choose a valid check-in time', variant: 'destructive' });
+        return;
+      }
+      nextCheckinAt = parsed.toISOString();
+      const minutes = (parsed.getTime() - Date.now()) / 60000;
+      if (minutes < 5 || minutes > 24 * 60) {
+        toast({ title: 'Choose a time 5 minutes to 24 hours from now', variant: 'destructive' });
+        return;
+      }
+    }
+    if (completed && !window.confirm('Mark your part of this work as safely completed? Your location sharing will stop.')) return;
+    return run(
+      () => (supabase as any).rpc('record_physical_work_checkin', {
+        p_session_id: session.id,
+        p_next_checkin_at: nextCheckinAt,
+        p_work_completed: completed
+      }),
+      completed ? 'Your work completion was recorded' : 'Your safety check-in was recorded'
+    );
+  };
+
   const closeSession = (cancel: boolean) => {
     if (!session) return;
     const message = cancel ? 'Cancel this safety setup?' : 'End this safety session and clear shared locations?';
@@ -178,6 +219,11 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
   const otherLocationAt = isClient ? session?.artisan_location_updated_at : session?.client_location_updated_at;
   const otherLat = isClient ? session?.artisan_lat : session?.client_lat;
   const otherLng = isClient ? session?.artisan_lng : session?.client_lng;
+  const myNextCheckinAt = isClient ? session?.client_next_checkin_at : session?.artisan_next_checkin_at;
+  const myLastCheckinAt = isClient ? session?.client_last_checkin_at : session?.artisan_last_checkin_at;
+  const myWorkCompletedAt = isClient ? session?.client_work_completed_at : session?.artisan_work_completed_at;
+  const otherWorkCompletedAt = isClient ? session?.artisan_work_completed_at : session?.client_work_completed_at;
+  const checkinOverdue = !!myNextCheckinAt && new Date(myNextCheckinAt).getTime() < Date.now() && !myWorkCompletedAt;
 
   if (!eligible) return null;
 
@@ -220,13 +266,40 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
             )}
             {session.status === 'ready' && (
               <div className="space-y-2 border-t pt-3">
-                <p className="text-sm font-medium">Location sharing</p>
-                <p className="text-xs text-muted-foreground">Tap to send your current location. It updates only when you tap; it does not track you continuously. You can stop sharing at any time.</p>
-                <Button onClick={() => updateLocation(!mySharing)} disabled={busy} variant={mySharing ? 'destructive' : 'default'}>
-                  <Navigation className="h-4 w-4 mr-2" />{mySharing ? 'Stop sharing my location' : 'Share my current location'}
-                </Button>
+                {checkinOverdue && (
+                  <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 space-y-1">
+                    <p className="text-sm font-semibold text-destructive">Your planned safety check-in is overdue.</p>
+                    <p className="text-xs text-muted-foreground">NaijaLancers has not contacted anyone. Refreshing this page only displays the overdue status; it does not send an alert. If you need help, contact a trusted person or local emergency services directly.</p>
+                  </div>
+                )}
+                {myWorkCompletedAt ? (
+                  <div className="rounded-md bg-muted p-3 space-y-1">
+                    <p className="text-sm font-medium">You marked your work safely completed.</p>
+                    <p className="text-xs text-muted-foreground">{otherWorkCompletedAt ? 'Both participants have marked their work complete.' : 'The other participant has not yet marked their part complete.'}</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="rounded-md border p-3 space-y-2">
+                      <p className="text-sm font-medium">Safety check-in</p>
+                      <p className="text-xs text-muted-foreground">Choose when you plan to check in again. NaijaLancers will show an overdue warning when you reopen or refresh this screen; it will not automatically message anyone.</p>
+                      <Label htmlFor={`checkin-${session.id}`}>Next check-in time (optional)</Label>
+                      <Input id={`checkin-${session.id}`} type="datetime-local" value={nextCheckinInput} onChange={e => setNextCheckinInput(e.target.value)} />
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" onClick={() => void recordCheckin(false)} disabled={busy}>I'm safe — check in</Button>
+                        <Button size="sm" variant="outline" onClick={() => void recordCheckin(true)} disabled={busy}>Work completed safely</Button>
+                      </div>
+                      {myLastCheckinAt && <p className="text-xs text-muted-foreground">Last check-in recorded: {new Date(myLastCheckinAt).toLocaleString()}</p>}
+                      {myNextCheckinAt && <p className="text-xs text-muted-foreground">Next check-in planned: {new Date(myNextCheckinAt).toLocaleString()}</p>}
+                    </div>
+                    <p className="text-sm font-medium">Location sharing</p>
+                    <p className="text-xs text-muted-foreground">Tap to send your current location. It updates only when you tap; it does not track you continuously. You can stop sharing at any time.</p>
+                    <Button onClick={() => updateLocation(!mySharing)} disabled={busy} variant={mySharing ? 'destructive' : 'default'}>
+                      <Navigation className="h-4 w-4 mr-2" />{mySharing ? 'Stop sharing my location' : 'Share my current location'}
+                    </Button>
+                  </>
+                )}
                 <p className="text-xs text-muted-foreground">{otherSharing ? 'The other person has enabled sharing.' : 'The other person has not shared a location.'}</p>
-                {trustedContacts.length > 0 && session.meeting_point && (
+                {!myWorkCompletedAt && trustedContacts.length > 0 && session.meeting_point && (
                   <div className="rounded-md border p-3 space-y-2">
                     <p className="text-sm font-medium">Share your safety plan with family</p>
                     <p className="text-xs text-muted-foreground">Each link opens a WhatsApp draft; you must review and send it. A safe-arrival draft is not recorded by NaijaLancers. Urgent help is not an emergency dispatch service.</p>
@@ -243,7 +316,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
                   </div>
                 )}
                 {otherSharing && otherLat != null && otherLng != null && <div className="text-xs text-muted-foreground space-y-1"><p>Last location update: {otherLocationAt ? new Date(otherLocationAt).toLocaleString() : 'Time unavailable'}</p><a className="text-primary underline" href={`https://www.google.com/maps?q=${otherLat},${otherLng}`} target="_blank" rel="noreferrer">Open shared location in Google Maps</a></div>}
-                <Button size="sm" variant="outline" onClick={() => closeSession(false)} disabled={busy}>End safety session</Button>
+                {!myWorkCompletedAt && <Button size="sm" variant="outline" onClick={() => closeSession(false)} disabled={busy}>End safety session</Button>}
               </div>
             )}
             {session.status === 'meeting_pending' && (
