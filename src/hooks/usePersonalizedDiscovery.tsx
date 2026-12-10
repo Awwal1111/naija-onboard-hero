@@ -82,9 +82,7 @@ export const usePersonalizedJobPosts = (limit = 20, offset = 0) => {
         const { data: jobPosts, error } = await supabase.rpc('get_personalized_job_posts', {
           p_user_id: user.id,
           p_limit: limit,
-          p_offset: offset,
-          p_state: stateFilter && stateFilter !== 'all' ? stateFilter : null,
-          p_community: communityFilter.trim() || null
+          p_offset: offset
         })
 
         if (error) {
@@ -474,7 +472,9 @@ export const usePersonalizedGigs = (limit = 20, offset = 0, stateFilter = 'all',
         .rpc('get_personalized_gigs', {
           p_user_id: user.id,
           p_limit: limit,
-          p_offset: offset
+          p_offset: offset,
+          p_state: stateFilter && stateFilter !== 'all' ? stateFilter : null,
+          p_community: communityFilter.trim() || null
         })
 
       if (error) {
