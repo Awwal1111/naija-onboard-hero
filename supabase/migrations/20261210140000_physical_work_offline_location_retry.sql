@@ -16,11 +16,27 @@ LANGUAGE plpgsql
 SET search_path = public
 AS $
 BEGIN
-  IF NOT NEW.client_sharing_enabled OR NEW.client_work_completed_at IS NOT NULL THEN
+  IF NEW.status <> 'ready' THEN
+    NEW.client_sharing_enabled := false;
+    NEW.artisan_sharing_enabled := false;
+    NEW.client_lat := NULL;
+    NEW.client_lng := NULL;
+    NEW.client_location_updated_at := NULL;
+    NEW.artisan_lat := NULL;
+    NEW.artisan_lng := NULL;
+    NEW.artisan_location_updated_at := NULL;
+  END IF;
+  IF NEW.client_work_completed_at IS NOT NULL THEN
+    NEW.client_sharing_enabled := false;
+  END IF;
+  IF NEW.artisan_work_completed_at IS NOT NULL THEN
+    NEW.artisan_sharing_enabled := false;
+  END IF;
+  IF NOT NEW.client_sharing_enabled THEN
     NEW.client_location_accuracy_m := NULL;
     NEW.client_location_captured_at := NULL;
   END IF;
-  IF NOT NEW.artisan_sharing_enabled OR NEW.artisan_work_completed_at IS NOT NULL THEN
+  IF NOT NEW.artisan_sharing_enabled THEN
     NEW.artisan_location_accuracy_m := NULL;
     NEW.artisan_location_captured_at := NULL;
   END IF;
