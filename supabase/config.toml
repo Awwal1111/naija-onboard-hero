@@ -244,3 +244,7 @@ verify_jwt = false
 
 [functions.recover-mfa]
 verify_jwt = true
+
+# Authenticated geocoding proxy; provider credentials stay in function secrets.
+[functions.geocode-location]
+verify_jwt = true
