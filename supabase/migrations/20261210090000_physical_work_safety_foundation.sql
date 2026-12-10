@@ -191,6 +191,9 @@ BEGIN
       meeting_set_by = v_actor,
       client_confirmed_at = CASE WHEN client_id = v_actor THEN now() ELSE NULL END,
       artisan_confirmed_at = CASE WHEN artisan_id = v_actor THEN now() ELSE NULL END,
+      client_sharing_enabled = false, artisan_sharing_enabled = false,
+      client_lat = NULL, client_lng = NULL, client_location_updated_at = NULL,
+      artisan_lat = NULL, artisan_lng = NULL, artisan_location_updated_at = NULL,
       status = 'meeting_pending', updated_at = now()
   WHERE id = p_session_id AND v_actor IN (client_id, artisan_id)
     AND status NOT IN ('completed', 'cancelled');
