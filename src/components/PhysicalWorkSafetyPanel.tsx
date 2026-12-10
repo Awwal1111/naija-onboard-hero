@@ -192,6 +192,12 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
               <Badge variant={session.status === 'ready' ? 'default' : 'secondary'}>{session.status.replace('_', ' ')}</Badge>
               <Button size="sm" variant="ghost" onClick={() => void load()} disabled={busy}><RefreshCw className="h-4 w-4 mr-1" />Refresh</Button>
             </div>
+            {(session.status === 'completed' || session.status === 'cancelled') && (
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">This safety session has ended. If the same physical job is still active, you can start a fresh safety setup.</p>
+                <Button onClick={start} disabled={busy}><ShieldCheck className="h-4 w-4 mr-2" />Restart safety setup</Button>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor={`meeting-${session.id}`}>Meeting point or public landmark</Label>
               <Input id={`meeting-${session.id}`} value={meetingPoint} onChange={e => setMeetingPoint(e.target.value)} placeholder="e.g. Kontagora Central Market main gate" maxLength={300} />
