@@ -71,7 +71,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
 
   const trustedContactWhatsAppLink = (contact: TrustedContact, mode: 'plan' | 'urgent' | 'arrived' = 'plan') => {
     if (!session?.meeting_point) return '#';
-    let phone = contact.contact_phone.replace(/\\D/g, '');
+    let phone = contact.contact_phone.replace(/\D/g, '');
     // Accept Nigerian local mobile numbers as well as international E.164-style input.
     if (phone.length === 11 && phone.startsWith('0')) phone = '234' + phone.slice(1);
     if (phone.startsWith('2340')) phone = '234' + phone.slice(4);
