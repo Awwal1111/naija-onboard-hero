@@ -38,7 +38,7 @@ const Jobs = () => {
   const [stateFilter, setStateFilter] = useState('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
   
-  const [activeTab, setActiveTab] = useState('gigs')
+  const [activeTab, setActiveTab] = useState('jobs')
 
   // Keep direct marketplace URLs and tab selection in sync.
   useEffect(() => {
@@ -49,7 +49,7 @@ const Jobs = () => {
     } else if (requestedTab === 'jobs' || requestedTab === 'my-posts') {
       setActiveTab(requestedTab)
     } else {
-      setActiveTab('gigs')
+      setActiveTab('jobs')
     }
   }, [location.pathname, location.search])
 
