@@ -31,6 +31,8 @@ export default function HireContractDetail() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [revisions, setRevisions] = useState<ContractRevision[]>([]);
+  const [safetyEvents, setSafetyEvents] = useState<any[]>([]);
+  const [safetyBusy, setSafetyBusy] = useState(false);
   const [edit, setEdit] = useState(false);
   const [draft, setDraft] = useState<ReviseContractInput | null>(null);
 
@@ -50,6 +52,16 @@ export default function HireContractDetail() {
       console.warn('[hire-contract] revision history unavailable', historyError);
     }
     setRevisions((history || []) as ContractRevision[]);
+    const { data: safetyHistory, error: safetyHistoryError } = await supabase
+      .from('hire_contract_events')
+      .select('id,actor_id,event_type,payload,created_at')
+      .eq('contract_id', id)
+      .in('event_type', ['in_person_confirmed','safety_started','safety_checkin','safety_finished'])
+      .order('created_at', { ascending: false });
+    if (safetyHistoryError && !/does not exist|schema cache/i.test(safetyHistoryError.message)) {
+      console.warn('[hire-contract] safety history unavailable', safetyHistoryError);
+    }
+    setSafetyEvents(safetyHistory || []);
     setLoading(false);
   };
   useEffect(() => { void load(); }, [id]);
@@ -114,6 +126,24 @@ export default function HireContractDetail() {
     if (r.success) { setEdit(false); setDraft(null); await load(); }
     setBusy(false);
   };
+  const handleConfirmInPerson = async () => {
+    if (!c || !window.confirm('Confirm that this contract involves meeting or working together in person? This records your agreement for both parties to see.')) return;
+    setSafetyBusy(true);
+    const { data, error } = await supabase.rpc('confirm_contract_in_person' as any, { p_contract_id: c.id });
+    if (error || !(data as any)?.success) toast.error(error?.message || (data as any)?.error || 'Could not save confirmation');
+    else { toast.success('In-person work confirmation saved'); await load(); }
+    setSafetyBusy(false);
+  };
+  const handleSafetyCheckin = async (kind: 'start' | 'safe' | 'finished') => {
+    if (!c) return;
+    const prompt = kind === 'start' ? 'Record that you are starting this in-person work?' : kind === 'safe' ? 'Record that you are safe at this check-in?' : 'Record that your in-person work has finished?';
+    if (!window.confirm(prompt)) return;
+    setSafetyBusy(true);
+    const { data, error } = await supabase.rpc('record_contract_safety_checkin' as any, { p_contract_id: c.id, p_checkin_type: kind });
+    if (error || !(data as any)?.success) toast.error(error?.message || (data as any)?.error || 'Could not save check-in');
+    else { toast.success('Safety check-in recorded'); await load(); }
+    setSafetyBusy(false);
+  };
   const handleComplete = async () => { if (!window.confirm('Confirm the work is complete and release the escrowed funds?')) return; setBusy(true); const r = await complete(c.id); if (r?.success) await load(); setBusy(false); };
   const handleCancel = async () => { if (!reason.trim()) { toast.error('Please give a reason'); return; } if (!window.confirm('Cancel this contract?')) return; setBusy(true); const r = await cancel(c.id, reason.trim()); if (r?.success) await load(); setBusy(false); };
 
@@ -164,6 +194,38 @@ export default function HireContractDetail() {
             {c.pdf_url && <a href={c.pdf_url} target="_blank" rel="noopener noreferrer"><Button variant="outline" size="sm">Open shared PDF</Button></a>}</div>
         </CardContent>
       </Card>
+
+      {c.status === 'active' && (isClient || isExpert) && <Card>
+        <CardHeader><CardTitle className="text-base flex items-center gap-2"><ShieldCheck className="h-4 w-4"/>In-person work safety</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">Use this only when the work requires meeting in person. Both parties must confirm before check-ins become available.</p>
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded-md border p-2"><strong>Client</strong><p className="mt-1 text-muted-foreground">{c.in_person_client_confirmed_at ? 'Confirmed' : 'Not confirmed'}</p></div>
+            <div className="rounded-md border p-2"><strong>Expert / artisan</strong><p className="mt-1 text-muted-foreground">{c.in_person_expert_confirmed_at ? 'Confirmed' : 'Not confirmed'}</p></div>
+          </div>
+          {((isClient && !c.in_person_client_confirmed_at) || (isExpert && !c.in_person_expert_confirmed_at)) && (
+            <Button variant="outline" className="w-full" onClick={handleConfirmInPerson} disabled={safetyBusy}>I confirm this is in-person work</Button>
+          )}
+          {c.in_person_client_confirmed_at && c.in_person_expert_confirmed_at ? <>
+            <p className="text-xs text-muted-foreground">Both parties have confirmed. Record check-ins during the job so the contract history shows when each person checked in.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <Button variant="outline" onClick={() => handleSafetyCheckin('start')} disabled={safetyBusy}>Work started</Button>
+              <Button variant="outline" onClick={() => handleSafetyCheckin('safe')} disabled={safetyBusy}>I am safe</Button>
+              <Button variant="outline" onClick={() => handleSafetyCheckin('finished')} disabled={safetyBusy}>Work finished</Button>
+            </div>
+            <div className="space-y-2">
+              <h4 className="text-sm font-semibold">Check-in history</h4>
+              {safetyEvents.length === 0 ? <p className="text-xs text-muted-foreground">No check-ins recorded yet.</p> : safetyEvents.map(event => (
+                <div key={event.id} className="flex justify-between gap-3 border-b pb-2 text-xs">
+                  <span>{event.event_type === 'in_person_confirmed' ? 'In-person work confirmed' : event.event_type === 'safety_started' ? 'Work started' : event.event_type === 'safety_finished' ? 'Work finished' : 'Safety check-in'} — {event.actor_id === c.client_id ? 'Client' : 'Expert / artisan'}</span>
+                  <time className="shrink-0 text-muted-foreground">{new Date(event.created_at).toLocaleString()}</time>
+                </div>
+              ))}
+            </div>
+          </> : <p className="text-xs text-muted-foreground">Check-ins unlock after both the client and expert / artisan confirm.</p>}
+          <p className="rounded-md bg-muted p-2 text-xs text-muted-foreground">This feature records check-ins only. It does not share live location, contact family, dispatch help or replace emergency services. If you feel unsafe, leave the area and contact local emergency support or someone you trust.</p>
+        </CardContent>
+      </Card>}
 
       {isExpert && ['pending_expert_signature','pending_client_signature'].includes(c.status) && !c.expert_signed_at && (
         <Card><CardHeader><CardTitle className="text-base">Review this contract</CardTitle></CardHeader><CardContent className="space-y-3">
