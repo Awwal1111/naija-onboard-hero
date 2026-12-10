@@ -103,7 +103,9 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
         }
         return;
       }
-      setPendingFix(fix);
+      const { data: authData } = await supabase.auth.getUser();
+      if (!cancelled && authData.user?.id === currentUserId) setPendingFix(fix);
+      else if (!cancelled) setPendingFix(null);
     }).catch(() => {
       if (!cancelled) toast({ title: 'Offline location storage unavailable', description: 'No location was saved on this device. You can try sharing again when connected.', variant: 'destructive' });
     });
@@ -209,6 +211,17 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
       }),
       completed ? 'Your work completion was recorded' : 'Your safety check-in was recorded'
     );
+  };
+
+  const cancelPendingLocation = async () => {
+    if (!session) return;
+    try {
+      await deletePendingPhysicalLocationFix(currentUserId, session.id);
+      setPendingFix(null);
+      toast({ title: 'Pending location cancelled' });
+    } catch (error: any) {
+      toast({ title: 'Could not cancel pending location', description: error?.message || 'Reconnect and try again.', variant: 'destructive' });
+    }
   };
 
   const closeSession = (cancel: boolean) => {
@@ -443,7 +456,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
                     </div>
                     <p className="text-sm font-medium">Location sharing</p>
                     <p className="text-xs text-muted-foreground">Tap to send one GPS fix. It updates only when you tap; it does not track you continuously. You can stop sharing at any time.</p>
-                    {pendingFix && <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 space-y-2"><p className="text-sm font-medium">Location waiting to retry — not shared yet</p><p className="text-xs text-muted-foreground">Device-reported capture time: {new Date(pendingFix.capturedAt).toLocaleTimeString()} · GPS accuracy about {Math.round(pendingFix.accuracyMeters)} m. It expires after 5 minutes and retries only while this screen is open in the foreground.</p><Button size="sm" variant="outline" onClick={() => { void deletePendingPhysicalLocationFix(currentUserId, session.id).catch(() => undefined); setPendingFix(null); toast({ title: 'Pending location cancelled' }); }} disabled={busy || retryingPending}>{retryingPending ? 'Retry in progress…' : 'Cancel pending location'}</Button></div>}
+                    {pendingFix && <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 space-y-2"><p className="text-sm font-medium">Location waiting to retry — not shared yet</p><p className="text-xs text-muted-foreground">Device-reported capture time: {new Date(pendingFix.capturedAt).toLocaleTimeString()} · GPS accuracy about {Math.round(pendingFix.accuracyMeters)} m. It expires after 5 minutes and retries only while this screen is open in the foreground.</p><Button size="sm" variant="outline" onClick={() => { void cancelPendingLocation(); }} disabled={busy || retryingPending}>{retryingPending ? 'Retry in progress…' : 'Cancel pending location'}</Button></div>}
                     <Button onClick={() => updateLocation(!mySharing)} disabled={busy} variant={mySharing ? 'destructive' : 'default'}>
                       <Navigation className="h-4 w-4 mr-2" />{mySharing ? 'Stop sharing my location' : 'Share my current location'}
                     </Button>
