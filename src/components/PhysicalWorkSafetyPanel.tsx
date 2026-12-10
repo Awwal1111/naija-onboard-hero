@@ -46,6 +46,11 @@ const toLocalDateTimeInput = (value: string | null | undefined) => {
 };
 type Props = { sourceType: SourceType; sourceId: string; currentUserId: string };
 
+const isNetworkFailure = (error: any) => {
+  const message = String(error?.message || error || '').toLowerCase();
+  return !navigator.onLine || message.includes('failed to fetch') || message.includes('network') || message.includes('load failed') || message.includes('timeout');
+};
+
 export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentUserId }: Props) {
   const { toast } = useToast();
   const [session, setSession] = useState<SafetySession | null>(null);
@@ -56,6 +61,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
   const [eligible, setEligible] = useState(true);
   const [trustedContacts, setTrustedContacts] = useState<TrustedContact[]>([]);
   const [pendingFix, setPendingFix] = useState<PendingPhysicalLocationFix | null>(null);
+  const [retryingPending, setRetryingPending] = useState(false);
   const retryingPendingRef = useRef(false);
 
   const load = useCallback(async () => {
@@ -215,11 +221,6 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
     );
   };
 
-  const isNetworkFailure = (error: any) => {
-    const message = String(error?.message || error || '').toLowerCase();
-    return !navigator.onLine || message.includes('failed to fetch') || message.includes('network') || message.includes('load failed') || message.includes('timeout');
-  };
-
   const updateLocation = (enabled: boolean) => {
     if (!session) return;
     if (!enabled) {
@@ -294,6 +295,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
     }
     if (!navigator.onLine) return;
     retryingPendingRef.current = true;
+    setRetryingPending(true);
     try {
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError || authData.user?.id !== currentUserId || pendingFix.userId !== currentUserId || pendingFix.sessionId !== session.id) {
@@ -331,6 +333,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
       }
     } finally {
       retryingPendingRef.current = false;
+      setRetryingPending(false);
     }
   }, [session, pendingFix, currentUserId, load, toast]);
 
@@ -440,7 +443,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
                     </div>
                     <p className="text-sm font-medium">Location sharing</p>
                     <p className="text-xs text-muted-foreground">Tap to send one GPS fix. It updates only when you tap; it does not track you continuously. You can stop sharing at any time.</p>
-                    {pendingFix && <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 space-y-2"><p className="text-sm font-medium">Location waiting to retry — not shared yet</p><p className="text-xs text-muted-foreground">Device-reported capture time: {new Date(pendingFix.capturedAt).toLocaleTimeString()} · GPS accuracy about {Math.round(pendingFix.accuracyMeters)} m. It expires after 5 minutes and retries only while this screen is open in the foreground.</p><Button size="sm" variant="outline" onClick={() => { void deletePendingPhysicalLocationFix(currentUserId, session.id).catch(() => undefined); setPendingFix(null); toast({ title: 'Pending location cancelled' }); }} disabled={busy}>Cancel pending location</Button></div>}
+                    {pendingFix && <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 space-y-2"><p className="text-sm font-medium">Location waiting to retry — not shared yet</p><p className="text-xs text-muted-foreground">Device-reported capture time: {new Date(pendingFix.capturedAt).toLocaleTimeString()} · GPS accuracy about {Math.round(pendingFix.accuracyMeters)} m. It expires after 5 minutes and retries only while this screen is open in the foreground.</p><Button size="sm" variant="outline" onClick={() => { void deletePendingPhysicalLocationFix(currentUserId, session.id).catch(() => undefined); setPendingFix(null); toast({ title: 'Pending location cancelled' }); }} disabled={busy || retryingPending}>{retryingPending ? 'Retry in progress…' : 'Cancel pending location'}</Button></div>}
                     <Button onClick={() => updateLocation(!mySharing)} disabled={busy} variant={mySharing ? 'destructive' : 'default'}>
                       <Navigation className="h-4 w-4 mr-2" />{mySharing ? 'Stop sharing my location' : 'Share my current location'}
                     </Button>
