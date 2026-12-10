@@ -76,7 +76,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
     const ownLat = isClient ? session.client_lat : session.artisan_lat;
     const ownLng = isClient ? session.client_lng : session.artisan_lng;
     const location = mySharing && ownLat != null && ownLng != null
-      ? '\\nMy latest shared location: https://www.google.com/maps?q=' + ownLat + ',' + ownLng
+      ? ' | My latest shared location: https://www.google.com/maps?q=' + ownLat + ',' + ownLng
       : '';
     const message = 'Safety check-in: I have an in-person work engagement through NaijaLancers. Agreed meeting point: ' + session.meeting_point + '. Map: ' + maps + location + '. I am sharing these details with you myself.';
     return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
