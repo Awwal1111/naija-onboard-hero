@@ -169,7 +169,15 @@ BEGIN
   INSERT INTO public.physical_work_safety_sessions
     (source_type, source_id, client_id, artisan_id)
   VALUES (p_source_type, p_source_id, v_client, v_artisan)
-  ON CONFLICT (source_type, source_id) DO NOTHING;
+  ON CONFLICT (source_type, source_id) DO UPDATE
+  SET status = 'meeting_pending', meeting_point = NULL, meeting_lat = NULL,
+      meeting_lng = NULL, meeting_set_by = NULL,
+      client_confirmed_at = NULL, artisan_confirmed_at = NULL,
+      client_sharing_enabled = false, artisan_sharing_enabled = false,
+      client_lat = NULL, client_lng = NULL, client_location_updated_at = NULL,
+      artisan_lat = NULL, artisan_lng = NULL, artisan_location_updated_at = NULL,
+      updated_at = now()
+  WHERE physical_work_safety_sessions.status IN ('completed', 'cancelled');
 
   SELECT * INTO v_session
   FROM public.physical_work_safety_sessions
