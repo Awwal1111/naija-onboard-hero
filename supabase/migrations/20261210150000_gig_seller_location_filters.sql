@@ -34,11 +34,15 @@ RETURNS TABLE(
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_user_state text;
 BEGIN
+  IF auth.uid() IS NULL OR auth.uid() <> p_user_id THEN
+    RAISE EXCEPTION 'Not authorized to search gigs for another account';
+  END IF;
+
   SELECT p.state_name INTO v_user_state
   FROM public.profiles p
   WHERE p.user_id = p_user_id;
