@@ -12,18 +12,38 @@ import {
 import { MapPin, Search, Navigation, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
+export interface ListingLocationSelection {
+  lat: number; lng: number; address: string;
+  countryCode?: string; country?: string; region?: string;
+  city?: string; locality?: string; source?: 'gps' | 'search';
+}
 interface LocationPickerProps {
-  value?: { lat: number; lng: number; address: string };
-  onChange: (location: { lat: number; lng: number; address: string }) => void;
+  value?: ListingLocationSelection;
+  onChange: (location: ListingLocationSelection) => void;
   placeholder?: string;
 }
-
 interface SearchResult {
-  place_id: string;
-  display_name: string;
-  lat: string;
-  lon: string;
+  place_id: string; display_name: string; lat: string; lon: string;
+  address?: Record<string, string>;
 }
+const toPublicLocation = (lat: number, lng: number, displayName: string,
+  address?: Record<string, string>, source: 'gps' | 'search' = 'search'
+): ListingLocationSelection => {
+  const locality = address?.neighbourhood || address?.suburb || address?.village ||
+    address?.town || address?.hamlet || address?.city_district || address?.county;
+  const city = address?.city || address?.town || address?.village || address?.municipality;
+  const region = address?.state || address?.province || address?.region;
+  const country = address?.country;
+  const parts = [locality, city && city !== locality ? city : undefined, region, country]
+    .filter((part, index, all): part is string => Boolean(part) && all.indexOf(part) === index);
+  return {
+    // Public listing coordinates are deliberately approximate, not a device's exact GPS fix.
+    lat: Number(lat.toFixed(2)), lng: Number(lng.toFixed(2)),
+    address: parts.length ? parts.join(', ') : displayName,
+    countryCode: address?.country_code?.toUpperCase(),
+    country, region, city, locality, source
+  };
+};
 
 export const LocationPicker = ({
   value,
@@ -39,8 +59,10 @@ export const LocationPicker = ({
   const [gettingLocation, setGettingLocation] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
 
-  // Nigeria center coordinates
-  const defaultCenter = { lat: 9.082, lng: 8.6753 };
+  useEffect(() => {
+    setSelectedLocation(value);
+  }, [value?.lat, value?.lng, value?.address]);
+
 
   // Search for locations using OpenStreetMap Nominatim API
   const searchLocations = async (query: string) => {
@@ -52,7 +74,7 @@ export const LocationPicker = ({
     setSearching(true);
     try {
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=ng&limit=5`,
+        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(query)}&limit=5`,
         {
           headers: {
             'Accept': 'application/json',
@@ -74,22 +96,15 @@ export const LocationPicker = ({
     }
   };
 
-  // Reverse geocode coordinates to address
-  const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
+  // Reverse geocode only after the user explicitly requests current location.
+  const reverseGeocode = async (lat: number, lng: number): Promise<ListingLocationSelection> => {
     try {
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
-        {
-          headers: {
-            'Accept': 'application/json',
-            'User-Agent': 'NaijaLancers App'
-          }
-        }
-      );
+      const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=${lat}&lon=${lng}`);
+      if (!response.ok) throw new Error('Reverse geocoding unavailable');
       const data = await response.json();
-      return data.display_name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-    } catch (error) {
-      return `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      return toPublicLocation(lat, lng, data.display_name || '', data.address, 'gps');
+    } catch {
+      return toPublicLocation(lat, lng, `${lat.toFixed(4)}, ${lng.toFixed(4)}`, undefined, 'gps');
     }
   };
 
@@ -108,30 +123,26 @@ export const LocationPicker = ({
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
-        const address = await reverseGeocode(latitude, longitude);
-        setSelectedLocation({ lat: latitude, lng: longitude, address });
+        const location = await reverseGeocode(latitude, longitude);
+        setSelectedLocation(location);
         setGettingLocation(false);
       },
       (error) => {
         console.error('Location error:', error);
         toast({
           title: 'Location Error',
-          description: 'Could not get your location. Please search manually.',
+          description: 'Location permission may be off or unavailable. You can search for the work location instead.',
           variant: 'destructive'
         });
         setGettingLocation(false);
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
     );
   };
 
   // Handle search result selection
   const selectResult = (result: SearchResult) => {
-    setSelectedLocation({
-      lat: parseFloat(result.lat),
-      lng: parseFloat(result.lon),
-      address: result.display_name
-    });
+    setSelectedLocation(toPublicLocation(parseFloat(result.lat), parseFloat(result.lon), result.display_name, result.address, 'search'));
     setSearchResults([]);
     setSearchQuery('');
   };
@@ -150,7 +161,7 @@ export const LocationPicker = ({
       if (searchQuery.length >= 3) {
         searchLocations(searchQuery);
       }
-    }, 500);
+    }, 1000);
 
     return () => clearTimeout(timer);
   }, [searchQuery]);
@@ -185,7 +196,7 @@ export const LocationPicker = ({
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search for a location in Nigeria..."
+                placeholder="Search for a city, town, neighbourhood or address anywhere..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10 pr-10"
@@ -268,7 +279,7 @@ export const LocationPicker = ({
                 <div className="flex items-center justify-center h-full text-muted-foreground">
                   <div className="text-center">
                     <MapPin className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                    <p className="text-sm">Search or use current location</p>
+                    <p className="text-sm">Search anywhere or use current location</p>
                   </div>
                 </div>
               )}
