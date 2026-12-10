@@ -33,7 +33,8 @@ const EditGig = () => {
     price: '',
     category: '',
     delivery_days: '7',
-    response_time: 'Within 1 hour'
+    response_time: 'Within 1 hour',
+    work_mode: 'remote'
   });
 
 
@@ -61,7 +62,8 @@ const EditGig = () => {
         price: String(gig.price || ''),
         category: gig.category || '',
         delivery_days: String(gig.delivery_days || 7),
-        response_time: gig.response_time || 'Within 1 hour'
+        response_time: gig.response_time || 'Within 1 hour',
+        work_mode: (gig as any).work_mode || 'remote'
       });
       setExistingUrls(gig.photo_urls || []);
       const pkgs = (gig as any).packages;
@@ -163,6 +165,7 @@ const EditGig = () => {
           photo_urls: allPhotoUrls,
           delivery_days: parseInt(formData.delivery_days) || 7,
           response_time: formData.response_time,
+          work_mode: formData.work_mode,
           packages: Object.keys(packages).length ? (packages as any) : null,
         })
         .eq('id', gigId)
@@ -270,6 +273,16 @@ const EditGig = () => {
               </div>
             )}
             <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleImageSelect} className="hidden" />
+          </div>
+
+          {/* Work type */}
+          <div className="rounded-lg border border-border p-4 space-y-2">
+            <label className="text-sm font-semibold">Where is this service performed?</label>
+            <Select value={formData.work_mode} onValueChange={(value) => handleInputChange('work_mode', value)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="remote">Online / Remote</SelectItem><SelectItem value="physical">In-person / Physical work</SelectItem></SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">Only choose physical when the customer and artisan must meet in person.</p>
           </div>
 
           {/* Basic Info */}

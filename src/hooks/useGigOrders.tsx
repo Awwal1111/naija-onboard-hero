@@ -27,6 +27,7 @@ export interface GigOrder {
   updated_at: string;
   // Joined data
   gig?: {
+    work_mode?: 'remote' | 'physical';
     title: string;
     photo_urls: string[];
     category: string;
@@ -88,7 +89,7 @@ export const useGigOrders = () => {
 
       const [gigsRes, profilesRes] = await Promise.all([
         gigIds.length
-          ? supabase.from('jobs_services').select('id,title,photo_urls,category').in('id', gigIds)
+          ? supabase.from('jobs_services').select('id,title,photo_urls,category,work_mode').in('id', gigIds)
           : Promise.resolve({ data: [] as any[] }),
         userIds.length
           ? supabase.from('profiles').select('user_id,full_name,profile_picture_url').in('user_id', userIds)
