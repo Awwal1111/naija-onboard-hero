@@ -96,6 +96,16 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
     'Your meeting confirmation was saved'
   );
 
+  const closeSession = (cancel: boolean) => {
+    if (!session) return;
+    const message = cancel ? 'Cancel this safety setup?' : 'End this safety session and clear shared locations?';
+    if (!window.confirm(message)) return;
+    return run(
+      () => (supabase as any).rpc('finish_physical_work_safety', { p_session_id: session.id, p_cancel: cancel }),
+      cancel ? 'Safety setup cancelled' : 'Safety session ended'
+    );
+  };
+
   const updateLocation = (enabled: boolean) => {
     if (!session) return;
     if (!enabled) {
@@ -180,11 +190,9 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
                 </Button>
                 <p className="text-xs text-muted-foreground">{otherSharing ? 'The other person has enabled sharing.' : 'The other person has not shared a location.'}</p>
                 {otherSharing && otherLat != null && otherLng != null && <div className="text-xs text-muted-foreground space-y-1"><p>Last location update: {otherLocationAt ? new Date(otherLocationAt).toLocaleString() : 'Time unavailable'}</p><a className="text-primary underline" href={`https://www.google.com/maps?q=${otherLat},${otherLng}`} target="_blank" rel="noreferrer">Open shared location in Google Maps</a></div>}
+                <Button size="sm" variant="outline" onClick={() => closeSession(false)} disabled={busy}>End safety session</Button>
               </div>
             )}
-          </>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
+            {session.status === 'meeting_pending' && (
+              <Button size="sm" variant="outline" onClick={() => closeSession(true)} disabled={busy}>Cancel safety setup</Button>
+            )}
