@@ -29,3 +29,6 @@ Do not advertise live monitoring or emergency dispatch. This version stores only
 - Session reads are restricted to the two job participants.
 - Trusted contacts are owner-only under RLS.
 - Phone verification is intentionally not part of the eligibility predicate.
+
+
+Trusted contacts: users can privately save, view, and remove up to two trusted contacts. A database trigger enforces the limit. No emergency notification or third-party sharing is active in this phase.
