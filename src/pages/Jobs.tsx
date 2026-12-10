@@ -125,7 +125,7 @@ const Jobs = () => {
   // Normalize location text so state, LGA and community names match
   // regardless of letter case, spaces, hyphens or punctuation.
   const normalizeLocation = (value?: string | null) =>
-    (value || '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+    (value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
 
   // Enhanced filtering with sorting, price range and actual seller location.
   const filteredAndSortedGigs = useMemo(() => {
