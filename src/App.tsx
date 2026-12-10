@@ -97,6 +97,7 @@ const MainFeed = lazy(lazyWithRetry(() => import("./pages/MainFeed")));
 const Profile = lazy(lazyWithRetry(() => import("./pages/Profile")));
 const Search = lazy(lazyWithRetry(() => import("./pages/Search")));
 const Settings = lazy(lazyWithRetry(() => import("./pages/Settings")));
+const PhysicalWorkSafetyDashboard = lazy(lazyWithRetry(() => import("./pages/PhysicalWorkSafetyDashboard")));
 const SetupPin = lazy(lazyWithRetry(() => import("./pages/SetupPin")));
 const ActivityLog = lazy(lazyWithRetry(() => import("./pages/ActivityLog")));
 const Dashboard = lazy(lazyWithRetry(() => import("./pages/Dashboard")));
@@ -382,6 +383,7 @@ const App = () => (
                 <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
                 <Route path="/client-dashboard" element={<ProtectedRoute><ClientDashboard /></ProtectedRoute>} />
                 <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+                <Route path="/safety" element={<ProtectedRoute><PhysicalWorkSafetyDashboard /></ProtectedRoute>} />
                 <Route path="/settings/pin" element={<ProtectedRoute><SetupPin /></ProtectedRoute>} />
                 <Route path="/activity-log" element={<ProtectedRoute><ActivityLog /></ProtectedRoute>} />
                 <Route path="/bookmarks" element={<ProtectedRoute><Bookmarks /></ProtectedRoute>} />
