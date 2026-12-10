@@ -69,9 +69,14 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
   }, []);
   useEffect(() => { void loadTrustedContacts(); }, [loadTrustedContacts]);
 
-  const trustedContactWhatsAppLink = (contact: TrustedContact, urgent = false) => {
+  const trustedContactWhatsAppLink = (contact: TrustedContact, mode: 'plan' | 'urgent' | 'arrived' = 'plan') => {
     if (!session?.meeting_point) return '#';
-    const phone = contact.contact_phone.replaceAll('+', '').replaceAll(' ', '').replaceAll('-', '').replaceAll('(', '').replaceAll(')', '');
+    let phone = contact.contact_phone.replace(/\\D/g, '');
+    // Accept Nigerian local mobile numbers as well as international E.164-style input.
+    if (phone.length === 11 && phone.startsWith('0')) phone = '234' + phone.slice(1);
+    if (phone.startsWith('2340')) phone = '234' + phone.slice(4);
+    if (phone.startsWith('00')) phone = phone.slice(2);
+    if (phone.length < 7 || phone.length > 15) return '#';
     const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(session.meeting_point);
     const ownLat = isClient ? session.client_lat : session.artisan_lat;
     const ownLng = isClient ? session.client_lng : session.artisan_lng;
@@ -79,9 +84,11 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
     const location = mySharing && ownLat != null && ownLng != null
       ? ' | My latest shared location (' + (ownUpdatedAt ? new Date(ownUpdatedAt).toLocaleString() : 'time unknown') + '): https://www.google.com/maps?q=' + ownLat + ',' + ownLng
       : ' | I have not shared a current location yet; please call me to confirm where I am.';
-    const message = urgent
+    const message = mode === 'urgent'
       ? 'URGENT: I need help with an in-person NaijaLancers work engagement. Agreed meeting point: ' + session.meeting_point + '. Map: ' + maps + location + ' Please call me now.'
-      : 'Safety check-in: I have an in-person work engagement through NaijaLancers. Agreed meeting point: ' + session.meeting_point + '. Map: ' + maps + location + ' I am sharing these details with you myself.';
+      : mode === 'arrived'
+        ? 'Safe-arrival check-in: I have arrived at the agreed meeting point for my in-person NaijaLancers work engagement. Meeting point: ' + session.meeting_point + '. Map: ' + maps + location + ' I am sending this message myself. Please call me if you do not hear from me again.'
+        : 'Safety plan: I have an in-person work engagement through NaijaLancers. Agreed meeting point: ' + session.meeting_point + '. Map: ' + maps + location + ' I am sharing these details with you myself.';
     return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
   };
 
@@ -222,13 +229,14 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
                 {trustedContacts.length > 0 && session.meeting_point && (
                   <div className="rounded-md border p-3 space-y-2">
                     <p className="text-sm font-medium">Share your safety plan with family</p>
-                    <p className="text-xs text-muted-foreground">WhatsApp opens a draft. Review and send it yourself. Urgent help is not an emergency dispatch service.</p>
+                    <p className="text-xs text-muted-foreground">Each link opens a WhatsApp draft; you must review and send it. A safe-arrival draft is not recorded by NaijaLancers. Urgent help is not an emergency dispatch service.</p>
                     {trustedContacts.map(contact => (
                       <div key={contact.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted p-2 text-sm">
                         <span className="font-medium">{contact.contact_name}</span>
                         <div className="flex flex-wrap gap-2">
                           <a href={trustedContactWhatsAppLink(contact)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline"><Share2 className="h-3.5 w-3.5" />Share plan</a>
-                          <a href={trustedContactWhatsAppLink(contact, true)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-destructive underline"><Share2 className="h-3.5 w-3.5" />Urgent help</a>
+                          <a href={trustedContactWhatsAppLink(contact, 'arrived')} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline"><Share2 className="h-3.5 w-3.5" />Safe arrival</a>
+                          <a href={trustedContactWhatsAppLink(contact, 'urgent')} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-destructive underline"><Share2 className="h-3.5 w-3.5" />Urgent help</a>
                         </div>
                       </div>
                     ))}
