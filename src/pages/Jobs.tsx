@@ -133,7 +133,15 @@ const Jobs = () => {
                              normalizedGigCategory === categoryFilter
       const matchesPrice = !priceRange || (gig.price >= priceRange[0] && gig.price <= priceRange[1])
       const matchesExpert = !expertOnly || gig.seller_is_expert
-      return matchesSearch && matchesCategory && matchesPrice && matchesExpert
+      const locationText = [
+        gig.location, gig.location_locality, gig.location_city,
+        gig.location_region, gig.location_country, gig.seller_state
+      ].filter(Boolean).join(' ').toLowerCase()
+      const matchesState = !stateFilter || stateFilter === 'all' ||
+        locationText.includes(stateFilter.toLowerCase())
+      const matchesLga = !lgaFilter.trim() ||
+        locationText.includes(lgaFilter.trim().toLowerCase())
+      return matchesSearch && matchesCategory && matchesPrice && matchesExpert && matchesState && matchesLga
     })
 
     // Sort results
@@ -158,7 +166,7 @@ const Jobs = () => {
     }
 
     return filtered
-  }, [gigs, searchQuery, categoryFilter, priceRange, expertOnly, sortBy])
+  }, [gigs, searchQuery, categoryFilter, priceRange, expertOnly, stateFilter, lgaFilter, sortBy])
 
   // Track search when user types and pauses
   useEffect(() => {
