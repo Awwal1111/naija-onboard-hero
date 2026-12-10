@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { MapPin, ShieldCheck, Navigation, RefreshCw, UserRoundPlus, Trash2 } from 'lucide-react';
+import { MapPin, ShieldCheck, Navigation, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -27,7 +27,6 @@ type SafetySession = {
   artisan_location_updated_at: string | null;
 };
 
-type TrustedContact = { id: string; contact_name: string; relationship: string | null; contact_phone: string };
 type Props = { sourceType: SourceType; sourceId: string; currentUserId: string };
 
 export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentUserId }: Props) {
@@ -37,11 +36,6 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [eligible, setEligible] = useState(true);
-  const [contacts, setContacts] = useState<TrustedContact[]>([]);
-  const [contactName, setContactName] = useState('');
-  const [contactRelationship, setContactRelationship] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
-  const [contactsLoading, setContactsLoading] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -66,41 +60,6 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
   }, [sourceType, sourceId, toast]);
 
   useEffect(() => { void load(); }, [load]);
-  const loadTrustedContacts = useCallback(async () => {
-    setContactsLoading(true);
-    const { data, error } = await (supabase as any).from('physical_work_trusted_contacts')
-      .select('id,contact_name,relationship,contact_phone').order('created_at', { ascending: true });
-    if (error) toast({ title: 'Trusted contacts unavailable', description: error.message, variant: 'destructive' });
-    else setContacts((data || []) as TrustedContact[]);
-    setContactsLoading(false);
-  }, [toast]);
-  useEffect(() => { void loadTrustedContacts(); }, [loadTrustedContacts]);
-
-  const addTrustedContact = async () => {
-    const name = contactName.trim(); const phone = contactPhone.trim();
-    if (name.length < 2 || phone.replaceAll(' ', '').length < 7) {
-      toast({ title: 'Check the contact details', description: 'Enter a name and a valid phone number.', variant: 'destructive' }); return;
-    }
-    if (contacts.length >= 2) { toast({ title: 'Contact limit reached', description: 'You can save up to two trusted contacts.' }); return; }
-    setBusy(true);
-    const { error } = await (supabase as any).from('physical_work_trusted_contacts').insert({
-      user_id: currentUserId, contact_name: name, relationship: contactRelationship.trim() || null, contact_phone: phone
-    });
-    setBusy(false);
-    if (error) { toast({ title: 'Could not save trusted contact', description: error.message, variant: 'destructive' }); return; }
-    setContactName(''); setContactRelationship(''); setContactPhone('');
-    toast({ title: 'Trusted contact saved privately' }); await loadTrustedContacts();
-  };
-
-  const removeTrustedContact = async (contactId: string) => {
-    if (!window.confirm('Remove this trusted contact from your private list?')) return;
-    setBusy(true);
-    const { error } = await (supabase as any).from('physical_work_trusted_contacts').delete().eq('id', contactId);
-    setBusy(false);
-    if (error) { toast({ title: 'Could not remove trusted contact', description: error.message, variant: 'destructive' }); return; }
-    toast({ title: 'Trusted contact removed' }); await loadTrustedContacts();
-  };
-
   const run = async (action: () => Promise<any>, successMessage: string) => {
     setBusy(true);
     try {
@@ -197,23 +156,6 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
         <p className="text-xs text-muted-foreground">For in-person work only. No background tracking.</p>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="rounded-lg border p-3 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-semibold"><UserRoundPlus className="h-4 w-4" />My private trusted contacts</div>
-          <p className="text-xs text-muted-foreground">Save up to two people you trust. Only you can view or manage these details. NaijaLancers does not notify them yet.</p>
-          {contactsLoading ? <p className="text-xs text-muted-foreground">Loading contacts…</p> : contacts.map(contact => (
-            <div key={contact.id} className="flex items-center justify-between gap-2 rounded-md bg-muted p-2">
-              <div className="min-w-0"><p className="text-sm font-medium truncate">{contact.contact_name}{contact.relationship ? " · " + contact.relationship : ""}</p><p className="text-xs text-muted-foreground">{contact.contact_phone}</p></div>
-              <Button type="button" size="icon" variant="ghost" aria-label={"Remove " + contact.contact_name} onClick={() => void removeTrustedContact(contact.id)} disabled={busy}><Trash2 className="h-4 w-4" /></Button>
-            </div>
-          ))}
-          {contacts.length < 2 && <div className="grid gap-2">
-            <Input value={contactName} onChange={e => setContactName(e.target.value)} placeholder="Trusted person’s name" maxLength={100} />
-            <Input value={contactRelationship} onChange={e => setContactRelationship(e.target.value)} placeholder="Relationship (optional)" maxLength={40} />
-            <Input value={contactPhone} onChange={e => setContactPhone(e.target.value)} placeholder="Phone number (include country code)" inputMode="tel" maxLength={30} />
-            <Button type="button" size="sm" variant="outline" onClick={() => void addTrustedContact()} disabled={busy || contactsLoading || contactName.trim().length < 2 || contactPhone.trim().length < 7}><UserRoundPlus className="h-4 w-4 mr-2" />Save trusted contact</Button>
-          </div>}
-          {contacts.length >= 2 && <p className="text-xs text-muted-foreground">You have saved the maximum of two trusted contacts.</p>}
-        </div>
         {loading ? <p className="text-sm text-muted-foreground">Loading safety setup…</p> : !session ? (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">Set a meeting point and share location updates only when you choose. Both people must have approved NaijaLancers identity verification.</p>
