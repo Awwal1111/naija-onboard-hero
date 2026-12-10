@@ -14,7 +14,7 @@ CREATE OR REPLACE FUNCTION public.clear_disabled_physical_location_metadata()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = public
-AS $
+AS $$
 BEGIN
   IF NEW.status <> 'ready' THEN
     NEW.client_sharing_enabled := false;
@@ -42,7 +42,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS clear_disabled_physical_location_metadata
   ON public.physical_work_safety_sessions;
