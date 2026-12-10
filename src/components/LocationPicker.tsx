@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { MapPin, Search, Navigation, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface ListingLocationSelection {
   lat: number | null; lng: number | null; address: string;
@@ -73,12 +74,11 @@ export const LocationPicker = ({
 
     setSearching(true);
     try {
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(query)}&limit=5`
-      );
-      if (!response.ok) throw new Error('Location search is temporarily unavailable');
-      const data = await response.json();
-      setSearchResults(Array.isArray(data) ? data : []);
+      const { data, error } = await supabase.functions.invoke('geocode-location', {
+        body: { action: 'search', query: query.trim() }
+      });
+      if (error) throw error;
+      setSearchResults(Array.isArray(data?.results) ? data.results : []);
     } catch (error) {
       console.error('Search error:', error);
       toast({
@@ -94,10 +94,13 @@ export const LocationPicker = ({
   // Reverse geocode only after the user explicitly requests current location.
   const reverseGeocode = async (lat: number, lng: number): Promise<ListingLocationSelection> => {
     try {
-      const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=${lat}&lon=${lng}`);
-      if (!response.ok) throw new Error('Reverse geocoding unavailable');
-      const data = await response.json();
-      return toPublicLocation(lat, lng, data.address, 'gps');
+      const { data, error } = await supabase.functions.invoke('geocode-location', {
+        body: { action: 'reverse', lat, lon: lng }
+      });
+      if (error) throw error;
+      const result = Array.isArray(data?.results) ? data.results[0] : null;
+      if (!result) return toPublicLocation(lat, lng, undefined, 'gps');
+      return toPublicLocation(Number(result.lat), Number(result.lon), result.address, 'gps');
     } catch {
       return toPublicLocation(lat, lng, undefined, 'gps');
     }
@@ -221,6 +224,11 @@ export const LocationPicker = ({
               <Navigation className="h-4 w-4 mr-2" />
               {gettingLocation ? 'Getting Location...' : 'Use Current Location'}
             </Button>
+
+            <p className="text-[11px] text-muted-foreground">
+              Location search by <a className="underline" href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a>
+              {' · '}© <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>
+            </p>
 
             {/* Search Results */}
             {searchResults.length > 0 && (
