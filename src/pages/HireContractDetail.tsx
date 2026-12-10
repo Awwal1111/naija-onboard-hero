@@ -14,6 +14,7 @@ import { buildContractPdf, downloadContractPdf } from '@/lib/contractPdf';
 import { uploadToCatbox } from '@/lib/catbox';
 import { toast } from 'sonner';
 import { DepositDialog } from '@/components/DepositDialog';
+import PhysicalWorkSafetyPanel from '@/components/PhysicalWorkSafetyPanel';
 
 export default function HireContractDetail() {
   const [showFundDialog, setShowFundDialog] = useState(false);
@@ -128,6 +129,9 @@ export default function HireContractDetail() {
     <div className="container max-w-3xl mx-auto p-4 space-y-4">
       <DepositDialog open={showFundDialog} onOpenChange={setShowFundDialog} />
       <Button variant="ghost" onClick={() => navigate(-1)}><ArrowLeft className="h-4 w-4 mr-1" />Back</Button>
+      {(c as any).job_application_id && c.status === 'active' && user?.id && (
+        <PhysicalWorkSafetyPanel sourceType="job_application" sourceId={(c as any).job_application_id} currentUserId={user.id} />
+      )}
       <Card>
         <CardHeader><div className="flex items-start justify-between gap-2"><div>
           <CardTitle className="text-xl">{c.title}</CardTitle>
