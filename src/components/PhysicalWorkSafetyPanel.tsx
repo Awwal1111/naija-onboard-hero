@@ -470,7 +470,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
                     <p className="text-sm font-medium">Location sharing</p>
                     <p className="text-xs text-muted-foreground">Tap to send one GPS fix. It updates only when you tap; it does not track you continuously. You can stop sharing at any time.</p>
                     {pendingFix && <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 space-y-2"><p className="text-sm font-medium">Location waiting to retry — not shared yet</p><p className="text-xs text-muted-foreground">Device-reported capture time: {new Date(pendingFix.capturedAt).toLocaleTimeString()} · GPS accuracy about {Math.round(pendingFix.accuracyMeters)} m. It expires after 5 minutes and retries only while this screen is open in the foreground.</p><Button size="sm" variant="outline" onClick={() => { void cancelPendingLocation(); }} disabled={busy || retryingPending}>{retryingPending ? 'Retry in progress…' : 'Cancel pending location'}</Button></div>}
-                    <Button onClick={() => updateLocation(!mySharing)} disabled={busy} variant={mySharing ? 'destructive' : 'default'}>
+                    <Button onClick={() => updateLocation(!mySharing)} disabled={busy || !!pendingFix} variant={mySharing ? 'destructive' : 'default'}>
                       <Navigation className="h-4 w-4 mr-2" />{mySharing ? 'Stop sharing my location' : 'Share my current location'}
                     </Button>
                   </>
