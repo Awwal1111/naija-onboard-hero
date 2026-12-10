@@ -549,6 +549,16 @@ const Settings = () => {
               </CardContent>
             </Card>
 
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="flex items-center gap-2 text-base"><ShieldCheck className="h-4 w-4" />Physical work safety</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <p className="text-sm text-muted-foreground">View your active in-person work safety setups, meeting points and planned check-ins.</p>
+                <Button variant="outline" className="w-full" onClick={() => navigate('/safety')}>Open safety dashboard</Button>
+              </CardContent>
+            </Card>
+
             <PhysicalWorkTrustedContacts />
 
             {/* Biometric Authentication */}
