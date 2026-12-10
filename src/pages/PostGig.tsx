@@ -27,7 +27,8 @@ const PostGig = () => {
     title: '',
     description: '',
     price: '',
-    category: ''
+    category: '',
+    work_mode: 'remote'
   })
 
   const jobCategories = [
@@ -245,7 +246,8 @@ const PostGig = () => {
             price: price,
             category: formData.category,
             photo_urls: photoUrls,
-            status: 'active'
+            status: 'active',
+            work_mode: formData.work_mode
           }
         ])
 
@@ -371,6 +373,16 @@ const PostGig = () => {
               onChange={handleImageSelect}
               className="hidden"
             />
+          </div>
+
+          {/* Work type */}
+          <div className="rounded-lg border border-border p-4 space-y-2">
+            <label className="text-sm font-semibold">Where is this service performed?</label>
+            <Select value={formData.work_mode} onValueChange={(value) => handleInputChange('work_mode', value)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="remote">Online / Remote</SelectItem><SelectItem value="physical">In-person / Physical work</SelectItem></SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">Choose in-person only when the customer and artisan must meet physically. Existing online services remain unchanged.</p>
           </div>
 
           {/* Basic Information */}
