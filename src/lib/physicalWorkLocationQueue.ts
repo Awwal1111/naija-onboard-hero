@@ -21,7 +21,7 @@ const requestToPromise = <T,>(request: IDBRequest<T>) =>
 const openDatabase = () =>
   new Promise<IDBDatabase>((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
-      reject(new Error('Secure offline storage is unavailable on this device'));
+      reject(new Error('Offline location storage is unavailable on this device'));
       return;
     }
     const request = indexedDB.open(DB_NAME, 1);
