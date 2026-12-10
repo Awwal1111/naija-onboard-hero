@@ -4226,6 +4226,7 @@ export type Database = {
           title: string
           updated_at: string
           user_id: string
+          work_mode: string
         }
         ComputedFields: never
         Insert: {
@@ -4248,6 +4249,7 @@ export type Database = {
           title: string
           updated_at?: string
           user_id: string
+          work_mode?: string
         }
         Update: {
           applications_count?: number | null
@@ -4269,6 +4271,7 @@ export type Database = {
           title?: string
           updated_at?: string
           user_id?: string
+          work_mode?: string
         }
         Relationships: []
       }
