@@ -134,13 +134,15 @@ const Search = () => {
       if (activeTab === "all" || activeTab === "gigs") {
         let gigQuery = supabase
           .from("jobs_services")
-          .select("id, title, description, category, price, photo_urls, profiles:user_id(is_premium, premium_expires_at)")
+          .select("id, title, description, category, price, photo_urls, location, location_country_code, location_region, location_city, location_locality, profiles:user_id(is_premium, premium_expires_at)")
           .eq('status', 'active')
           .or(`title.ilike.%${query}%,description.ilike.%${query}%,category.ilike.%${query}%`)
           .limit(20);
 
         if (minPrice > 0) gigQuery = gigQuery.gte('price', minPrice);
         if (maxPrice < 1000000) gigQuery = gigQuery.lte('price', maxPrice);
+        if (selectedState) gigQuery = gigQuery.ilike('location', `%${selectedState}%`);
+        if (selectedLGA) gigQuery = gigQuery.ilike('location', `%${selectedLGA}%`);
 
         const { data } = await gigQuery;
         results.gigs = (data || []).sort((a: any, b: any) => {
