@@ -35,3 +35,17 @@ Trusted contacts: users can privately save, view, and remove up to two trusted c
 
 
 Manual trusted-contact sharing: once the meeting point is confirmed, the safety panel can open WhatsApp drafts for a safety plan, a safe-arrival check-in, or an urgent help message. If the participant has voluntarily shared a location in the safety session, the draft includes that latest coordinate and its timestamp. The user must review and send the message; opening a safe-arrival draft does not record arrival in NaijaLancers, this is not emergency dispatch, and delivery is not guaranteed. If a session is ended while the underlying gig order or hire contract is still active, either participant can restart the safety setup; the old meeting point and location data are cleared.
+
+
+## Participant check-in lifecycle
+
+The follow-up migration `20261210120000_physical_work_checkin_lifecycle.sql` adds an optional next-check-in time, a last-check-in timestamp, and an individual work-completion timestamp for each participant.
+
+- Either participant can record "I'm safe" and optionally choose a next check-in time between 5 minutes and 24 hours ahead.
+- When the deadline has passed, the panel shows an overdue warning when that participant opens or refreshes the screen.
+- An overdue deadline does not trigger a push, SMS, WhatsApp message, admin alert, or emergency dispatch. No scheduled worker is installed in this phase.
+- Either participant can mark their own part of the work safely completed. Their own location sharing stops and their coordinates are cleared.
+- The safety session closes and clears both participants' location data only after both participants have marked their work complete, or if either participant explicitly ends the safety session.
+- Restarting a completed/cancelled session clears prior check-in deadlines and completion markers.
+
+This is a recorded, user-initiated check-in flow with a visible overdue state, not a guaranteed welfare-monitoring service. A future automatic escalation feature would require a separately reviewed scheduler, notification delivery, consent, retry/failure handling, and an explicit emergency-contact workflow.
