@@ -5,7 +5,9 @@ DROP FUNCTION IF EXISTS public.get_personalized_gigs(uuid, integer, integer);
 CREATE FUNCTION public.get_personalized_gigs(
   p_user_id uuid,
   p_limit integer DEFAULT 50,
-  p_offset integer DEFAULT 0
+  p_offset integer DEFAULT 0,
+  p_state text DEFAULT NULL,
+  p_community text DEFAULT NULL
 )
 RETURNS TABLE(
   id uuid,
@@ -75,6 +77,22 @@ BEGIN
   LEFT JOIN public.profiles p ON p.user_id = js.user_id
   WHERE js.status = 'active'
     AND js.user_id <> p_user_id
+    AND (
+      NULLIF(trim(p_state), '') IS NULL
+      OR lower(regexp_replace(COALESCE(p.state_name, ''), '[^a-z0-9]', '', 'g')) =
+         lower(regexp_replace(trim(p_state), '[^a-z0-9]', '', 'g'))
+    )
+    AND (
+      NULLIF(trim(p_community), '') IS NULL
+      OR strpos(
+        lower(regexp_replace(COALESCE(p.lga_name, ''), '[^a-z0-9]', '', 'g')),
+        lower(regexp_replace(trim(p_community), '[^a-z0-9]', '', 'g'))
+      ) > 0
+      OR strpos(
+        lower(regexp_replace(COALESCE(p.area, ''), '[^a-z0-9]', '', 'g')),
+        lower(regexp_replace(trim(p_community), '[^a-z0-9]', '', 'g'))
+      ) > 0
+    )
   ORDER BY
     (CASE WHEN p.is_premium = true AND p.premium_expires_at > NOW() THEN 1 ELSE 0 END) DESC,
     COALESCE(js.boost_amount, 0) DESC,
@@ -92,5 +110,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.get_personalized_gigs(uuid, integer, integer) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.get_personalized_gigs(uuid, integer, integer) TO authenticated;
+REVOKE ALL ON FUNCTION public.get_personalized_gigs(uuid, integer, integer, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_personalized_gigs(uuid, integer, integer, text, text) TO authenticated;
