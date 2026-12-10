@@ -477,6 +477,14 @@ export const usePersonalizedGigs = (limit = 20, offset = 0, stateFilter = 'all',
         const listingById = new Map((listingLocations || []).map(item => [item.id, item]))
         return sellerEnriched.map(gig => ({ ...gig, ...(listingById.get(gig.id) || {}) }))
       }
+      const hasLocationFilter = stateFilter !== 'all' || communityFilter.trim().length > 0
+      const fetchLimit = hasLocationFilter ? Math.max(limit * 4, 100) : limit
+      const filterByLocation = async (rows: any[]) => {
+        const enriched = await attachSellerLocations(rows)
+        return enriched.filter(gig =>
+          matchesGigSellerLocation(gig, stateFilter, communityFilter)
+        ).slice(0, limit)
+      }
 
       if (!user) {
         const { data: basic, error } = await supabase
@@ -484,15 +492,15 @@ export const usePersonalizedGigs = (limit = 20, offset = 0, stateFilter = 'all',
           .select('*')
           .eq('status', 'active')
           .order('created_at', { ascending: false })
-          .range(offset, offset + limit - 1)
+          .range(offset, offset + fetchLimit - 1)
         if (error) throw error
-        return attachSellerLocations(basic || [])
+        return filterByLocation(basic || [])
       }
 
       const { data: gigs, error } = await supabase
         .rpc('get_personalized_gigs', {
           p_user_id: user.id,
-          p_limit: stateFilter !== 'all' || communityFilter.trim() ? Math.max(limit * 4, 100) : limit,
+          p_limit: fetchLimit,
           p_offset: offset,
           // Filter after enriching both listing and seller locations. This prevents
           // the seller's home profile from hiding a gig offered in another town.
@@ -507,17 +515,14 @@ export const usePersonalizedGigs = (limit = 20, offset = 0, stateFilter = 'all',
           .select('*')
           .eq('status', 'active')
           .order('created_at', { ascending: false })
-          .range(offset, offset + limit - 1)
+          .range(offset, offset + fetchLimit - 1)
         if (fallbackError) throw fallbackError
-        return attachSellerLocations(fallback || [])
+        return filterByLocation(fallback || [])
       }
 
-      const enrichedGigs = await attachSellerLocations(gigs || [])
-      const filteredGigs = enrichedGigs.filter(gig =>
-        matchesGigSellerLocation(gig, stateFilter, communityFilter)
-      )
+      const filteredGigs = await filterByLocation(gigs || [])
       console.log('[Gigs] Personalized results:', filteredGigs.length)
-      return filteredGigs.slice(0, limit)
+      return filteredGigs
     },
     staleTime: 5 * 60 * 1000,
   })
