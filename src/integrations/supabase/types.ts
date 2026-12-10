@@ -4198,14 +4198,6 @@ export type Database = {
           id: string
           job_type: string | null
           location: string | null
-          location_country_code?: string | null
-          location_country?: string | null
-          location_region?: string | null
-          location_city?: string | null
-          location_locality?: string | null
-          location_latitude?: number | null
-          location_longitude?: number | null
-          location_source?: string | null
           required_skills: string[] | null
           status: string
           title: string
