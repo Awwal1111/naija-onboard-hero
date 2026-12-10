@@ -9518,7 +9518,7 @@ export type Database = {
         }[]
       }
       get_personalized_gigs: {
-        Args: { p_limit?: number; p_offset?: number; p_user_id: string }
+        Args: { p_community?: string; p_limit?: number; p_offset?: number; p_state?: string; p_user_id: string }
         Returns: {
           average_rating: number
           boost_amount: number
@@ -9537,6 +9537,8 @@ export type Database = {
           seller_picture: string
           seller_rating: number
           seller_state: string
+          seller_lga: string | null
+          seller_area: string | null
           status: string
           title: string
         }[]

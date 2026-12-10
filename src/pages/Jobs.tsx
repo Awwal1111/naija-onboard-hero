@@ -24,6 +24,7 @@ import { GigSortFilterBar, SortOption } from '@/components/gigs/GigSortFilterBar
 import { GigCardCompact } from '@/components/gigs/GigCardCompact'
 import { getCategoryPlaceholder, normalizeCategory } from '@/lib/gigCategories'
 import { looksLikeGigOffer } from '@/lib/jobFilters'
+import { matchesGigSellerLocation } from '@/lib/gigLocationFilters'
 import { useNigerianStates } from '@/hooks/useNigerianStates'
 
 
@@ -34,12 +35,12 @@ const Jobs = () => {
   const { profile } = useProfile()
   const { states } = useNigerianStates()
   const { jobPosts, loading: jobsLoading } = usePersonalizedJobPosts(50)
-  const { gigs, loading: gigsLoading } = usePersonalizedGigs(50)
   const { addSearch } = useSearchHistory()
   const [searchQuery, setSearchQuery] = useState('')
   const [stateFilter, setStateFilter] = useState('all')
   const [lgaFilter, setLgaFilter] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
+  const { gigs, loading: gigsLoading } = usePersonalizedGigs(50, 0, stateFilter, lgaFilter)
   
   const [activeTab, setActiveTab] = useState('jobs')
 
@@ -122,18 +123,19 @@ const Jobs = () => {
   }, [gigs])
 
 
-  // Enhanced filtering with sorting and price range
+  // Enhanced filtering with sorting, price range and actual seller location.
   const filteredAndSortedGigs = useMemo(() => {
     const filtered = gigs.filter((gig: any) => {
       const matchesSearch = gig.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                            gig.description?.toLowerCase().includes(searchQuery.toLowerCase())
       const normalizedGigCategory = normalizeCategory(gig.category)
-      const matchesCategory = !categoryFilter || categoryFilter === 'all' || 
+      const matchesCategory = !categoryFilter || categoryFilter === 'all' ||
                              categoryFilter === 'All Categories' ||
                              normalizedGigCategory === categoryFilter
       const matchesPrice = !priceRange || (gig.price >= priceRange[0] && gig.price <= priceRange[1])
       const matchesExpert = !expertOnly || gig.seller_is_expert
-      return matchesSearch && matchesCategory && matchesPrice && matchesExpert
+      const matchesLocation = matchesGigSellerLocation(gig, stateFilter, lgaFilter)
+      return matchesSearch && matchesCategory && matchesPrice && matchesExpert && matchesLocation
     })
 
     // Sort results
@@ -158,7 +160,7 @@ const Jobs = () => {
     }
 
     return filtered
-  }, [gigs, searchQuery, categoryFilter, priceRange, expertOnly, sortBy])
+  }, [gigs, searchQuery, categoryFilter, priceRange, expertOnly, sortBy, stateFilter, lgaFilter])
 
   // Track search when user types and pauses
   useEffect(() => {
@@ -342,8 +344,8 @@ const Jobs = () => {
 
             {/* Location filters for local and nationwide opportunities */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <Select value={stateFilter} onValueChange={setStateFilter}>
-                <SelectTrigger aria-label="Filter jobs by state">
+              <Select value={stateFilter} onValueChange={(value) => { setStateFilter(value); setLgaFilter('') }}>
+                <SelectTrigger aria-label="Filter gigs by seller state">
                   <SelectValue placeholder="All states" />
                 </SelectTrigger>
                 <SelectContent>
@@ -356,8 +358,8 @@ const Jobs = () => {
               <BrandInput
                 value={lgaFilter}
                 onChange={(e) => setLgaFilter(e.target.value)}
-                placeholder="Filter by LGA or town (e.g. Kontagora)"
-                aria-label="Filter jobs by LGA or town"
+                placeholder="Filter by community, LGA or town (e.g. Kontagora)"
+                aria-label="Filter gigs by seller community, LGA or town"
               />
             </div>
             {/* Explainer Card */}

@@ -414,43 +414,79 @@ export interface PersonalizedGig {
   seller_rating: number
   seller_is_expert: boolean
   seller_state?: string
+  seller_lga?: string | null
+  seller_area?: string | null
   average_rating: number
   review_count: number
   relevance_score: number
 }
 
-export const usePersonalizedGigs = (limit = 20, offset = 0) => {
+export const usePersonalizedGigs = (limit = 20, offset = 0, stateFilter = 'all', communityFilter = '') => {
   const { user } = useAuth()
 
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['personalized-gigs', user?.id, limit, offset],
+    queryKey: ['personalized-gigs', user?.id, limit, offset, stateFilter, communityFilter.trim()],
     queryFn: async () => {
+      const attachSellerLocations = async (rows: any[]) => {
+        if (!rows.length) return rows
+        const sellerIds = [...new Set(rows.map(gig => gig.seller_id || gig.user_id).filter(Boolean))]
+        if (!sellerIds.length) return rows
+        const { data: sellerProfiles, error: profilesError } = await supabase
+          .from('profiles')
+          .select('user_id, full_name, profile_picture_url, state_name, lga_name, area, average_rating, is_expert, is_premium')
+          .in('user_id', sellerIds)
+        if (profilesError) {
+          console.error('[Gigs] Could not load seller locations:', profilesError)
+          return rows
+        }
+        const profileByUserId = new Map((sellerProfiles || []).map(profile => [profile.user_id, profile]))
+        return rows.map(gig => {
+          const seller = profileByUserId.get(gig.seller_id || gig.user_id)
+          return {
+            ...gig,
+            seller_id: gig.seller_id || gig.user_id,
+            seller_name: gig.seller_name || seller?.full_name,
+            seller_picture: gig.seller_picture || seller?.profile_picture_url,
+            seller_state: gig.seller_state || seller?.state_name,
+            seller_lga: gig.seller_lga || seller?.lga_name,
+            seller_area: gig.seller_area || seller?.area,
+            seller_rating: gig.seller_rating ?? seller?.average_rating ?? 0,
+            seller_is_expert: gig.seller_is_expert ?? seller?.is_expert ?? false,
+            seller_is_premium: gig.seller_is_premium ?? seller?.is_premium ?? false,
+          }
+        })
+      }
+
       if (!user) {
-        const { data: basic } = await supabase
+        const { data: basic, error } = await supabase
           .from('jobs_services')
           .select('*')
           .eq('status', 'active')
           .order('created_at', { ascending: false })
-          .limit(limit)
-        return basic || []
+          .range(offset, offset + limit - 1)
+        if (error) throw error
+        return attachSellerLocations(basic || [])
       }
 
       const { data: gigs, error } = await supabase
         .rpc('get_personalized_gigs', {
           p_user_id: user.id,
           p_limit: limit,
-          p_offset: offset
+          p_offset: offset,
+          p_state: stateFilter && stateFilter !== 'all' ? stateFilter : null,
+          p_community: communityFilter.trim() || null
         })
 
       if (error) {
         console.error('[Gigs] Personalized fetch error:', error)
-        const { data: fallback } = await supabase
+        const { data: fallback, error: fallbackError } = await supabase
           .from('jobs_services')
           .select('*')
           .eq('status', 'active')
           .order('created_at', { ascending: false })
-          .limit(limit)
-        return fallback || []
+          .range(offset, offset + limit - 1)
+        if (fallbackError) throw fallbackError
+        return attachSellerLocations(fallback || [])
       }
 
       console.log('[Gigs] Personalized results:', gigs?.length || 0)
