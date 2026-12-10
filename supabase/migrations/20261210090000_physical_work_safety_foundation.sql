@@ -79,7 +79,7 @@ CREATE INDEX IF NOT EXISTS idx_physical_work_contacts_user
 
 -- Enforce the two-contact limit in the database as well as the UI.
 CREATE OR REPLACE FUNCTION public.enforce_physical_work_trusted_contact_limit()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $physical_work_contact_limit$
 DECLARE v_count integer;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended(NEW.user_id::text, 0));
@@ -88,7 +88,7 @@ BEGIN
   IF v_count >= 2 THEN RAISE EXCEPTION 'You can save up to two trusted contacts'; END IF;
   RETURN NEW;
 END;
-$;
+$physical_work_contact_limit$;
 DROP TRIGGER IF EXISTS enforce_physical_work_trusted_contact_limit
   ON public.physical_work_trusted_contacts;
 CREATE TRIGGER enforce_physical_work_trusted_contact_limit
