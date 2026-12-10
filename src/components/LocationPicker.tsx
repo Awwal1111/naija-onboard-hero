@@ -13,9 +13,9 @@ import { MapPin, Search, Navigation, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export interface ListingLocationSelection {
-  lat: number; lng: number; address: string;
+  lat: number | null; lng: number | null; address: string;
   countryCode?: string; country?: string; region?: string;
-  city?: string; locality?: string; source?: 'gps' | 'search';
+  city?: string; locality?: string; source?: 'gps' | 'search' | 'manual';
 }
 interface LocationPickerProps {
   value?: ListingLocationSelection;
@@ -248,6 +248,25 @@ export const LocationPicker = ({
               </div>
             )}
 
+            {searchQuery.trim().length >= 3 && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  setSelectedLocation({
+                    lat: null,
+                    lng: null,
+                    address: searchQuery.trim(),
+                    source: 'manual'
+                  });
+                  setSearchResults([]);
+                }}
+              >
+                Use this place name manually
+              </Button>
+            )}
+
             {/* Map Preview */}
             <div
               ref={mapRef}
@@ -255,15 +274,24 @@ export const LocationPicker = ({
             >
               {selectedLocation ? (
                 <>
-                  <iframe
-                    title="Location Preview"
-                    width="100%"
-                    height="100%"
-                    frameBorder="0"
-                    style={{ border: 0 }}
-                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${selectedLocation.lng - 0.01}%2C${selectedLocation.lat - 0.01}%2C${selectedLocation.lng + 0.01}%2C${selectedLocation.lat + 0.01}&layer=mapnik&marker=${selectedLocation.lat}%2C${selectedLocation.lng}`}
-                    allowFullScreen
-                  />
+                  {selectedLocation.lat !== null && selectedLocation.lng !== null ? (
+                    <iframe
+                      title="Location Preview"
+                      width="100%"
+                      height="100%"
+                      frameBorder="0"
+                      style={{ border: 0 }}
+                      src={`https://www.openstreetmap.org/export/embed.html?bbox=${selectedLocation.lng - 0.01}%2C${selectedLocation.lat - 0.01}%2C${selectedLocation.lng + 0.01}%2C${selectedLocation.lat + 0.01}&layer=mapnik&marker=${selectedLocation.lat}%2C${selectedLocation.lng}`}
+                      allowFullScreen
+                    />
+                  ) : (
+                    <div className="flex items-center justify-center h-full text-muted-foreground">
+                      <div className="text-center">
+                        <MapPin className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                        <p className="text-sm">Manual place name</p>
+                      </div>
+                    </div>
+                  )}
                   <div className="absolute bottom-0 left-0 right-0 bg-background/90 p-2">
                     <p className="text-xs text-muted-foreground line-clamp-1">
                       {selectedLocation.address}
