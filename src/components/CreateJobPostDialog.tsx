@@ -42,7 +42,9 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
     title: '',
     description: '',
     company_name: '',
-    location: '',
+    location_state: '',
+    location_lga: '',
+    location_area: '',
     job_type: 'contract',
     experience_level: 'any',
     budget_min: '',
@@ -113,7 +115,7 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
         title: formData.title,
         description: formData.description,
         company_name: formData.company_name || null,
-        location: formData.location || null,
+        location: [formData.location_area, formData.location_lga, formData.location_state].filter(Boolean).join(', ') || null,
         job_type: formData.job_type,
         experience_level: formData.experience_level,
         budget_min: formData.budget_min ? parseFloat(formData.budget_min) : null,
@@ -146,7 +148,9 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
         title: '',
         description: '',
         company_name: '',
-        location: '',
+        location_state: '',
+        location_lga: '',
+        location_area: '',
         job_type: 'contract',
         experience_level: 'any',
         budget_min: '',
@@ -226,19 +230,25 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
             />
           </div>
 
-          {/* Company & Location */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">Company/Name</label>
-              <Input
-                value={formData.company_name}
-                onChange={(e) => handleInputChange('company_name', e.target.value)}
-                placeholder="Your name or company"
-              />
+          {/* Company */}
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">Company/Name</label>
+            <Input
+              value={formData.company_name}
+              onChange={(e) => handleInputChange('company_name', e.target.value)}
+              placeholder="Your name or company"
+            />
+          </div>
+
+          {/* Structured Nigerian location, stored in the existing location column for compatibility */}
+          <div className="space-y-3 rounded-lg border p-3">
+            <div>
+              <label className="text-sm font-medium">Work Location</label>
+              <p className="text-xs text-muted-foreground">Add the most precise location you can. Example: Kontagora, Kontagora LGA, Niger State.</p>
             </div>
             <div className="space-y-1.5">
-              <label className="text-sm font-medium">Location</label>
-              <Select value={formData.location} onValueChange={(v) => handleInputChange('location', v)}>
+              <label className="text-sm font-medium">State</label>
+              <Select value={formData.location_state} onValueChange={(v) => handleInputChange('location_state', v)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select state" />
                 </SelectTrigger>
@@ -248,6 +258,24 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium">LGA</label>
+                <Input
+                  value={formData.location_lga}
+                  onChange={(e) => handleInputChange('location_lga', e.target.value)}
+                  placeholder="e.g. Kontagora"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium">Town / Community</label>
+                <Input
+                  value={formData.location_area}
+                  onChange={(e) => handleInputChange('location_area', e.target.value)}
+                  placeholder="e.g. Kontagora town"
+                />
+              </div>
             </div>
           </div>
 
