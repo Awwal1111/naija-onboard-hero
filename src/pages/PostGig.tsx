@@ -11,7 +11,7 @@ import { useToast } from '@/hooks/use-toast'
 import { AIWritingAssistant } from '@/components/AIWritingAssistant'
 import { usePremiumGate } from '@/hooks/usePremiumGate'
 import { BlogTip } from '@/components/BlogTip'
-import { LocationPicker } from '@/components/LocationPicker'
+import { LocationPicker, type ListingLocationSelection } from '@/components/LocationPicker'
 
 const PostGig = () => {
   const navigate = useNavigate()
@@ -24,7 +24,7 @@ const PostGig = () => {
   const [uploadingImages, setUploadingImages] = useState(false)
   const [selectedImages, setSelectedImages] = useState<File[]>([])
   const [previewUrls, setPreviewUrls] = useState<string[]>([])
-  const [listingLocation, setListingLocation] = useState<{ lat: number; lng: number; address: string } | undefined>()
+  const [listingLocation, setListingLocation] = useState<ListingLocationSelection | undefined>()
   const [formData, setFormData] = useState({
     title: '',
     description: '',
