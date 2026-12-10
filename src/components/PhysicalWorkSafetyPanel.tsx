@@ -107,10 +107,20 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
       if (!cancelled && authData.user?.id === currentUserId) setPendingFix(fix);
       else if (!cancelled) setPendingFix(null);
     }).catch(() => {
-      if (!cancelled) toast({ title: 'Offline location storage unavailable', description: 'No location was saved on this device. You can try sharing again when connected.', variant: 'destructive' });
+      // Do not warn on ordinary page load; an IndexedDB failure is surfaced if an offline save is actually needed.
     });
     return () => { cancelled = true; };
   }, [session?.id, currentUserId, toast]);
+
+  const previousUserIdRef = useRef(currentUserId);
+  useEffect(() => {
+    const previousUserId = previousUserIdRef.current;
+    if (previousUserId && previousUserId !== currentUserId) {
+      void clearPendingPhysicalLocationFixesForUser(previousUserId).catch(() => undefined);
+      setPendingFix(null);
+    }
+    previousUserIdRef.current = currentUserId;
+  }, [currentUserId]);
 
   useEffect(() => {
     const listener = supabase.auth.onAuthStateChange((event, authSession) => {
