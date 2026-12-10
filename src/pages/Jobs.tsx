@@ -34,12 +34,12 @@ const Jobs = () => {
   const { profile } = useProfile()
   const { states } = useNigerianStates()
   const { jobPosts, loading: jobsLoading } = usePersonalizedJobPosts(50)
-  const { gigs, loading: gigsLoading } = usePersonalizedGigs(50)
   const { addSearch } = useSearchHistory()
   const [searchQuery, setSearchQuery] = useState('')
   const [stateFilter, setStateFilter] = useState('all')
   const [lgaFilter, setLgaFilter] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
+  const { gigs, loading: gigsLoading } = usePersonalizedGigs(50, 0, stateFilter, lgaFilter)
   
   const [activeTab, setActiveTab] = useState('jobs')
 
