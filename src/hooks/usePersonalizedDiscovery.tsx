@@ -414,6 +414,14 @@ export interface PersonalizedGig {
   seller_rating: number
   seller_is_expert: boolean
   seller_state?: string
+  location?: string | null
+  location_country_code?: string | null
+  location_country?: string | null
+  location_region?: string | null
+  location_city?: string | null
+  location_locality?: string | null
+  location_latitude?: number | null
+  location_longitude?: number | null
   average_rating: number
   review_count: number
   relevance_score: number
@@ -453,8 +461,27 @@ export const usePersonalizedGigs = (limit = 20, offset = 0) => {
         return fallback || []
       }
 
-      console.log('[Gigs] Personalized results:', gigs?.length || 0)
-      return gigs || []
+      const rankedGigs = gigs || []
+      if (rankedGigs.length === 0) return rankedGigs
+
+      // The legacy ranking RPC does not return listing coordinates. Enrich its
+      // ranked IDs from the base table without changing or replacing the ranking.
+      const { data: listingLocations, error: locationError } = await supabase
+        .from('jobs_services')
+        .select('id, location, location_country_code, location_country, location_region, location_city, location_locality, location_latitude, location_longitude')
+        .in('id', rankedGigs.map((gig: any) => gig.id))
+
+      if (locationError) {
+        console.warn('[Gigs] Could not load listing locations:', locationError)
+        return rankedGigs
+      }
+
+      const locationById = new Map((listingLocations || []).map((item: any) => [item.id, item]))
+      console.log('[Gigs] Personalized results:', rankedGigs.length)
+      return rankedGigs.map((gig: any) => ({
+        ...gig,
+        ...(locationById.get(gig.id) || {})
+      }))
     },
     staleTime: 5 * 60 * 1000,
   })
