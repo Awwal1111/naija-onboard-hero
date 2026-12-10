@@ -26,7 +26,7 @@ interface SearchResult {
   place_id: string; display_name: string; lat: string; lon: string;
   address?: Record<string, string>;
 }
-const toPublicLocation = (lat: number, lng: number, displayName: string,
+const toPublicLocation = (lat: number, lng: number,
   address?: Record<string, string>, source: 'gps' | 'search' = 'search'
 ): ListingLocationSelection => {
   const locality = address?.neighbourhood || address?.suburb || address?.village ||
@@ -39,7 +39,7 @@ const toPublicLocation = (lat: number, lng: number, displayName: string,
   return {
     // Public listing coordinates are deliberately approximate, not a device's exact GPS fix.
     lat: Number(lat.toFixed(2)), lng: Number(lng.toFixed(2)),
-    address: parts.length ? parts.join(', ') : displayName,
+    address: parts.length ? parts.join(', ') : country || region || `${lat.toFixed(2)}, ${lng.toFixed(2)}`,
     countryCode: address?.country_code?.toUpperCase(),
     country, region, city, locality, source
   };
@@ -97,9 +97,9 @@ export const LocationPicker = ({
       const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=${lat}&lon=${lng}`);
       if (!response.ok) throw new Error('Reverse geocoding unavailable');
       const data = await response.json();
-      return toPublicLocation(lat, lng, data.display_name || '', data.address, 'gps');
+      return toPublicLocation(lat, lng, data.address, 'gps');
     } catch {
-      return toPublicLocation(lat, lng, `${lat.toFixed(4)}, ${lng.toFixed(4)}`, undefined, 'gps');
+      return toPublicLocation(lat, lng, undefined, 'gps');
     }
   };
 
@@ -137,7 +137,7 @@ export const LocationPicker = ({
 
   // Handle search result selection
   const selectResult = (result: SearchResult) => {
-    setSelectedLocation(toPublicLocation(parseFloat(result.lat), parseFloat(result.lon), result.display_name, result.address, 'search'));
+    setSelectedLocation(toPublicLocation(parseFloat(result.lat), parseFloat(result.lon), result.address, 'search'));
     setSearchResults([]);
     setSearchQuery('');
   };
