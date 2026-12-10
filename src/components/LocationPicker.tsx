@@ -17,6 +17,7 @@ export interface ListingLocationSelection {
   lat: number | null; lng: number | null; address: string;
   countryCode?: string; country?: string; region?: string;
   city?: string; locality?: string; source?: 'gps' | 'search' | 'manual';
+  attribution?: string; attributionUrl?: string; dataSource?: string; dataLicense?: string;
 }
 interface LocationPickerProps {
   value?: ListingLocationSelection;
@@ -26,9 +27,11 @@ interface LocationPickerProps {
 interface SearchResult {
   place_id: string; display_name: string; lat: string; lon: string;
   address?: Record<string, string>;
+  attribution?: string; attribution_url?: string; data_source?: string; data_license?: string;
 }
 const toPublicLocation = (lat: number, lng: number,
-  address?: Record<string, string>, source: 'gps' | 'search' = 'search'
+  address?: Record<string, string>, source: 'gps' | 'search' = 'search',
+  sourceMeta?: Pick<SearchResult, 'attribution' | 'attribution_url' | 'data_source' | 'data_license'>
 ): ListingLocationSelection => {
   const locality = address?.neighbourhood || address?.suburb || address?.village ||
     address?.town || address?.hamlet || address?.city_district || address?.county;
@@ -42,7 +45,11 @@ const toPublicLocation = (lat: number, lng: number,
     lat: Number(lat.toFixed(2)), lng: Number(lng.toFixed(2)),
     address: parts.length ? parts.join(', ') : country || region || `${lat.toFixed(2)}, ${lng.toFixed(2)}`,
     countryCode: address?.country_code?.toUpperCase(),
-    country, region, city, locality, source
+    country, region, city, locality, source,
+    attribution: sourceMeta?.attribution,
+    attributionUrl: sourceMeta?.attribution_url,
+    dataSource: sourceMeta?.data_source,
+    dataLicense: sourceMeta?.data_license,
   };
 };
 
@@ -106,7 +113,7 @@ export const LocationPicker = ({
       if (error) throw error;
       const result = Array.isArray(data?.results) ? data.results[0] : null;
       if (!result) return toPublicLocation(lat, lng, undefined, 'gps');
-      return toPublicLocation(Number(result.lat), Number(result.lon), result.address, 'gps');
+      return toPublicLocation(Number(result.lat), Number(result.lon), result.address, 'gps', result);
     } catch {
       return toPublicLocation(lat, lng, undefined, 'gps');
     }
@@ -147,7 +154,7 @@ export const LocationPicker = ({
   // Handle search result selection
   const selectResult = (result: SearchResult) => {
     searchRequestId.current += 1;
-    setSelectedLocation(toPublicLocation(parseFloat(result.lat), parseFloat(result.lon), result.address, 'search'));
+    setSelectedLocation(toPublicLocation(parseFloat(result.lat), parseFloat(result.lon), result.address, 'search', result));
     setSearchResults([]);
     setSearchQuery('');
   };
@@ -316,6 +323,11 @@ export const LocationPicker = ({
                     <p className="text-xs text-muted-foreground line-clamp-1">
                       {selectedLocation.address}
                     </p>
+                    {selectedLocation.attribution && (
+                      <p className="text-[10px] text-muted-foreground line-clamp-1">
+                        {selectedLocation.attribution}
+                      </p>
+                    )}
                   </div>
                 </>
               ) : (
