@@ -173,7 +173,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
               <p className="text-xs text-muted-foreground">You can enter a known landmark or paste a Google Maps place link. Agree on a public, well-lit place.</p>
               <Button variant="outline" size="sm" onClick={saveMeeting} disabled={busy || meetingPoint.trim().length < 3}>Save meeting point</Button>
             </div>
-            {session.meeting_point && <div className="rounded-md bg-muted p-3 text-sm"><div className="flex items-center gap-2 font-medium"><MapPin className="h-4 w-4" />Agreed meeting point</div><p className="mt-1">{session.meeting_point}</p></div>}
+            {session.meeting_point && <div className="rounded-md bg-muted p-3 text-sm"><div className="flex items-center gap-2 font-medium"><MapPin className="h-4 w-4" />Agreed meeting point</div><p className="mt-1">{session.meeting_point}</p><a className="mt-2 inline-block text-primary underline text-xs" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(session.meeting_point)}`} target="_blank" rel="noreferrer">Find this place on Google Maps</a></div>}
             {session.status !== 'ready' && (
               <div className="space-y-2">
                 <p className="text-sm">{myConfirmed ? 'You confirmed the meeting point.' : 'Review the meeting point, then confirm it.'} {otherConfirmed ? 'The other person has also confirmed.' : 'Waiting for the other person to confirm.'}</p>
