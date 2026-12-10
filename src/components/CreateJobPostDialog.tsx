@@ -17,7 +17,7 @@ import { looksLikeGigOffer } from '@/lib/jobFilters';
 import { useNavigate } from 'react-router-dom';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Crown, ShieldCheck } from 'lucide-react';
-import { LocationPicker } from '@/components/LocationPicker';
+import { LocationPicker, type ListingLocationSelection } from '@/components/LocationPicker';
 
 interface CreateJobPostDialogProps {
   open: boolean;
@@ -37,7 +37,7 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [skillInput, setSkillInput] = useState('');
-  const [listingLocation, setListingLocation] = useState<{ lat: number; lng: number; address: string } | undefined>();
+  const [listingLocation, setListingLocation] = useState<ListingLocationSelection | undefined>();
 
   
   const [formData, setFormData] = useState({
