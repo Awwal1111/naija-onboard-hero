@@ -39,8 +39,10 @@ export const LocationPicker = ({
   const [gettingLocation, setGettingLocation] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
 
-  // Nigeria center coordinates
-  const defaultCenter = { lat: 9.082, lng: 8.6753 };
+  useEffect(() => {
+    setSelectedLocation(value);
+  }, [value?.lat, value?.lng, value?.address]);
+
 
   // Search for locations using OpenStreetMap Nominatim API
   const searchLocations = async (query: string) => {
@@ -52,7 +54,7 @@ export const LocationPicker = ({
     setSearching(true);
     try {
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=ng&limit=5`,
+        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(query)}&limit=5`,
         {
           headers: {
             'Accept': 'application/json',
@@ -116,12 +118,12 @@ export const LocationPicker = ({
         console.error('Location error:', error);
         toast({
           title: 'Location Error',
-          description: 'Could not get your location. Please search manually.',
+          description: 'Location permission may be off or unavailable. You can search for the work location instead.',
           variant: 'destructive'
         });
         setGettingLocation(false);
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
     );
   };
 
@@ -150,7 +152,7 @@ export const LocationPicker = ({
       if (searchQuery.length >= 3) {
         searchLocations(searchQuery);
       }
-    }, 500);
+    }, 1000);
 
     return () => clearTimeout(timer);
   }, [searchQuery]);
@@ -185,7 +187,7 @@ export const LocationPicker = ({
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search for a location in Nigeria..."
+                placeholder="Search for a city, town, neighbourhood or address anywhere..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10 pr-10"
@@ -268,7 +270,7 @@ export const LocationPicker = ({
                 <div className="flex items-center justify-center h-full text-muted-foreground">
                   <div className="text-center">
                     <MapPin className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                    <p className="text-sm">Search or use current location</p>
+                    <p className="text-sm">Search anywhere or use current location</p>
                   </div>
                 </div>
               )}
