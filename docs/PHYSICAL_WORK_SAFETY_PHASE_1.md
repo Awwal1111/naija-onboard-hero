@@ -32,3 +32,6 @@ Do not advertise live monitoring or emergency dispatch. This version stores only
 
 
 Trusted contacts: users can privately save, view, and remove up to two trusted contacts. A database trigger enforces the limit. No emergency notification or third-party sharing is active in this phase.
+
+
+Manual trusted-contact sharing: once the meeting point is confirmed, the safety panel can open a WhatsApp draft for either a normal safety-plan check-in or an urgent help message. If the participant has voluntarily shared a location in the safety session, the draft includes that latest coordinate and its timestamp. The user must review and send the message; this is not emergency dispatch and does not guarantee delivery.
