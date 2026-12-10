@@ -4031,6 +4031,14 @@ export type Database = {
           is_remote: boolean | null
           job_type: string | null
           location: string | null
+          location_country_code: string | null
+          location_country: string | null
+          location_region: string | null
+          location_city: string | null
+          location_locality: string | null
+          location_latitude: number | null
+          location_longitude: number | null
+          location_source: string | null
           moderated_at: string | null
           moderated_by: string | null
           moderation_note: string | null
@@ -4174,6 +4182,14 @@ export type Database = {
           id: string
           job_type: string | null
           location: string | null
+          location_country_code: string | null
+          location_country: string | null
+          location_region: string | null
+          location_city: string | null
+          location_locality: string | null
+          location_latitude: number | null
+          location_longitude: number | null
+          location_source: string | null
           required_skills: string[] | null
           status: string
           title: string
@@ -4213,6 +4229,15 @@ export type Database = {
       }
       jobs_services: {
         Row: {
+          location: string | null
+          location_country_code: string | null
+          location_country: string | null
+          location_region: string | null
+          location_city: string | null
+          location_locality: string | null
+          location_latitude: number | null
+          location_longitude: number | null
+          location_source: string | null
           applications_count: number | null
           average_rating: number | null
           boost_amount: number | null
@@ -4236,6 +4261,15 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          location?: string | null
+          location_country_code?: string | null
+          location_country?: string | null
+          location_region?: string | null
+          location_city?: string | null
+          location_locality?: string | null
+          location_latitude?: number | null
+          location_longitude?: number | null
+          location_source?: string | null
           applications_count?: number | null
           average_rating?: number | null
           boost_amount?: number | null
@@ -4258,6 +4292,15 @@ export type Database = {
           work_mode?: string
         }
         Update: {
+          location?: string | null
+          location_country_code?: string | null
+          location_country?: string | null
+          location_region?: string | null
+          location_city?: string | null
+          location_locality?: string | null
+          location_latitude?: number | null
+          location_longitude?: number | null
+          location_source?: string | null
           applications_count?: number | null
           average_rating?: number | null
           boost_amount?: number | null
