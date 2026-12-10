@@ -363,6 +363,13 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
   const otherWorkCompletedAt = isClient ? session?.artisan_work_completed_at : session?.client_work_completed_at;
   const checkinOverdue = !!myNextCheckinAt && new Date(myNextCheckinAt).getTime() < Date.now() && !myWorkCompletedAt;
 
+  useEffect(() => {
+    if (session && (session.status !== 'ready' || myWorkCompletedAt)) {
+      void deletePendingPhysicalLocationFix(currentUserId, session.id).catch(() => undefined);
+      setPendingFix(null);
+    }
+  }, [session?.id, session?.status, myWorkCompletedAt, currentUserId]);
+
   if (!eligible) return null;
 
   return (
