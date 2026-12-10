@@ -74,16 +74,11 @@ export const LocationPicker = ({
     setSearching(true);
     try {
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(query)}&limit=5`,
-        {
-          headers: {
-            'Accept': 'application/json',
-            'User-Agent': 'NaijaLancers App'
-          }
-        }
+        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(query)}&limit=5`
       );
+      if (!response.ok) throw new Error('Location search is temporarily unavailable');
       const data = await response.json();
-      setSearchResults(data);
+      setSearchResults(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Search error:', error);
       toast({
