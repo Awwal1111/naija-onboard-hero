@@ -89,7 +89,7 @@ export default function JobDetail() {
   const isApplicationClosed = !!job && (
     job.status !== "open" ||
     isDeadlinePassed ||
-    (!!job.moderation_status && job.moderation_status !== "approved")
+    job.moderation_status !== "approved"
   );
 
   const { data: applications, refetch: refetchApplications } = useQuery({
