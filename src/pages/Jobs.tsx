@@ -24,6 +24,7 @@ import { GigSortFilterBar, SortOption } from '@/components/gigs/GigSortFilterBar
 import { GigCardCompact } from '@/components/gigs/GigCardCompact'
 import { getCategoryPlaceholder, normalizeCategory } from '@/lib/gigCategories'
 import { looksLikeGigOffer } from '@/lib/jobFilters'
+import { matchesGigSellerLocation } from '@/lib/gigLocationFilters'
 import { useNigerianStates } from '@/hooks/useNigerianStates'
 
 
@@ -122,15 +123,8 @@ const Jobs = () => {
   }, [gigs])
 
 
-  // Normalize location text so state, LGA and community names match
-  // regardless of letter case, spaces, hyphens or punctuation.
-  const normalizeLocation = (value?: string | null) =>
-    (value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
-
   // Enhanced filtering with sorting, price range and actual seller location.
   const filteredAndSortedGigs = useMemo(() => {
-    const selectedState = normalizeLocation(stateFilter)
-    const selectedCommunity = normalizeLocation(lgaFilter)
     const filtered = gigs.filter((gig: any) => {
       const matchesSearch = gig.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                            gig.description?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -140,14 +134,8 @@ const Jobs = () => {
                              normalizedGigCategory === categoryFilter
       const matchesPrice = !priceRange || (gig.price >= priceRange[0] && gig.price <= priceRange[1])
       const matchesExpert = !expertOnly || gig.seller_is_expert
-      const sellerState = normalizeLocation(gig.seller_state)
-      const sellerCommunity = normalizeLocation(gig.seller_lga)
-      const sellerArea = normalizeLocation(gig.seller_area)
-      const matchesState = !selectedState || selectedState === 'all' || sellerState === selectedState
-      const matchesCommunity = !selectedCommunity ||
-        sellerCommunity.includes(selectedCommunity) ||
-        sellerArea.includes(selectedCommunity)
-      return matchesSearch && matchesCategory && matchesPrice && matchesExpert && matchesState && matchesCommunity
+      const matchesLocation = matchesGigSellerLocation(gig, stateFilter, lgaFilter)
+      return matchesSearch && matchesCategory && matchesPrice && matchesExpert && matchesLocation
     })
 
     // Sort results
