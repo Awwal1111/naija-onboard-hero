@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { MilestonesSection } from '@/components/MilestonesSection';
 import { EscrowProtectionCard } from '@/components/EscrowProtectionCard';
 import EscrowDisputeDialog from '@/components/EscrowDisputeDialog';
+import PhysicalWorkSafetyPanel from '@/components/PhysicalWorkSafetyPanel';
 import { 
   Dialog,
   DialogContent,
@@ -349,6 +350,10 @@ const OrderDetail = () => {
             {renderActions()}
           </CardContent>
         </Card>
+
+        {order.gig?.work_mode === 'physical' && user?.id && ['accepted', 'in_progress'].includes(order.status) && (
+          <PhysicalWorkSafetyPanel sourceType="gig_order" sourceId={order.id} currentUserId={user.id} />
+        )}
 
         {/* Milestones Section */}
         <MilestonesSection
