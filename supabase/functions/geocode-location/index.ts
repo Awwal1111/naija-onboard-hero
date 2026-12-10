@@ -21,6 +21,10 @@ type Place = {
   lat: string;
   lon: string;
   address: Record<string, string>;
+  attribution?: string;
+  attribution_url?: string;
+  data_source?: string;
+  data_license?: string;
 };
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
@@ -76,6 +80,10 @@ function toPlace(p: Record<string, any>): Place | null {
     lat: String(lat),
     lon: String(lon),
     address,
+    attribution: typeof p.datasource?.attribution === 'string' ? p.datasource.attribution : undefined,
+    attribution_url: typeof p.datasource?.url === 'string' ? p.datasource.url : undefined,
+    data_source: typeof p.datasource?.sourcename === 'string' ? p.datasource.sourcename : undefined,
+    data_license: typeof p.datasource?.license === 'string' ? p.datasource.license : undefined,
   };
 }
 
