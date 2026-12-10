@@ -3566,6 +3566,8 @@ export type Database = {
           expert_signed_at: string | null
           hourly_rate: number | null
           id: string
+          in_person_client_confirmed_at: string | null
+          in_person_expert_confirmed_at: string | null
           job_application_id: string | null
           job_post_id: string | null
           pdf_url: string | null
@@ -3595,6 +3597,8 @@ export type Database = {
           expert_signed_at?: string | null
           hourly_rate?: number | null
           id?: string
+          in_person_client_confirmed_at?: string | null
+          in_person_expert_confirmed_at?: string | null
           job_application_id?: string | null
           job_post_id?: string | null
           pdf_url?: string | null
@@ -3623,6 +3627,8 @@ export type Database = {
           expert_signed_at?: string | null
           hourly_rate?: number | null
           id?: string
+          in_person_client_confirmed_at?: string | null
+          in_person_expert_confirmed_at?: string | null
           job_application_id?: string | null
           job_post_id?: string | null
           pdf_url?: string | null
