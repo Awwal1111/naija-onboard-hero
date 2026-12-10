@@ -126,6 +126,12 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
         location_city: listingLocation?.city ?? null,
         location_locality: listingLocation?.locality ?? null,
         location_source: listingLocation?.source ?? (formData.location_state || formData.location_lga || formData.location_area ? 'manual' : null),
+        location_attribution: listingLocation?.attribution ? {
+          source: listingLocation.dataSource ?? null,
+          text: listingLocation.attribution,
+          url: listingLocation.attributionUrl ?? null,
+          license: listingLocation.dataLicense ?? null,
+        } : null,
         job_type: formData.job_type,
         experience_level: formData.experience_level,
         budget_min: formData.budget_min ? parseFloat(formData.budget_min) : null,
