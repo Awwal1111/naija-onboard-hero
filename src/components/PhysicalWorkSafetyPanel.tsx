@@ -266,7 +266,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
         toast({ title: 'Location update shared', description: 'This is a one-time location fix, not live tracking.' });
         await load();
       } catch (error: any) {
-        if (isNetworkFailure(error)) {
+        if (isNetworkFailure(error) && !String(error?.message || '').toLowerCase().includes('reliable gps accuracy')) {
           try {
             await savePendingPhysicalLocationFix(fix);
             setPendingFix({ ...fix, id: currentUserId + ':' + session.id });
@@ -440,7 +440,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
                     </div>
                     <p className="text-sm font-medium">Location sharing</p>
                     <p className="text-xs text-muted-foreground">Tap to send one GPS fix. It updates only when you tap; it does not track you continuously. You can stop sharing at any time.</p>
-                    {pendingFix && <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 space-y-2"><p className="text-sm font-medium">Location waiting to retry — not shared yet</p><p className="text-xs text-muted-foreground">Captured {new Date(pendingFix.capturedAt).toLocaleTimeString()} · GPS accuracy about {Math.round(pendingFix.accuracyMeters)} m. It expires after 5 minutes and retries only while this screen is open in the foreground.</p><Button size="sm" variant="outline" onClick={() => { void deletePendingPhysicalLocationFix(currentUserId, session.id).catch(() => undefined); setPendingFix(null); toast({ title: 'Pending location cancelled' }); }} disabled={busy}>Cancel pending location</Button></div>}
+                    {pendingFix && <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 space-y-2"><p className="text-sm font-medium">Location waiting to retry — not shared yet</p><p className="text-xs text-muted-foreground">Device-reported capture time: {new Date(pendingFix.capturedAt).toLocaleTimeString()} · GPS accuracy about {Math.round(pendingFix.accuracyMeters)} m. It expires after 5 minutes and retries only while this screen is open in the foreground.</p><Button size="sm" variant="outline" onClick={() => { void deletePendingPhysicalLocationFix(currentUserId, session.id).catch(() => undefined); setPendingFix(null); toast({ title: 'Pending location cancelled' }); }} disabled={busy}>Cancel pending location</Button></div>}
                     <Button onClick={() => updateLocation(!mySharing)} disabled={busy} variant={mySharing ? 'destructive' : 'default'}>
                       <Navigation className="h-4 w-4 mr-2" />{mySharing ? 'Stop sharing my location' : 'Share my current location'}
                     </Button>
@@ -463,7 +463,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
                     ))}
                   </div>
                 )}
-                {otherSharing && otherLat != null && otherLng != null && <div className="text-xs text-muted-foreground space-y-1"><p>Location captured: {otherLocationAt ? new Date(otherLocationAt).toLocaleString() : 'Time unavailable'} (may be an earlier update, not live)</p>{otherLocationAccuracy != null && <p>GPS accuracy: about {Math.round(otherLocationAccuracy)} m {otherLocationAccuracy > 100 ? '— this pin may be imprecise.' : ''}</p>}<a className="text-primary underline" href={`https://www.google.com/maps?q=${otherLat},${otherLng}`} target="_blank" rel="noreferrer">Open shared location in Google Maps</a></div>}
+                {otherSharing && otherLat != null && otherLng != null && <div className="text-xs text-muted-foreground space-y-1"><p>Location capture time: {otherLocationAt ? new Date(otherLocationAt).toLocaleString() : 'Time unavailable'} (device-reported; may be earlier, not live)</p>{otherLocationAccuracy != null && <p>GPS accuracy: about {Math.round(otherLocationAccuracy)} m {otherLocationAccuracy > 100 ? '— this pin may be imprecise.' : ''}</p>}<a className="text-primary underline" href={`https://www.google.com/maps?q=${otherLat},${otherLng}`} target="_blank" rel="noreferrer">Open shared location in Google Maps</a></div>}
                 {!myWorkCompletedAt && <Button size="sm" variant="outline" onClick={() => closeSession(false)} disabled={busy}>End safety session</Button>}
               </div>
             )}
