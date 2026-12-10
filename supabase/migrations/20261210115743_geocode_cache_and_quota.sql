@@ -70,7 +70,7 @@ BEGIN
 
   RETURN v_count;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.consume_geocode_quota(text, integer, integer)
   FROM PUBLIC, anon, authenticated;

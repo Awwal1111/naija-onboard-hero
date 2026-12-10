@@ -108,6 +108,11 @@ DECLARE
   v_user_lga text;
   v_user_profession text;
 BEGIN
+  -- This is a personalized discovery endpoint, not a public profile-probing API.
+  IF auth.uid() IS NULL OR auth.uid() <> p_user_id THEN
+    RAISE EXCEPTION 'Not authorized to search jobs for another account';
+  END IF;
+
   SELECT pr.state_name, pr.lga_name, pr.profession
     INTO v_user_state, v_user_lga, v_user_profession
   FROM public.profiles pr
@@ -164,3 +169,8 @@ BEGIN
   OFFSET p_offset;
 END;
 $$;
+
+
+-- Personalized results may only be requested by the matching signed-in user.
+REVOKE ALL ON FUNCTION public.get_personalized_job_posts(uuid, integer, integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_personalized_job_posts(uuid, integer, integer) TO authenticated;

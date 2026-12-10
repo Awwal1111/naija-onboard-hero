@@ -1,3 +1,11 @@
+-- ARCHIVED LEGACY SQL — DO NOT EXECUTE.
+-- This file had no timestamp prefix and is not a valid Supabase migration.
+-- It is superseded by the institutional partner system migrations.
+-- The old password hashing and plaintext display-PIN design are obsolete.
+-- Current production partners tables and verify_partner_portal RPC have a
+-- newer schema, private rate-limit storage, and admin-only table policies.
+-- Preserved only for historical reference.
+
 -- Create partners table for institutional partner system
 CREATE TABLE public.partners (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
