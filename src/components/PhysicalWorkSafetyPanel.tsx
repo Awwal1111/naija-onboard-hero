@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { MapPin, ShieldCheck, Navigation, RefreshCw } from 'lucide-react';
+import { MapPin, ShieldCheck, Navigation, RefreshCw, Share2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,7 @@ type SafetySession = {
   artisan_location_updated_at: string | null;
 };
 
+type TrustedContact = { id: string; contact_name: string; contact_phone: string };
 type Props = { sourceType: SourceType; sourceId: string; currentUserId: string };
 
 export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentUserId }: Props) {
@@ -36,6 +37,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [eligible, setEligible] = useState(true);
+  const [trustedContacts, setTrustedContacts] = useState<TrustedContact[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -60,6 +62,26 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
   }, [sourceType, sourceId, toast]);
 
   useEffect(() => { void load(); }, [load]);
+  const loadTrustedContacts = useCallback(async () => {
+    const { data, error } = await (supabase as any).from('physical_work_trusted_contacts')
+      .select('id,contact_name,contact_phone').order('created_at', { ascending: true });
+    if (!error) setTrustedContacts((data || []) as TrustedContact[]);
+  }, []);
+  useEffect(() => { void loadTrustedContacts(); }, [loadTrustedContacts]);
+
+  const trustedContactWhatsAppLink = (contact: TrustedContact) => {
+    if (!session?.meeting_point) return '#';
+    const phone = contact.contact_phone.replaceAll('+', '').replaceAll(' ', '').replaceAll('-', '').replaceAll('(', '').replaceAll(')', '');
+    const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(session.meeting_point);
+    const ownLat = isClient ? session.client_lat : session.artisan_lat;
+    const ownLng = isClient ? session.client_lng : session.artisan_lng;
+    const location = mySharing && ownLat != null && ownLng != null
+      ? '\\nMy latest shared location: https://www.google.com/maps?q=' + ownLat + ',' + ownLng
+      : '';
+    const message = 'Safety check-in: I have an in-person work engagement through NaijaLancers. Agreed meeting point: ' + session.meeting_point + '. Map: ' + maps + location + '. I am sharing these details with you myself.';
+    return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
+  };
+
   const run = async (action: () => Promise<any>, successMessage: string) => {
     setBusy(true);
     try {
@@ -188,6 +210,17 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
                   <Navigation className="h-4 w-4 mr-2" />{mySharing ? 'Stop sharing my location' : 'Share my current location'}
                 </Button>
                 <p className="text-xs text-muted-foreground">{otherSharing ? 'The other person has enabled sharing.' : 'The other person has not shared a location.'}</p>
+                {trustedContacts.length > 0 && session.meeting_point && (
+                  <div className="rounded-md border p-3 space-y-2">
+                    <p className="text-sm font-medium">Share your safety plan with family</p>
+                    <p className="text-xs text-muted-foreground">Choose someone you saved in Settings. WhatsApp opens a draft; you decide whether to send it.</p>
+                    {trustedContacts.map(contact => (
+                      <a key={contact.id} href={trustedContactWhatsAppLink(contact)} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 rounded-md bg-muted p-2 text-sm">
+                        <span>{contact.contact_name}</span><span className="inline-flex items-center gap-1 text-primary"><Share2 className="h-3.5 w-3.5" />Share via WhatsApp</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
                 {otherSharing && otherLat != null && otherLng != null && <div className="text-xs text-muted-foreground space-y-1"><p>Last location update: {otherLocationAt ? new Date(otherLocationAt).toLocaleString() : 'Time unavailable'}</p><a className="text-primary underline" href={`https://www.google.com/maps?q=${otherLat},${otherLng}`} target="_blank" rel="noreferrer">Open shared location in Google Maps</a></div>}
                 <Button size="sm" variant="outline" onClick={() => closeSession(false)} disabled={busy}>End safety session</Button>
               </div>
