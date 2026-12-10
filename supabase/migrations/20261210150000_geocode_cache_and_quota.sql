@@ -59,9 +59,18 @@ BEGIN
   DO UPDATE SET request_count = public.geocode_usage.request_count + 1
   RETURNING request_count INTO v_count;
 
+  -- Opportunistic housekeeping once per minute, without a separate paid scheduler.
+  IF p_bucket_key = 'global:second'
+     AND mod(floor(extract(epoch FROM clock_timestamp()))::bigint, 60) = 0 THEN
+    DELETE FROM public.geocode_usage
+      WHERE bucket_start < clock_timestamp() - interval '2 days';
+    DELETE FROM public.geocode_cache
+      WHERE expires_at < clock_timestamp() - interval '7 days';
+  END IF;
+
   RETURN v_count;
 END;
-$$;
+$;
 
 REVOKE ALL ON FUNCTION public.consume_geocode_quota(text, integer, integer)
   FROM PUBLIC, anon, authenticated;
