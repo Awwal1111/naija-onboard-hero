@@ -107,6 +107,84 @@ BEGIN
 END;
 $$;
 
+
+-- Once both participants have confirmed the meeting point, it is locked.
+-- A participant who has marked their work complete cannot reopen or alter it.
+CREATE OR REPLACE FUNCTION public.set_physical_work_meeting_point(
+  p_session_id uuid,
+  p_meeting_point text,
+  p_lat double precision DEFAULT NULL,
+  p_lng double precision DEFAULT NULL
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+AS $
+DECLARE
+  v_actor uuid := auth.uid();
+BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'Sign in required'; END IF;
+  IF length(btrim(coalesce(p_meeting_point, ''))) NOT BETWEEN 3 AND 300 THEN
+    RAISE EXCEPTION 'Enter a clear meeting point or landmark';
+  END IF;
+  IF (p_lat IS NULL) <> (p_lng IS NULL)
+     OR (p_lat IS NOT NULL AND (p_lat NOT BETWEEN -90 AND 90 OR p_lng NOT BETWEEN -180 AND 180)) THEN
+    RAISE EXCEPTION 'Invalid map coordinates';
+  END IF;
+
+  UPDATE public.physical_work_safety_sessions
+  SET meeting_point = btrim(p_meeting_point), meeting_lat = p_lat, meeting_lng = p_lng,
+      meeting_set_by = v_actor,
+      client_confirmed_at = CASE WHEN client_id = v_actor THEN now() ELSE NULL END,
+      artisan_confirmed_at = CASE WHEN artisan_id = v_actor THEN now() ELSE NULL END,
+      client_sharing_enabled = false, artisan_sharing_enabled = false,
+      client_lat = NULL, client_lng = NULL, client_location_updated_at = NULL,
+      artisan_lat = NULL, artisan_lng = NULL, artisan_location_updated_at = NULL,
+      status = 'meeting_pending', updated_at = now()
+  WHERE id = p_session_id AND v_actor IN (client_id, artisan_id)
+    AND status = 'meeting_pending'
+    AND client_work_completed_at IS NULL AND artisan_work_completed_at IS NULL;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Meeting point can only be changed before both parties confirm'; END IF;
+  RETURN jsonb_build_object('success', true);
+END;
+$;
+
+-- Do not permit a completed participant to resume location sharing by calling
+-- the RPC directly after the UI has hidden the control.
+CREATE OR REPLACE FUNCTION public.update_physical_work_location(
+  p_session_id uuid,
+  p_enabled boolean,
+  p_lat double precision DEFAULT NULL,
+  p_lng double precision DEFAULT NULL
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+AS $
+DECLARE
+  v_actor uuid := auth.uid();
+BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'Sign in required'; END IF;
+  IF p_enabled AND (p_lat IS NULL OR p_lng IS NULL
+      OR p_lat NOT BETWEEN -90 AND 90 OR p_lng NOT BETWEEN -180 AND 180) THEN
+    RAISE EXCEPTION 'Valid coordinates are required to share location';
+  END IF;
+
+  UPDATE public.physical_work_safety_sessions
+  SET client_sharing_enabled = CASE WHEN client_id = v_actor THEN p_enabled ELSE client_sharing_enabled END,
+      artisan_sharing_enabled = CASE WHEN artisan_id = v_actor THEN p_enabled ELSE artisan_sharing_enabled END,
+      client_lat = CASE WHEN client_id = v_actor AND p_enabled THEN p_lat WHEN client_id = v_actor THEN NULL ELSE client_lat END,
+      client_lng = CASE WHEN client_id = v_actor AND p_enabled THEN p_lng WHEN client_id = v_actor THEN NULL ELSE client_lng END,
+      client_location_updated_at = CASE WHEN client_id = v_actor AND p_enabled THEN now() WHEN client_id = v_actor THEN NULL ELSE client_location_updated_at END,
+      artisan_lat = CASE WHEN artisan_id = v_actor AND p_enabled THEN p_lat WHEN artisan_id = v_actor THEN NULL ELSE artisan_lat END,
+      artisan_lng = CASE WHEN artisan_id = v_actor AND p_enabled THEN p_lng WHEN artisan_id = v_actor THEN NULL ELSE artisan_lng END,
+      artisan_location_updated_at = CASE WHEN artisan_id = v_actor AND p_enabled THEN now() WHEN artisan_id = v_actor THEN NULL ELSE artisan_location_updated_at END,
+      updated_at = now()
+  WHERE id = p_session_id AND v_actor IN (client_id, artisan_id)
+    AND status = 'ready'
+    AND CASE WHEN client_id = v_actor THEN client_work_completed_at
+             ELSE artisan_work_completed_at END IS NULL;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Active participant confirmation is required before sharing'; END IF;
+  RETURN jsonb_build_object('success', true, 'sharing_enabled', p_enabled);
+END;
+$;
+
 REVOKE ALL ON FUNCTION public.record_physical_work_checkin(uuid, timestamptz, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.record_physical_work_checkin(uuid, timestamptz, boolean) TO authenticated;
 
