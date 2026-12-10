@@ -9,7 +9,8 @@ ALTER TABLE public.job_posts
   ADD COLUMN IF NOT EXISTS location_locality text,
   ADD COLUMN IF NOT EXISTS location_latitude double precision,
   ADD COLUMN IF NOT EXISTS location_longitude double precision,
-  ADD COLUMN IF NOT EXISTS location_source text;
+  ADD COLUMN IF NOT EXISTS location_source text,
+  ADD COLUMN IF NOT EXISTS location_attribution jsonb;
 ALTER TABLE public.jobs_services
   ADD COLUMN IF NOT EXISTS location text,
   ADD COLUMN IF NOT EXISTS location_country_code text,
@@ -19,7 +20,8 @@ ALTER TABLE public.jobs_services
   ADD COLUMN IF NOT EXISTS location_locality text,
   ADD COLUMN IF NOT EXISTS location_latitude double precision,
   ADD COLUMN IF NOT EXISTS location_longitude double precision,
-  ADD COLUMN IF NOT EXISTS location_source text;
+  ADD COLUMN IF NOT EXISTS location_source text,
+  ADD COLUMN IF NOT EXISTS location_attribution jsonb;
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'job_posts_listing_coordinates_valid') THEN
