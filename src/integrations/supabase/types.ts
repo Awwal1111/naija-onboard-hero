@@ -3566,8 +3566,6 @@ export type Database = {
           expert_signed_at: string | null
           hourly_rate: number | null
           id: string
-          in_person_client_confirmed_at: string | null
-          in_person_expert_confirmed_at: string | null
           job_application_id: string | null
           job_post_id: string | null
           pdf_url: string | null
@@ -3597,8 +3595,6 @@ export type Database = {
           expert_signed_at?: string | null
           hourly_rate?: number | null
           id?: string
-          in_person_client_confirmed_at?: string | null
-          in_person_expert_confirmed_at?: string | null
           job_application_id?: string | null
           job_post_id?: string | null
           pdf_url?: string | null
@@ -3627,8 +3623,6 @@ export type Database = {
           expert_signed_at?: string | null
           hourly_rate?: number | null
           id?: string
-          in_person_client_confirmed_at?: string | null
-          in_person_expert_confirmed_at?: string | null
           job_application_id?: string | null
           job_post_id?: string | null
           pdf_url?: string | null
@@ -4232,7 +4226,6 @@ export type Database = {
           title: string
           updated_at: string
           user_id: string
-          work_mode: string
         }
         ComputedFields: never
         Insert: {
@@ -4255,7 +4248,6 @@ export type Database = {
           title: string
           updated_at?: string
           user_id: string
-          work_mode?: string
         }
         Update: {
           applications_count?: number | null
@@ -4277,7 +4269,6 @@ export type Database = {
           title?: string
           updated_at?: string
           user_id?: string
-          work_mode?: string
         }
         Relationships: []
       }
@@ -9518,7 +9509,7 @@ export type Database = {
         }[]
       }
       get_personalized_gigs: {
-        Args: { p_community?: string; p_limit?: number; p_offset?: number; p_state?: string; p_user_id: string }
+        Args: { p_limit?: number; p_offset?: number; p_user_id: string }
         Returns: {
           average_rating: number
           boost_amount: number
@@ -9537,8 +9528,6 @@ export type Database = {
           seller_picture: string
           seller_rating: number
           seller_state: string
-          seller_lga: string | null
-          seller_area: string | null
           status: string
           title: string
         }[]
