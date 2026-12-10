@@ -166,16 +166,20 @@ Deno.serve(async (req) => {
       providerUrl.searchParams.set("lang", "en");
     }
 
-    // Per-user and shared provider guardrails. Four calls/second leaves headroom
-    // below Geoapify's published five-requests/second free-tier limit.
-    const allowed = await consumeQuota(`user:${userId}:minute`, 60, 20)
-      && await consumeQuota(`user:${userId}:day`, 86400, 100)
-      && await consumeQuota("global:second", 1, 4);
-    if (!allowed) return json({ error: "Location search is busy. Please wait a moment and try again." }, 429);
+    // Per-user limits also apply to cache hits, preventing one account from
+    // flooding the function while keeping shared provider capacity for misses.
+    const userAllowed = await consumeQuota(`user:${userId}:minute`, 60, 20)
+      && await consumeQuota(`user:${userId}:day`, 86400, 100);
+    if (!userAllowed) return json({ error: "You've reached the location search limit. Please try again later." }, 429);
 
     const cacheKey = await sha256(cacheIdentity);
     const cached = await loadCached(cacheKey);
     if (cached) return json({ results: cached, cached: true });
+
+    // Apply the shared upstream quota only to cache misses. Four requests per
+    // second leaves headroom below Geoapify's published five-requests/second limit.
+    const providerAllowed = await consumeQuota("global:second", 1, 4);
+    if (!providerAllowed) return json({ error: "Location search is busy. Please wait a moment and try again." }, 429);
 
     if (!GEOAPIFY_API_KEY) {
       return json({ error: "Location search is being configured. You can still enter the place name manually." }, 503);
@@ -193,7 +197,7 @@ Deno.serve(async (req) => {
     const payload = await upstream.json();
     const rawResults = Array.isArray(payload.results) ? payload.results : [];
     const places = rawResults.map((item: Record<string, any>) => toPlace(item)).filter(Boolean) as Place[];
-    await saveCached(cacheKey, places, body.action === "reverse" ? 30 : 30);
+    await saveCached(cacheKey, places, 30);
     return json({ results: places, cached: false });
   } catch (error) {
     if (error instanceof Error && error.message === "quota_unavailable") {
