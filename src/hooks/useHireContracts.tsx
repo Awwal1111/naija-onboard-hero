@@ -15,6 +15,7 @@ export interface HireContract {
   pdf_url: string | null; cancellation_reason: string | null; created_at: string;
   completed_at: string | null; cancelled_at: string | null;
   revision_number?: number; change_request?: string | null;
+  in_person_client_confirmed_at?: string | null; in_person_expert_confirmed_at?: string | null;
 }
 export interface ContractRevision {
   id: string; revision_number: number; title: string; scope: string;
