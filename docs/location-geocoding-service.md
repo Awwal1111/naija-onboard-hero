@@ -15,9 +15,10 @@ The initial provider adapter uses Geoapify's forward and reverse geocoding APIs.
 ## Guardrails
 - Supabase JWT verification is enabled for the function and the handler also resolves the user with `auth.getUser`.
 - User limits: 20 requests/minute and 100/day.
-- Shared provider limit: 4 requests/second, leaving headroom below the published Geoapify free-tier rate.
+- Shared provider limit: 4 requests/second and 2,500 uncached calls/day, leaving headroom below the published Geoapify free-tier limits.
 - Cache keys are SHA-256 hashes; raw search text is not stored as a cache key.
 - Search results are reduced to locality/city/region/country labels and coordinates rounded to two decimal places.
+- Each selected provider result retains its datasource attribution, source URL, and license in the listing's `location_attribution` JSON field; the picker also shows the attribution.
 - Reverse lookup rounds coordinates before sending them to the provider.
 - Cached responses are reused for 30 days.
 - If the provider key is not configured or the provider is unavailable, the UI can still accept a manually entered place name.
