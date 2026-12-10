@@ -4039,6 +4039,7 @@ export type Database = {
           location_latitude: number | null
           location_longitude: number | null
           location_source: string | null
+          location_attribution: Json | null
           moderated_at: string | null
           moderated_by: string | null
           moderation_note: string | null
@@ -4092,6 +4093,7 @@ export type Database = {
           location_latitude?: number | null
           location_longitude?: number | null
           location_source?: string | null
+          location_attribution?: Json | null
           moderated_at?: string | null
           moderated_by?: string | null
           moderation_note?: string | null
@@ -4246,6 +4248,7 @@ export type Database = {
           location_latitude: number | null
           location_longitude: number | null
           location_source: string | null
+          location_attribution: Json | null
           applications_count: number | null
           average_rating: number | null
           boost_amount: number | null
@@ -4278,6 +4281,7 @@ export type Database = {
           location_latitude?: number | null
           location_longitude?: number | null
           location_source?: string | null
+          location_attribution?: Json | null
           applications_count?: number | null
           average_rating?: number | null
           boost_amount?: number | null
