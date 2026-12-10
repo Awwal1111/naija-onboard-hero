@@ -35,10 +35,20 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
   const [meetingPoint, setMeetingPoint] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [eligible, setEligible] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('physical_work_safety_sessions')
+    if (sourceType === 'job_application') {
+      const { data: application, error: applicationError } = await (supabase as any).from('job_post_applications')
+        .select('job_post_id').eq('id', sourceId).maybeSingle();
+      if (applicationError || !application?.job_post_id) { setEligible(false); setLoading(false); return; }
+      const { data: job, error: jobError } = await (supabase as any).from('job_posts')
+        .select('job_type').eq('id', application.job_post_id).maybeSingle();
+      if (jobError || !['onsite', 'hybrid'].includes(job?.job_type)) { setEligible(false); setLoading(false); return; }
+    }
+    setEligible(true);
+    const { data, error } = await (supabase as any).from('physical_work_safety_sessions')
       .select('*').eq('source_type', sourceType).eq('source_id', sourceId).maybeSingle();
     if (error) {
       toast({ title: 'Safety details unavailable', description: error.message, variant: 'destructive' });
@@ -128,6 +138,8 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
   const otherLat = isClient ? session?.artisan_lat : session?.client_lat;
   const otherLng = isClient ? session?.artisan_lng : session?.client_lng;
 
+  if (!eligible) return null;
+
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -167,7 +179,7 @@ export default function PhysicalWorkSafetyPanel({ sourceType, sourceId, currentU
                   <Navigation className="h-4 w-4 mr-2" />{mySharing ? 'Stop sharing my location' : 'Share my current location'}
                 </Button>
                 <p className="text-xs text-muted-foreground">{otherSharing ? 'The other person has enabled sharing.' : 'The other person has not shared a location.'}</p>
-                {otherSharing && otherLat != null && otherLng != null && <p className="text-xs text-muted-foreground">Last location update: {otherLocationAt ? new Date(otherLocationAt).toLocaleString() : 'Time unavailable'} · {otherLat.toFixed(5)}, {otherLng.toFixed(5)}</p>}
+                {otherSharing && otherLat != null && otherLng != null && <div className="text-xs text-muted-foreground space-y-1"><p>Last location update: {otherLocationAt ? new Date(otherLocationAt).toLocaleString() : 'Time unavailable'}</p><a className="text-primary underline" href={`https://www.google.com/maps?q=${otherLat},${otherLng}`} target="_blank" rel="noreferrer">Open shared location in Google Maps</a></div>}
               </div>
             )}
           </>
