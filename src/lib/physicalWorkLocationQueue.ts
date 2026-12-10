@@ -36,7 +36,7 @@ const openDatabase = () =>
       db.onversionchange = () => db.close();
       resolve(db);
     };
-    request.onerror = () => reject(request.error || new Error('Could not open secure offline storage'));
+    request.onerror = () => reject(request.error || new Error('Could not open offline location storage'));
     request.onblocked = () => reject(new Error('Offline storage is busy; close other NaijaLancers tabs and retry'));
   });
 
