@@ -74,6 +74,8 @@ export const QuidaxMasterWalletCashout = ({ open, onOpenChange }: Props) => {
     if (!open || !user) return
     let cancelled = false
     setLimitsLoading(true)
+    setMinimumNgn(null)
+    setBanks([])
     setPinStatus('loading')
     void (async () => {
       try {
