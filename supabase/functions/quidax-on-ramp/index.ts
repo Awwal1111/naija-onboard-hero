@@ -169,6 +169,8 @@ Deno.serve(async (req: Request) => {
             !Number.isFinite(quotedAt) || Date.now() - quotedAt > 60000 || Date.now() < quotedAt) {
           return json({ error: "Your naira estimate expired or the amount is invalid. Please get a fresh estimate." }, 400);
         }
+        const allowedNetworks = new Set(["celo", "polygon", "erc20", "bep20", "lsk", "solana", "base", "ton", "trc20"]);
+        if (!allowedNetworks.has(network)) return json({ error: "Unsupported settlement network." }, 400);
         if (!QUIDAX_PUBLIC_KEY || !QUIDAX_PRIVATE_KEY) return json({ error: "Quidax Ramp is not configured." }, 503);
         const getQuote = async (tokenAmount: number) => {
           const quoteUrl = new URL(`${QUIDAX_BASE_URL}/purchase_quotes/sell`);
@@ -205,6 +207,9 @@ Deno.serve(async (req: Request) => {
             if (Math.abs(1 - ratio) <= 0.005) { converged = true; break; }
             if (attempt === 3) break;
             freshTokenAmount *= ratio;
+            if (!Number.isFinite(freshTokenAmount) || freshTokenAmount <= 0 || freshTokenAmount > 100000) {
+              return json({ error: "This naira amount is outside Quidax's current sell limits." }, 400);
+            }
           }
           if (!converged || !freshQuote) {
             return json({ error: "Quidax could not refresh an estimate close enough to your requested amount. Please try again." }, 422);
@@ -228,7 +233,7 @@ Deno.serve(async (req: Request) => {
           quidax_data: {
             provider: "quidax_widget", mode: "sell", network,
             requested_fiat_amount: targetNgn, quoted_token_amount: freshTokenAmount,
-            quoted_fiat_amount: freshNgn, quote_fee_ngn: Number(quoteData?.data?.fee ?? 0),
+            quoted_fiat_amount: freshNgn, quote_fee_ngn: freshQuote.fee,
             quote_verified_at: new Date().toISOString(), created_at: new Date().toISOString(),
             amount_pending_from_provider: true,
           },
