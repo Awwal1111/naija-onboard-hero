@@ -130,7 +130,7 @@ Deno.serve(async (req: Request) => {
           }
           let quote = unit;
           let converged = false;
-          for (let attempt = 0; attempt < 4; attempt++) {
+          for (let attempt = 0; attempt < 3; attempt++) {
             tokenAmount = Number(tokenAmount.toFixed(8));
             quote = await getQuote(tokenAmount);
             const ratio = targetNgn / quote.payout;
@@ -138,7 +138,7 @@ Deno.serve(async (req: Request) => {
               converged = true;
               break;
             }
-            if (attempt === 3) break;
+            if (attempt === 2) break;
             tokenAmount *= ratio;
             if (!Number.isFinite(tokenAmount) || tokenAmount <= 0 || tokenAmount > 100000) {
               return json({ error: "This naira amount is outside Quidax's current sell limits." }, 400);
