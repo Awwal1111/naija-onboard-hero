@@ -266,7 +266,13 @@ serve(async (req) => {
         .eq("reference", ref).eq("user_id", user.id).eq("transaction_type", "off_ramp").maybeSingle();
       if (rowErr || !row) throw new Error("Withdrawal request not found.");
       if (row.status === "processing" || row.status === "completed") {
-        return reply({ success: true, already_processing: true, tx_hash: row.quidax_data?.tx_hash ?? null });
+        return reply({
+          success: false,
+          already_processing: true,
+          reconciliation_required: true,
+          status: row.status,
+          tx_hash: row.quidax_data?.tx_hash ?? null,
+        }, 202);
       }
       if (row.status !== "awaiting_confirmation") throw new Error("This withdrawal is not ready for confirmation.");
       const qd = row.quidax_data || {};
@@ -291,9 +297,16 @@ serve(async (req) => {
       try {
         const check = await provider(`/off_ramp_transaction/${encodeURIComponent(ref)}`);
         const t = check?.data;
+        const providerAddress = t?.crypto_deposit?.address;
+        const providerFromAmount = Number(t?.from_amount);
+        const providerNetwork = String(t?.network || t?.crypto_deposit?.network || "celo").toLowerCase();
         if (t?.merchant_reference !== ref || t?.status !== "pending" ||
+            (Number.isFinite(providerFromAmount) && Math.abs(providerFromAmount - Number(amount)) > 0.000001) ||
+            (providerNetwork && providerNetwork !== "celo") ||
+            (typeof providerAddress === "string" && ethers.isAddress(providerAddress) &&
+              ethers.getAddress(providerAddress) !== ethers.getAddress(address)) ||
             t?.crypto_deposit?.tx_hash || t?.crypto_deposit?.transaction_hash) {
-          throw new Error("Quidax transaction state requires manual review. No transfer was sent.");
+          throw new Error("Quidax transaction state or deposit address requires manual review. No transfer was sent.");
         }
       } catch (e) {
         await db.from("quidax_transactions").update({ status: "awaiting_confirmation" })
@@ -307,7 +320,8 @@ serve(async (req) => {
       reserved = true;
 
       const metadata = { provider: "quidax", merchant_reference: ref, usdt_amount: amount,
-        ngn_payout: payout, nc_reserved: nc, wallet_source: "master_wallet", network: "celo" };
+        ngn_payout: payout, nc_reserved: nc, wallet_source: "master_wallet", network: "celo",
+        reservation_reference: reservationRef };
       const { data: oldLedger, error: lookupErr } = await db.from("wallet_transactions")
         .select("id,status").eq("user_id", user.id).eq("reference", ref)
         .eq("kind", "quidax_sell_pending").maybeSingle();
@@ -345,12 +359,29 @@ serve(async (req) => {
         throw new Error("The master wallet needs more CELO for network fees before this withdrawal can proceed.");
       }
 
+      // Persist the reservation reference and amount before the broadcast attempt.
+      // If the RPC times out after accepting the transaction, support can reconcile
+      // the exact reservation even when no hash was returned to this function.
+      const submittingData = {
+        ...qd,
+        reservation_reference: reservationRef,
+        nc_reserved: nc,
+        transfer_state: "submitting",
+        transfer_attempted_at: new Date().toISOString(),
+        payout_source: "naijalancers_master_wallet",
+      };
+      const { error: submittingSaveError } = await db.from("quidax_transactions").update({
+        quidax_data: submittingData,
+        updated_at: new Date().toISOString(),
+      }).eq("id", row.id);
+      if (submittingSaveError) throw new Error("Could not safely persist the withdrawal reservation before sending.");
+
       // A broadcast timeout can be ambiguous. Once attempted, never auto-refund.
       transferAttempted = true;
       const tx = await token.transfer(ethers.getAddress(address), wei);
       transferHash = tx.hash;
 
-      const sentData = { ...qd, reservation_reference: reservationRef, nc_reserved: nc,
+      const sentData = { ...submittingData,
         tx_hash: transferHash, transfer_state: "broadcast", payout_source: "naijalancers_master_wallet" };
       const { error: hashError } = await db.from("quidax_transactions").update({
         tx_hash: transferHash, quidax_data: sentData, updated_at: new Date().toISOString(),
