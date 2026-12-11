@@ -13,7 +13,6 @@ import { supabase } from '@/integrations/supabase/client'
 import { toast } from 'sonner'
 
 const MIN_BUY_AMOUNT_NGN = 3000
-const MIN_SELL_AMOUNT_NGN = 3200
 
 interface QuidaxRampWidgetProps {
   open: boolean
