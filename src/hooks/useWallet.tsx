@@ -204,7 +204,8 @@ export const useWallet = () => {
         metadata: { provider: 'quidax', provider_reference: qt.reference, token: qt.token, token_amount: qt.token_amount, fiat_amount: qt.fiat_amount, fiat_currency: qt.fiat_currency, quidax_data: qt.quidax_data }
       }))
 
-      const all = [...(walletData || []), ...cryptoAsWallet, ...quidaxAsWallet]
+      const walletAsNc: WalletTransaction[] = (walletData || []).map((tx: any) => ({ ...tx, currency: 'NC' }))
+      const all = [...walletAsNc, ...cryptoAsWallet, ...quidaxAsWallet]
       // References are labels, not unique identifiers. Keep distinct rows even when
       // two legitimate transactions share the same reference text.
       const unique = all.filter((tx, i, self) => self.findIndex((t) => t.id === tx.id) === i)
@@ -287,7 +288,8 @@ export const useWallet = () => {
       status: qt.status, created_at: qt.created_at, currency: 'NGN',
       metadata: { provider: 'quidax', provider_reference: qt.reference, token: qt.token, token_amount: qt.token_amount, fiat_amount: qt.fiat_amount, fiat_currency: qt.fiat_currency, quidax_data: qt.quidax_data }
     }))
-    const allRows = [...walletRows, ...cryptoAsWallet, ...quidaxAsWallet]
+    const walletAsNc: WalletTransaction[] = walletRows.map((tx: any) => ({ ...tx, currency: 'NC' }))
+    const allRows = [...walletAsNc, ...cryptoAsWallet, ...quidaxAsWallet]
       .filter((tx, i, all) => all.findIndex((row) => row.id === tx.id) === i)
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     txCache.set(user.id, { data: allRows, ts: Date.now() })
