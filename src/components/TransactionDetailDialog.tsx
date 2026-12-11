@@ -186,7 +186,7 @@ export const TransactionDetailDialog: React.FC<TransactionDetailDialogProps> = (
           <div className="text-center py-6 bg-accent/50 rounded-xl">
             <p className="text-sm text-muted-foreground mb-2">Amount</p>
             <p className={`text-4xl font-bold ${isCredit ? 'text-green-500' : 'text-red-500'}`}>
-              {isCredit ? '+' : '-'}{formatNCDisplay(Math.abs(transaction.amount))}
+              {transaction.currency === 'NGN' ? '₦' + Math.abs(transaction.amount).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : (isCredit ? '+' : '-') + formatNCDisplay(Math.abs(transaction.amount))}
             </p>
             <p className="text-xs text-muted-foreground mt-2">
               {formatTransactionType(transaction.kind)}
