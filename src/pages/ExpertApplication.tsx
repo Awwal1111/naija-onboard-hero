@@ -205,10 +205,15 @@ const ExpertApplication = () => {
       navigate('/profile')
     } catch (error) {
       console.error('Error submitting application:', error)
+      // 23505: the database refused a second application (already under review or approved).
+      const duplicate = (error as { code?: string } | null)?.code === '23505'
+      if (duplicate) setExisting({ status: 'pending', admin_feedback: null })
       toast({
-        title: "Submission Failed",
-        description: "Failed to submit your application. Please try again.",
-        variant: "destructive"
+        title: duplicate ? "Application already submitted" : "Submission Failed",
+        description: duplicate
+          ? "You already have an expert application under review or approved. You do not need to apply again."
+          : "Failed to submit your application. Please try again.",
+        variant: duplicate ? "default" : "destructive"
       })
     } finally {
       setLoading(false)
