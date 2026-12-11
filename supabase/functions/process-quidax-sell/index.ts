@@ -4,6 +4,7 @@ import { ethers } from "https://esm.sh/ethers@6.13.4";
 import CryptoJS from "https://esm.sh/crypto-js@4.1.1";
 import { assertWithdrawalEligible } from "./withdrawal-eligibility.ts";
 import { reserveWithdrawal, refundWithdrawal, commitWithdrawal } from "./withdrawal-security.ts";
+import { fetchQuidaxSellLimits, fetchQuidaxSellQuote, quoteQuidaxSellForNgn } from "../_shared/quidax-sell-quote.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -60,11 +61,14 @@ function usdt(value: unknown) {
 }
 
 async function quote(amount: string) {
-  const q = new URLSearchParams({ token: "usdt", currency: "ngn", token_amount: amount, token_network: "celo" });
-  const result = await provider("/purchase_quotes/sell?" + q.toString());
-  const payout = Number(result?.data?.to_amount);
-  if (!Number.isFinite(payout) || payout < minNc) throw new Error("This amount is below the minimum cash-out of NC 3,200.");
-  return { payout, fee: Number(result?.data?.fee ?? 0) };
+  const numericAmount = Number(amount);
+  const limits = await fetchQuidaxSellLimits(base, privateKey);
+  if (!Number.isFinite(numericAmount) || numericAmount < limits.min || numericAmount > limits.max) {
+    throw new Error(`Enter a USDT amount between ${limits.min} and ${limits.max}.`);
+  }
+  const result = await fetchQuidaxSellQuote(base, privateKey, numericAmount, "celo");
+  if (result.payout < minNc) throw new Error("This amount is below the NaijaLancers minimum cash-out of NC 3,200.");
+  return result;
 }
 
 async function profile(userId: string) {
@@ -146,9 +150,27 @@ serve(async (req) => {
     }
 
     if (action === "quote") {
+      if (body?.targetNgn !== undefined) {
+        const targetNgn = Number(body.targetNgn);
+        const result = await quoteQuidaxSellForNgn(base, privateKey, targetNgn, "celo");
+        if (result.quote.payout < minNc) throw new Error("This amount is below the NaijaLancers minimum cash-out of NC 3,200.");
+        return reply({
+          requested_ngn: targetNgn, usdt_amount: result.tokenAmount,
+          estimated_ngn: result.quote.payout, fee_ngn: result.quote.fee,
+          minimum_ngn: Math.max(minNc, result.minimumNgn),
+          minimum_token_amount: result.limits.min, maximum_token_amount: result.limits.max,
+          interval: result.limits.interval, network: "celo", quote_is_estimate: true,
+          fee_already_included: true,
+        });
+      }
       const amount = usdt(body?.usdtAmount);
       const q = await quote(amount);
-      return reply({ usdt_amount: amount, estimated_ngn: q.payout, fee_ngn: q.fee, network: "celo", quote_is_estimate: true });
+      const limits = await fetchQuidaxSellLimits(base, privateKey);
+      const minimumQuote = await fetchQuidaxSellQuote(base, privateKey, limits.min, "celo");
+      return reply({ usdt_amount: amount, estimated_ngn: q.payout, fee_ngn: q.fee,
+        minimum_token_amount: limits.min, maximum_token_amount: limits.max,
+        minimum_ngn: Math.max(minNc, minimumQuote.payout), interval: limits.interval, network: "celo",
+        quote_is_estimate: true, fee_already_included: true });
     }
 
     if (action === "prepare") {
