@@ -137,6 +137,15 @@ serve(async (req) => {
     userId = user.id;
     const body = await req.json();
     action = String(body?.action || "");
+    // Custodial merchant access must be explicitly enabled by Quidax before
+    // any merchant off-ramp preparation or master-wallet transfer is allowed.
+    if (action === "prepare" || action === "execute") {
+      return reply({
+        error: "Quidax merchant custodial off-ramp access is not enabled for this integration.",
+        code: "QUIDAX_CUSTODIAL_ACCESS_REQUIRED",
+        withdrawals_enabled: false,
+      }, 503);
+    }
 
     if (action === "get_banks") {
       const data = await provider("/custodial/banks?country=NG");
@@ -146,6 +155,23 @@ serve(async (req) => {
     }
 
     if (action === "quote") {
+      if (body?.ncAmount !== undefined) {
+        const requestedNc = Number(body.ncAmount);
+        if (!Number.isFinite(requestedNc) || requestedNc < minNc || requestedNc > 50_000_000) {
+          throw new Error("Enter a withdrawal amount between NC 3,200 and NC 50,000,000.");
+        }
+        // The customer enters a Naira/NC target. Convert it to a settlement
+        // amount on the server; never expose the crypto amount in the UI.
+        const unitQuote = await provider("/purchase_quotes/sell?" + new URLSearchParams({
+          token: "usdt", currency: "ngn", token_amount: "1", token_network: "celo",
+        }).toString());
+        const ngnPerUsdt = Number(unitQuote?.data?.to_amount);
+        if (!Number.isFinite(ngnPerUsdt) || ngnPerUsdt <= 0) throw new Error("Quidax could not calculate the current naira rate.");
+        const amount = usdt(requestedNc / ngnPerUsdt);
+        const q = await quote(amount);
+        return reply({ requested_nc: requestedNc, usdt_amount: amount, estimated_ngn: q.payout, fee_ngn: q.fee, quote_is_estimate: true });
+      }
+      // Backward compatibility for the currently deployed older widget.
       const amount = usdt(body?.usdtAmount);
       const q = await quote(amount);
       return reply({ usdt_amount: amount, estimated_ngn: q.payout, fee_ngn: q.fee, network: "celo", quote_is_estimate: true });
@@ -154,7 +180,22 @@ serve(async (req) => {
     if (action === "prepare") {
       await assertWithdrawalEligible(db, user.id, user.created_at);
       const p = await profile(user.id);
-      const amount = usdt(body?.usdtAmount);
+      let amount: string;
+      if (body?.ncAmount !== undefined) {
+        const requestedNc = Number(body.ncAmount);
+        if (!Number.isFinite(requestedNc) || requestedNc < minNc || requestedNc > 50_000_000) {
+          throw new Error("Enter a withdrawal amount between NC 3,200 and NC 50,000,000.");
+        }
+        const unitQuote = await provider("/purchase_quotes/sell?" + new URLSearchParams({
+          token: "usdt", currency: "ngn", token_amount: "1", token_network: "celo",
+        }).toString());
+        const ngnPerUsdt = Number(unitQuote?.data?.to_amount);
+        if (!Number.isFinite(ngnPerUsdt) || ngnPerUsdt <= 0) throw new Error("Quidax could not calculate the current naira rate.");
+        amount = usdt(requestedNc / ngnPerUsdt);
+      } else {
+        // Backward compatibility until the Naira-first widget reaches production.
+        amount = usdt(body?.usdtAmount);
+      }
       const bankCode = typeof body?.bankCode === "string" ? body.bankCode.trim() : "";
       const account = typeof body?.accountNumber === "string" ? body.accountNumber.replace(/\s/g, "") : "";
       if (!/^\d{2,8}$/.test(bankCode)) throw new Error("Select a valid Nigerian bank.");
