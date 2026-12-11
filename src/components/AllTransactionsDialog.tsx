@@ -333,7 +333,7 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
                           <p className={`font-semibold text-sm whitespace-nowrap ${
                             isCredit ? 'text-green-500' : 'text-red-500'
                           }`}>
-                            {transaction.currency === 'NGN' ? '₦' + Math.abs(transaction.amount).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : (isCredit ? '+' : '-') + formatNCDisplay(Math.abs(transaction.amount))}
+                            {transaction.currency === 'NGN' ? '-₦' + Math.abs(transaction.amount).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : (isCredit ? '+' : '-') + formatNCDisplay(Math.abs(transaction.amount))}
                           </p>
                         </div>
                         <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
