@@ -127,7 +127,6 @@ const EditGig = lazy(lazyWithRetry(() => import("./pages/EditGig")));
 const Experts = lazy(lazyWithRetry(() => import("./pages/Experts")));
 const ExpertProfile = lazy(lazyWithRetry(() => import("./pages/ExpertProfile")));
 const ExpertApplication = lazy(lazyWithRetry(() => import("./pages/ExpertApplication")));
-const ExpertVerification = lazy(lazyWithRetry(() => import("./pages/ExpertVerification")));
 const ExpertClass = lazy(lazyWithRetry(() => import("./pages/ExpertClass")));
 const ClassRoom = lazy(lazyWithRetry(() => import("./pages/ClassRoom")));
 
@@ -340,7 +339,7 @@ const App = () => (
                 <Route path="/post-job" element={<ProtectedRoute><PostJob /></ProtectedRoute>} />
                 <Route path="/post-gig" element={<ProtectedRoute><PostGig /></ProtectedRoute>} />
                 <Route path="/scan" element={<ProtectedRoute><ScanCode /></ProtectedRoute>} />
-                <Route path="/expert-verification" element={<ProtectedRoute><ExpertVerification /></ProtectedRoute>} />
+                <Route path="/expert-verification" element={<Navigate to="/expert-application" replace />} />
                 <Route path="/expert-class" element={<ProtectedRoute><ExpertClass /></ProtectedRoute>} />
                 <Route path="/expert-class/room/:classId" element={<ProtectedRoute><ClassRoom /></ProtectedRoute>} />
                 <Route path="/my-gigs" element={<ProtectedRoute><MyGigs /></ProtectedRoute>} />
