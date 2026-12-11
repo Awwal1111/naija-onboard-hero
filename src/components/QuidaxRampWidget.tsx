@@ -12,11 +12,11 @@ import { supabase } from '@/integrations/supabase/client'
 import { toast } from 'sonner'
 
 const MIN_BUY_AMOUNT_NGN = 3000
-const MIN_SELL_USDT = 0.1
-const MAX_SELL_USDT = 100000
+const MIN_SELL_NGN = 1000
+const MAX_SELL_NGN = 100000000
 const SELL_NETWORK = 'celo'
 
-interface SellQuote { token_amount: number; network: string; estimated_ngn: number; fee_ngn: number; quoted_at: string; expires_in_seconds: number }
+interface SellQuote { requested_ngn: number; token_amount: number; network: string; estimated_ngn: number; fee_ngn: number; quoted_at: string; expires_in_seconds: number }
 
 interface QuidaxRampWidgetProps {
   open: boolean
@@ -69,14 +69,14 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
 
   const getSellQuote = async () => {
     if (!user) return toast.error('Please log in first')
-    const tokenAmount = Number(amount)
-    if (!Number.isFinite(tokenAmount) || tokenAmount < MIN_SELL_USDT || tokenAmount > MAX_SELL_USDT) {
-      return toast.error(`Enter a USDT amount between ${MIN_SELL_USDT} and ${MAX_SELL_USDT.toLocaleString('en-NG')}.`)
+    const targetNgn = Number(amount)
+    if (!Number.isFinite(targetNgn) || targetNgn < MIN_SELL_NGN || targetNgn > MAX_SELL_NGN) {
+      return toast.error(`Enter a naira amount between ₦${MIN_SELL_NGN.toLocaleString('en-NG')} and ₦${MAX_SELL_NGN.toLocaleString('en-NG')}.`)
     }
     setLoading(true)
     try {
       const { data, error } = await supabase.functions.invoke('quidax-on-ramp', {
-        body: { action: 'get_sell_quote', tokenAmount, network: SELL_NETWORK },
+        body: { action: 'get_sell_quote', targetNgn, network: SELL_NETWORK },
       })
       if (error) throw error
       if (data?.error || !Number.isFinite(Number(data?.estimated_ngn))) throw new Error(data?.error || 'Live naira quote unavailable')
@@ -101,7 +101,8 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
       const { data, error } = await supabase.functions.invoke('quidax-on-ramp', {
         body: {
           action: 'create_sell_widget_session',
-          tokenAmount: Number(amount),
+          targetNgn: Number(amount),
+          tokenAmount: sellQuote.token_amount,
           network: SELL_NETWORK,
           estimatedNgn: sellQuote.estimated_ngn,
           quotedAt: sellQuote.quoted_at,
@@ -110,7 +111,7 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
       if (error && (data?.code !== 'QUOTE_CHANGED')) throw error
       if (data?.code === 'QUOTE_CHANGED') {
         setSellQuote({
-          token_amount: Number(amount), network: SELL_NETWORK,
+          requested_ngn: Number(amount), token_amount: sellQuote.token_amount, network: SELL_NETWORK,
           estimated_ngn: Number(data.estimated_ngn), fee_ngn: Number(data.fee_ngn || 0),
           quoted_at: data.quoted_at, expires_in_seconds: 60,
         })
@@ -215,7 +216,7 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
           <DialogDescription>
             {mode === 'buy'
               ? 'Pay through Quidax using a supported Naira payment method.'
-              : 'Enter the USDT amount and see your estimated naira payout before continuing.'}
+              : 'Enter your naira payout amount and review the live estimate before continuing.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -242,15 +243,15 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
             ) : (
               <>
                 <div className="space-y-2">
-                  <Label htmlFor="quidax-sell-amount">USDT amount to sell</Label>
+                  <Label htmlFor="quidax-sell-amount">How much do you want to receive?</Label>
                   <div className="relative">
                     <Input id="quidax-sell-amount" type="number" inputMode="decimal"
-                      min={MIN_SELL_USDT} max={MAX_SELL_USDT} step="0.01"
+                      min={MIN_SELL_NGN} max={MAX_SELL_NGN} step="100"
                       value={amount} onChange={(e) => { setAmount(e.target.value); setSellQuote(null) }}
-                      placeholder="Enter USDT amount" />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">USDT</span>
+                      placeholder="Enter amount in naira" />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">NGN</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">Choose the amount of USDT you want to sell. Your NaijaLancers NC balance is not used.</p>
+                  <p className="text-xs text-muted-foreground">Enter your target bank payout in naira. Quidax calculates the live crypto amount in the background.</p>
                 </div>
                 <div className="rounded-lg border p-3 space-y-2">
                   <div className="flex items-center justify-between text-sm">
