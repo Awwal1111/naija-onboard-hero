@@ -147,7 +147,7 @@ export const useWallet = () => {
   const fetchTransactions = async (force = false) => {
     if (!user) return
     const cached = txCache.get(user.id)
-    if (cached && Date.now() - cached.ts < WALLET_TTL_MS) {
+    if (!force && cached && Date.now() - cached.ts < WALLET_TTL_MS) {
       setTransactions(cached.data)
       return
     }
