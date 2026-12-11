@@ -28,6 +28,8 @@ const ExpertApplication = () => {
   const { states, lgas, loadingStates, loadingLGAs, fetchLGAs } = useNigerianStates()
   
   const [loading, setLoading] = useState(false)
+  // The member's latest application, so we can show where it stands instead of a blank form.
+  const [existing, setExisting] = useState<{ status: string; admin_feedback: string | null } | null>(null)
   const [showCustomSkill, setShowCustomSkill] = useState(false)
   const [formData, setFormData] = useState({
     full_name: '',
@@ -45,6 +47,22 @@ const ExpertApplication = () => {
   })
 
   const isNigeria = formData.country === 'Nigeria'
+
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    supabase
+      .from('expert_applications')
+      .select('status, admin_feedback')
+      .eq('user_id', user.id)
+      .order('submitted_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active && data) setExisting(data as { status: string; admin_feedback: string | null })
+      })
+    return () => { active = false }
+  }, [user])
 
   // Pre-fill from profile
   useEffect(() => {
@@ -145,6 +163,14 @@ const ExpertApplication = () => {
       return
     }
 
+    if (existing?.status === 'pending' || existing?.status === 'approved') {
+      toast({
+        title: existing.status === 'approved' ? 'Already an expert' : 'Application already submitted',
+        description: existing.status === 'approved' ? 'Your expert application was approved.' : 'We are reviewing your application.',
+      })
+      return
+    }
+
     setLoading(true)
 
     try {
@@ -179,10 +205,15 @@ const ExpertApplication = () => {
       navigate('/profile')
     } catch (error) {
       console.error('Error submitting application:', error)
+      // 23505: the database refused a second application (already under review or approved).
+      const duplicate = (error as { code?: string } | null)?.code === '23505'
+      if (duplicate) setExisting({ status: 'pending', admin_feedback: null })
       toast({
-        title: "Submission Failed",
-        description: "Failed to submit your application. Please try again.",
-        variant: "destructive"
+        title: duplicate ? "Application already submitted" : "Submission Failed",
+        description: duplicate
+          ? "You already have an expert application under review or approved. You do not need to apply again."
+          : "Failed to submit your application. Please try again.",
+        variant: duplicate ? "default" : "destructive"
       })
     } finally {
       setLoading(false)
@@ -211,7 +242,7 @@ const ExpertApplication = () => {
       <div className="px-6 py-6">
         <div className="mb-4">
           <h1 className="text-2xl font-bold text-text-primary mb-2">Apply for Expert Status</h1>
-          <p className="text-text-secondary">Complete this application to become a verified expert on NaijaLancers</p>
+          <p className="text-text-secondary">Complete this application to become a verified expert on NaijaLancers. Applying is free.</p>
         </div>
         <div className="mb-6 space-y-2">
           <BlogTip
@@ -227,7 +258,27 @@ const ExpertApplication = () => {
         </div>
 
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        {existing?.status === 'approved' && (
+          <div className="mb-6 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+            <p className="font-semibold">You are an approved expert.</p>
+            <p>Your expert application was approved. No fee is needed. Keep your profile and gigs up to date to get hired.</p>
+          </div>
+        )}
+        {existing?.status === 'pending' && (
+          <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="font-semibold">Your application is under review.</p>
+            <p>You do not need to submit again or pay anything. We will notify you when it is reviewed.</p>
+          </div>
+        )}
+        {existing?.status === 'rejected' && (
+          <div className="mb-6 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
+            <p className="font-semibold">Your last application was not approved.</p>
+            {existing.admin_feedback && <p>Reviewer note: {existing.admin_feedback}</p>}
+            <p>You can fix this and apply again below. Applying is free.</p>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className={`space-y-6 ${existing?.status === 'pending' || existing?.status === 'approved' ? 'hidden' : ''}`}>
           {/* Personal Information */}
           <div className="space-y-4">
             <h2 className="text-lg font-semibold text-text-primary">Personal Information</h2>
