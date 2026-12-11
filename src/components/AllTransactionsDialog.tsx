@@ -126,9 +126,7 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
 
   const calculateTotals = () => {
     const credit = filteredTransactions
-      .filter(t => 
-        isCreditTransaction(t)
-      )
+      .filter(t => t.currency !== 'NGN' && isCreditTransaction(t))
       .reduce((sum, t) => sum + Math.abs(t.amount), 0)
 
     const debit = filteredTransactions
