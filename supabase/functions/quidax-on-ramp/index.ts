@@ -36,6 +36,34 @@ serve(async (req) => {
     console.log(`[QUIDAX_ON_RAMP] Action: ${action}, User: ${user.id}`);
 
     switch (action) {
+      case 'create_sell_widget_session': {
+        if (!QUIDAX_PUBLIC_KEY) throw new Error("Quidax Ramp is not configured.");
+        const reference = `NLQW_${user.id.slice(0, 8)}_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`;
+        const { error: insertError } = await supabase.from('quidax_transactions').insert({
+          user_id: user.id,
+          transaction_type: 'off_ramp',
+          reference,
+          fiat_amount: 0,
+          fiat_currency: 'NGN',
+          token: 'USDT',
+          status: 'pending',
+          quidax_data: {
+            provider: 'quidax_widget',
+            mode: 'sell',
+            destination_currency: 'NGN',
+            created_at: new Date().toISOString(),
+            amount_pending_from_provider: true
+          }
+        });
+        if (insertError) {
+          console.error('[QUIDAX_ON_RAMP] Could not create sell widget session:', insertError.message);
+          throw new Error("Could not start your bank cash-out. Please try again.");
+        }
+        return new Response(JSON.stringify({ publicKey: QUIDAX_PUBLIC_KEY, reference }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        });
+      }
+
       case 'get_payment_methods': {
         // GET /api/v1/merchants/payment_methods?currency=ngn&side=on_ramp
         console.log(`[QUIDAX_ON_RAMP] Fetching payment methods...`);
