@@ -111,7 +111,7 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
       if (error && (data?.code !== 'QUOTE_CHANGED')) throw error
       if (data?.code === 'QUOTE_CHANGED') {
         setSellQuote({
-          requested_ngn: Number(amount), token_amount: sellQuote.token_amount, network: SELL_NETWORK,
+          requested_ngn: Number(amount), token_amount: Number(data.token_amount || sellQuote.token_amount), network: SELL_NETWORK,
           estimated_ngn: Number(data.estimated_ngn), fee_ngn: Number(data.fee_ngn || 0),
           quoted_at: data.quoted_at, expires_in_seconds: 60,
         })
