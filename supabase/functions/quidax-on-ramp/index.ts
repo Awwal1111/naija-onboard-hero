@@ -123,7 +123,7 @@ Deno.serve(async (req: Request) => {
         const network = typeof body?.network === "string" ? body.network.toLowerCase() : "celo";
         const allowedNetworks = new Set(["celo", "polygon", "erc20", "bep20", "lsk", "solana", "base", "ton", "trc20"]);
         if (!Number.isFinite(targetNgn) || targetNgn <= 0 || targetNgn > 100000000) {
-          return json({ error: "Enter a naira amount between ₦1,000 and ₦100,000,000." }, 400);
+          return json({ error: "Enter a valid naira amount within the current Quidax sell limits." }, 400);
         }
         if (!allowedNetworks.has(network)) return json({ error: "Unsupported settlement network." }, 400);
         if (!QUIDAX_PRIVATE_KEY) return json({ error: "Quidax quote service is not configured." }, 503);
