@@ -187,7 +187,7 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
   const handleContinue = () => {
     if (!user) return toast.error('Please log in first')
     if (mode === 'buy') return handleBuy()
-    if (!amount || Number(amount) <= 0) return toast.error('Enter a valid USDT amount')
+    if (!amount || Number(amount) < 3200) return toast.error('Minimum withdrawal is NC 3,200')
     handleQuote()
   }
 
@@ -237,7 +237,7 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
                         <Input id="quidax-sell-amount" type="number" min="3200" step="100"
                           className="pl-8" value={amount}
                           onChange={(e) => { setAmount(e.target.value); setQuote(null) }}
-                          placeholder="Enter amount in naira" />
+                          placeholder="Enter the amount you want in your bank" />
                       </div>
                       <p className="text-xs text-muted-foreground">Minimum withdrawal: NC 3,200. Your NC balance will be used for this withdrawal.</p>
                     </div>
@@ -273,7 +273,7 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
                       </BrandButton>
                     ) : (
                       <BrandButton onClick={handlePrepareSell} disabled={loading || !bankCode || accountNumber.length !== 10} className="w-full">
-                        {loading ? 'Preparing cash-out...' : 'Prepare bank cash-out'}
+                        {loading ? 'Preparing cash-out...' : 'Continue'}
                       </BrandButton>
                     )}
                   </>
