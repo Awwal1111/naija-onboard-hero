@@ -1,19 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { BrandButton } from '@/components/ui/brand-button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { ArrowDownUp, Info, ExternalLink } from 'lucide-react'
+import { ArrowDownUp, Info, ExternalLink, ShieldCheck } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/useProfile'
-import { useUserSecrets } from '@/hooks/useUserSecrets'
 import { SecurePinInput } from './SecurePinInput'
 import { supabase } from '@/integrations/supabase/client'
 import { toast } from 'sonner'
 
-const NAIRA_PER_USDT_FALLBACK = 1600
 const MIN_BUY_AMOUNT_NGN = 3000
 const MIN_SELL_AMOUNT_NGN = 3200
 
@@ -22,139 +20,181 @@ interface QuidaxRampWidgetProps {
   onOpenChange: (open: boolean) => void
   mode: 'buy' | 'sell'
 }
+interface Bank { code: string; name: string }
+interface SellQuote { usdt_amount: string; estimated_ngn: number; fee_ngn: number; network: string }
+interface PreparedSell {
+  reference: string
+  usdt_amount: number
+  payout_ngn: number
+  network: string
+  bank_account_last4: string
+}
 
 export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetProps) => {
   const { user } = useAuth()
   const { profile } = useProfile()
-  const { transactionPin } = useUserSecrets()
   const [amount, setAmount] = useState('')
   const [loading, setLoading] = useState(false)
+  const [loadingBanks, setLoadingBanks] = useState(false)
+  const [banks, setBanks] = useState<Bank[]>([])
+  const [bankCode, setBankCode] = useState('')
+  const [accountNumber, setAccountNumber] = useState('')
+  const [quote, setQuote] = useState<SellQuote | null>(null)
+  const [prepared, setPrepared] = useState<PreparedSell | null>(null)
   const [showPinInput, setShowPinInput] = useState(false)
-  const [pendingAmount, setPendingAmount] = useState('')
 
-  const handleContinue = () => {
-    if (!user || !profile) {
-      toast.error('Please log in first')
-      return
+  useEffect(() => {
+    if (!open || mode !== 'sell') return
+    let active = true
+    setLoadingBanks(true)
+    supabase.functions.invoke('process-quidax-sell', { body: { action: 'get_banks' } })
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error || data?.error) throw new Error(data?.error || error?.message || 'Could not load supported banks')
+        setBanks(Array.isArray(data?.banks) ? data.banks : [])
+      })
+      .catch((error: any) => {
+        if (active) {
+          setBanks([])
+          toast.error(error?.message || 'Quidax bank service is not available yet')
+        }
+      })
+      .finally(() => { if (active) setLoadingBanks(false) })
+    return () => { active = false }
+  }, [open, mode])
+
+  useEffect(() => {
+    if (!open) {
+      setQuote(null)
+      setPrepared(null)
+      setShowPinInput(false)
+      setAccountNumber('')
+      setBankCode('')
+      setAmount('')
     }
+  }, [open])
 
-    if (!amount || parseFloat(amount) <= 0) {
-      toast.error('Please enter a valid amount')
-      return
-    }
-
-    const minAmount = mode === 'buy' ? MIN_BUY_AMOUNT_NGN : MIN_SELL_AMOUNT_NGN
-    if (parseFloat(amount) < minAmount) {
-      toast.error(`Minimum ${mode === 'buy' ? 'deposit' : 'cash-out'} is ${mode === 'buy' ? '₦3,000' : '₦3,200'}`)
-      return
-    }
-
-    if (mode === 'sell') {
-      setPendingAmount(amount)
-      setShowPinInput(true)
-      return
-    }
-
-    handleInitializeRamp(amount)
-  }
-
-  const handlePinVerified = (pin: string) => {
-    if (pin !== transactionPin) {
-      toast.error('Incorrect PIN')
-      return
-    }
-    setShowPinInput(false)
-    handleInitializeRamp(pendingAmount)
-  }
-
-  const handleInitializeRamp = async (amountToProcess: string) => {
+  const handleQuote = async () => {
+    if (!user) return toast.error('Please log in first')
+    const value = Number(amount)
+    if (!Number.isFinite(value) || value <= 0) return toast.error('Enter a valid USDT amount')
     setLoading(true)
-
     try {
-      if (!user) throw new Error('Please log in first')
+      const { data, error } = await supabase.functions.invoke('process-quidax-sell', {
+        body: { action: 'quote', usdtAmount: value },
+      })
+      if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      setQuote(data as SellQuote)
+      setPrepared(null)
+    } catch (error: any) {
+      toast.error(error?.message || 'Could not retrieve the Quidax sell quote')
+    } finally {
+      setLoading(false)
+    }
+  }
 
-      // Get wallet address
+  const handlePrepareSell = async () => {
+    if (!quote) return toast.error('Get a fresh Quidax quote first')
+    if (!bankCode) return toast.error('Select your bank')
+    if (!/^\d{10}$/.test(accountNumber.replace(/\s/g, ''))) return toast.error('Enter a valid 10-digit bank account number')
+    setLoading(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('process-quidax-sell', {
+        body: { action: 'prepare', usdtAmount: quote.usdt_amount, bankCode, accountNumber: accountNumber.replace(/\s/g, '') },
+      })
+      if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      setPrepared(data as PreparedSell)
+      setShowPinInput(false)
+      toast.success('Cash-out prepared. Review the final amount before confirming.')
+    } catch (error: any) {
+      toast.error(error?.message || 'Could not prepare the Quidax cash-out')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleExecuteSell = async (pin: string) => {
+    if (!prepared) return
+    setLoading(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('process-quidax-sell', {
+        body: { action: 'execute', reference: prepared.reference, transactionPin: pin },
+      })
+      if (error) throw error
+      if (data?.reconciliation_required) {
+        toast.warning('Your withdrawal is being reconciled. Do not submit another request. Contact support if it remains pending.')
+        onOpenChange(false)
+        return
+      }
+      if (data?.error) throw new Error(data.error)
+      toast.success('USDT sent from the NaijaLancers master wallet. Quidax bank payout is now pending.')
+      onOpenChange(false)
+    } catch (error: any) {
+      toast.error(error?.message || 'Withdrawal could not be completed')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleBuy = async () => {
+    if (!user || !profile) return toast.error('Please log in first')
+    const fiatAmount = Number(amount)
+    if (!Number.isFinite(fiatAmount) || fiatAmount < MIN_BUY_AMOUNT_NGN) {
+      return toast.error('Minimum deposit is ₦3,000')
+    }
+    setLoading(true)
+    try {
       const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .select('celo_wallet_address')
-        .eq('user_id', user.id)
-        .single()
-
+        .from('profiles').select('celo_wallet_address').eq('user_id', user.id).single()
       if (profileError) throw profileError
-
       let walletAddress = profileData?.celo_wallet_address || ''
-
       if (!walletAddress) {
         const { data: walletData, error: walletError } = await supabase.functions.invoke('create-user-wallet')
         if (walletError) throw walletError
         if (!walletData?.address) throw new Error('Failed to create wallet')
         walletAddress = walletData.address
       }
-
-      // Get Quidax public key for constructing the redirect URL
       const { data: keysData, error: keysError } = await supabase.functions.invoke('get-quidax-public-key')
       if (keysError) throw keysError
       if (!keysData?.publicKey) throw new Error('Failed to get public key')
 
       const reference = `ref_${Date.now()}_${user.id}`
-      const fiatAmount = parseFloat(amountToProcess)
-      const sellTokenAmount = Number((fiatAmount / NAIRA_PER_USDT_FALLBACK).toFixed(6))
-
-      // Pre-create transaction record
       await supabase.from('quidax_transactions').insert({
-        user_id: user.id,
-        reference,
-        transaction_type: mode === 'buy' ? 'on_ramp' : 'off_ramp',
-        status: 'pending',
-        fiat_amount: fiatAmount,
-        token_amount: mode === 'sell' ? sellTokenAmount : null,
-        token: 'USDT',
-        fiat_currency: 'NGN',
-        wallet_address: walletAddress,
-        quidax_data: { initiated_at: new Date().toISOString() }
+        user_id: user.id, reference, transaction_type: 'on_ramp', status: 'pending',
+        fiat_amount: fiatAmount, token: 'USDT', fiat_currency: 'NGN',
+        wallet_address: walletAddress, quidax_data: { initiated_at: new Date().toISOString() },
       })
-
-      // Build Quidax redirect URL - opens in new tab to avoid ERR_BLOCKED_BY_RESPONSE
       const params = new URLSearchParams()
       params.set('public_key', keysData.publicKey)
       params.set('reference', reference)
-      params.set('mode', mode)
+      params.set('mode', 'buy')
       params.set('network', 'CELO')
-
-      if (mode === 'buy') {
-        params.set('from_currency', 'ngn')
-        params.set('to_currency', 'usdt')
-        params.set('from_amount', amountToProcess)
-        params.set('address', walletAddress)
-      } else {
-        params.set('from_currency', 'usdt')
-        params.set('to_currency', 'ngn')
-        params.set('from_amount', sellTokenAmount.toFixed(6))
-      }
-
-      // Open Quidax in a new tab since they block iframe embedding
-      const quidaxUrl = `https://ramp.quidax.io/?${params.toString()}`
-      window.open(quidaxUrl, '_blank', 'noopener,noreferrer')
-
-      toast.success(
-        mode === 'buy'
-          ? 'Quidax payment page opened! Complete your payment there.'
-          : 'Quidax withdrawal page opened! Complete the process there.',
-        { duration: 6000 }
-      )
-
+      params.set('from_currency', 'ngn')
+      params.set('to_currency', 'usdt')
+      params.set('from_amount', amount)
+      params.set('address', walletAddress)
+      window.open(`https://ramp.quidax.io/?${params.toString()}`, '_blank', 'noopener,noreferrer')
+      toast.success('Quidax payment page opened. Complete your deposit there.')
       onOpenChange(false)
     } catch (error: any) {
-      console.error('Error initializing ramp:', error)
-      toast.error(error.message || 'Failed to initialize payment')
+      toast.error(error?.message || 'Failed to initialize deposit')
     } finally {
       setLoading(false)
     }
   }
 
+  const handleContinue = () => {
+    if (!user) return toast.error('Please log in first')
+    if (mode === 'buy') return handleBuy()
+    if (!amount || Number(amount) <= 0) return toast.error('Enter a valid USDT amount')
+    handleQuote()
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ArrowDownUp className="h-5 w-5" />
@@ -163,71 +203,102 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
           <DialogDescription>
             {mode === 'buy'
               ? 'Pay through Quidax using a supported Naira payment method.'
-              : 'Sell USDT through Quidax using its supported cash-out process.'}
+              : 'Cash out NC through Quidax using the NaijaLancers master wallet.'}
           </DialogDescription>
         </DialogHeader>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Transaction Details</CardTitle>
-            <CardDescription>
-              Payment details
-            </CardDescription>
+            <CardTitle className="text-base">Transaction details</CardTitle>
+            <CardDescription>{mode === 'buy' ? 'Deposit USDT to your Celo wallet.' : 'USDT is sent only after you review the payout and confirm with your transaction PIN.'}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="amount">Amount in NGN</Label>
-              <Input
-                id="amount"
-                type="number"
-                placeholder={mode === 'buy' ? 'Enter amount (min ₦3,000)' : 'Enter amount (min ₦3,200)'}
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                min={mode === 'buy' ? '3000' : '3200'}
-              />
-              <p className="text-xs text-muted-foreground">
-                {mode === 'buy'
-                  ? 'Minimum deposit: ₦3,000'
-                  : 'Enter the Naira value you want to cash out. Quidax will show the final quote.'}
-              </p>
-            </div>
-
-            <Alert>
-              <Info className="h-4 w-4" />
-              <AlertDescription className="text-xs">
-                {mode === 'buy' ? (
+            {mode === 'buy' ? (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="quidax-buy-amount">Amount in NGN</Label>
+                  <Input id="quidax-buy-amount" type="number" min={MIN_BUY_AMOUNT_NGN} value={amount}
+                    onChange={(e) => setAmount(e.target.value)} placeholder="Minimum ₦3,000" />
+                </div>
+                <Alert><Info className="h-4 w-4" /><AlertDescription className="text-xs">
+                  You'll be redirected to Quidax. Your account is credited after the crypto reaches your wallet and is confirmed.
+                </AlertDescription></Alert>
+                <BrandButton onClick={handleContinue} disabled={loading || !amount} className="w-full">
+                  {loading ? 'Processing...' : <span className="flex items-center gap-2"><ExternalLink className="h-4 w-4" />Open Quidax to deposit</span>}
+                </BrandButton>
+              </>
+            ) : (
+              <>
+                {!prepared ? (
                   <>
-                    You'll be redirected to Quidax to complete your payment securely.
-                    Your account will be credited upon confirmation.
+                    <div className="space-y-2">
+                      <Label htmlFor="quidax-sell-amount">USDT amount to sell</Label>
+                      <Input id="quidax-sell-amount" type="number" min="0.000001" step="0.000001"
+                        value={amount} onChange={(e) => { setAmount(e.target.value); setQuote(null) }}
+                        placeholder="Enter USDT amount" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="quidax-bank">Nigerian bank</Label>
+                      <select id="quidax-bank" value={bankCode} onChange={(e) => setBankCode(e.target.value)}
+                        disabled={loadingBanks || banks.length === 0}
+                        className="w-full rounded-md border bg-background px-3 py-2 text-sm">
+                        <option value="">{loadingBanks ? 'Loading banks...' : banks.length ? 'Select your bank' : 'Bank list unavailable'}</option>
+                        {banks.map((bank) => <option key={bank.code} value={bank.code}>{bank.name}</option>)}
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="quidax-account">Bank account number</Label>
+                      <Input id="quidax-account" type="text" inputMode="numeric" maxLength={10}
+                        value={accountNumber} onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        placeholder="10-digit account number" />
+                    </div>
+                    {quote && (
+                      <div className="rounded-lg border p-3 space-y-2 text-sm">
+                        <div className="flex justify-between"><span className="text-muted-foreground">USDT to sell</span><strong>{quote.usdt_amount} USDT</strong></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">Estimated bank payout</span><strong>₦{Number(quote.estimated_ngn).toLocaleString('en-NG', { maximumFractionDigits: 2 })}</strong></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">Quidax fee (included)</span><span>₦{Number(quote.fee_ngn).toLocaleString('en-NG', { maximumFractionDigits: 2 })}</span></div>
+                        <p className="text-xs text-muted-foreground">The quote is an estimate. The final amount will be shown before you authorize the NC deduction.</p>
+                      </div>
+                    )}
+                    <Alert><Info className="h-4 w-4" /><AlertDescription className="text-xs">
+                      Quidax must support the custodial sell service on your merchant account. Getting a quote or preparing a transaction does not deduct NC or send crypto.
+                    </AlertDescription></Alert>
+                    {!quote ? (
+                      <BrandButton onClick={handleQuote} disabled={loading || !amount} className="w-full">
+                        {loading ? 'Getting quote...' : 'Get live Quidax quote'}
+                      </BrandButton>
+                    ) : (
+                      <BrandButton onClick={handlePrepareSell} disabled={loading || !bankCode || accountNumber.length !== 10} className="w-full">
+                        {loading ? 'Preparing cash-out...' : 'Prepare bank cash-out'}
+                      </BrandButton>
+                    )}
                   </>
                 ) : (
                   <>
-                    You'll complete the USDT sale and any available cash-out directly with Quidax. Availability and timing are determined by Quidax.
+                    <div className="rounded-lg border p-4 space-y-3">
+                      <div className="flex items-center gap-2 text-sm font-medium"><ShieldCheck className="h-4 w-4 text-green-600" />Review before authorizing</div>
+                      <div className="flex justify-between text-sm"><span className="text-muted-foreground">USDT from master wallet</span><strong>{prepared.usdt_amount} USDT</strong></div>
+                      <div className="flex justify-between text-sm"><span className="text-muted-foreground">NC to deduct</span><strong>NC {Number(prepared.payout_ngn).toLocaleString('en-NG', { maximumFractionDigits: 2 })}</strong></div>
+                      <div className="flex justify-between text-sm"><span className="text-muted-foreground">Expected bank payout</span><strong>₦{Number(prepared.payout_ngn).toLocaleString('en-NG', { maximumFractionDigits: 2 })}</strong></div>
+                      <div className="flex justify-between text-sm"><span className="text-muted-foreground">Bank account</span><strong>•••• {prepared.bank_account_last4}</strong></div>
+                      <p className="text-xs text-muted-foreground">Your NC is reserved only after PIN authorization. The master wallet sends USDT on Celo; Quidax then processes the bank payout.</p>
+                    </div>
+                    {showPinInput ? (
+                      <SecurePinInput onVerified={handleExecuteSell} onCancel={() => setShowPinInput(false)}
+                        title="Authorize NC deduction" description={`Confirm NC ${Number(prepared.payout_ngn).toLocaleString('en-NG', { maximumFractionDigits: 2 })} and send ${prepared.usdt_amount} USDT from the master wallet.`} />
+                    ) : (
+                      <div className="space-y-2">
+                        <BrandButton onClick={() => setShowPinInput(true)} disabled={loading} className="w-full">
+                          Confirm & send USDT
+                        </BrandButton>
+                        <BrandButton variant="outline" onClick={() => { setPrepared(null); setQuote(null) }} disabled={loading} className="w-full">
+                          Cancel
+                        </BrandButton>
+                      </div>
+                    )}
                   </>
                 )}
-              </AlertDescription>
-            </Alert>
-
-            {showPinInput ? (
-              <SecurePinInput
-                onVerified={handlePinVerified}
-                onCancel={() => setShowPinInput(false)}
-                title="Confirm Withdrawal"
-                description={`Enter PIN to withdraw ₦${Number(amount || 0).toLocaleString()}`}
-              />
-            ) : (
-              <BrandButton
-                onClick={handleContinue}
-                disabled={loading || !amount || parseFloat(amount) <= 0}
-                className="w-full"
-              >
-                {loading ? 'Processing...' : (
-                  <span className="flex items-center gap-2">
-                    <ExternalLink className="h-4 w-4" />
-                    {mode === 'sell' ? 'Continue to PIN' : 'Open Quidax to Deposit'}
-                  </span>
-                )}
-              </BrandButton>
+              </>
             )}
           </CardContent>
         </Card>
