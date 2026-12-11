@@ -145,18 +145,26 @@ serve(async (req) => {
 
     // Claim the terminal transition atomically. Only one delivery can move this
     // transaction out of a non-terminal state, preventing duplicate refund paths.
+    const verifiedTokenAmount = Number(token_amount);
+    const verifiedFiatAmount = Number(fiat_amount);
+    const transactionUpdate: Record<string, unknown> = {
+      status,
+      quidax_data: {
+        ...priorQuidaxData,
+        provider_status: status,
+        last_webhook: webhookData,
+        webhook_received_at: new Date().toISOString(),
+        ...(Number.isFinite(verifiedTokenAmount) && verifiedTokenAmount > 0 ? { confirmed_token_amount: verifiedTokenAmount } : {}),
+        ...(Number.isFinite(verifiedFiatAmount) && verifiedFiatAmount > 0 ? { confirmed_fiat_amount: verifiedFiatAmount, fiat_currency: 'NGN' } : {}),
+      },
+      updated_at: new Date().toISOString()
+    };
+    if (Number.isFinite(verifiedTokenAmount) && verifiedTokenAmount > 0) transactionUpdate.token_amount = verifiedTokenAmount;
+    if (Number.isFinite(verifiedFiatAmount) && verifiedFiatAmount > 0) transactionUpdate.fiat_amount = verifiedFiatAmount;
+
     const { data: transitioned, error: updateError } = await supabase
       .from('quidax_transactions')
-      .update({
-        status,
-        quidax_data: {
-          ...priorQuidaxData,
-          provider_status: status,
-          last_webhook: webhookData,
-          webhook_received_at: new Date().toISOString()
-        },
-        updated_at: new Date().toISOString()
-      })
+      .update(transactionUpdate)
       .eq('reference', localReference)
       .not('status', 'in', '("completed","success","failed","cancelled","rejected","deposit_failed_aml")')
       .select('id')
