@@ -18,7 +18,7 @@ export const exportToCSV = (transactions: WalletTransaction[], filename: string 
       t.kind.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
       t.reference || '',
       isCredit ? Math.abs(t.amount) : -Math.abs(t.amount),
-      t.currency === 'NGN' ? 'NGN' : 'NC',
+      t.kind === 'quidax_sell' ? 'NGN' : 'NC',
       t.status
     ].map(csvCell).join(',')
   })
@@ -37,13 +37,13 @@ export const generatePDFData = (transactions: WalletTransaction[]) => {
   const formattedTransactions = transactions.map(t => {
     const isCredit = isCreditTransaction(t)
     const amount = Math.abs(t.amount)
-    if (t.currency !== 'NGN') { if (isCredit) totalCredits += amount; else totalDebits += amount }
+    if (t.kind !== 'quidax_sell') { if (isCredit) totalCredits += amount; else totalDebits += amount }
     return {
       date: format(new Date(t.created_at), 'MMM dd, yyyy'),
       time: format(new Date(t.created_at), 'HH:mm'),
       type: t.kind.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
       reference: t.reference || '-',
-      amount: t.currency === 'NGN' ? '₦' + amount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : (isCredit ? '+' : '-') + amount.toLocaleString(),
+      amount: t.kind === 'quidax_sell' ? '₦' + amount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : (isCredit ? '+' : '-') + amount.toLocaleString(),
       currency: t.currency === 'NGN' ? 'NGN' : 'NC',
       isCredit, status: t.status
     }
