@@ -10,7 +10,7 @@ const csvCell = (value: unknown): string => {
 }
 
 export const exportToCSV = (transactions: WalletTransaction[], filename: string = 'transactions') => {
-  const headers = ['Date', 'Type', 'Reference', 'Amount (NC)', 'Status']
+  const headers = ['Date', 'Type', 'Reference', 'Amount', 'Currency', 'Status']
   const rows = transactions.map(t => {
     const isCredit = isCreditTransaction(t)
     return [
@@ -18,6 +18,7 @@ export const exportToCSV = (transactions: WalletTransaction[], filename: string 
       t.kind.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
       t.reference || '',
       isCredit ? Math.abs(t.amount) : -Math.abs(t.amount),
+      t.currency === 'NGN' ? 'NGN' : 'NC',
       t.status
     ].map(csvCell).join(',')
   })
@@ -36,14 +37,14 @@ export const generatePDFData = (transactions: WalletTransaction[]) => {
   const formattedTransactions = transactions.map(t => {
     const isCredit = isCreditTransaction(t)
     const amount = Math.abs(t.amount)
-    if (isCredit) totalCredits += amount
-    else totalDebits += amount
+    if (t.currency !== 'NGN') { if (isCredit) totalCredits += amount; else totalDebits += amount }
     return {
       date: format(new Date(t.created_at), 'MMM dd, yyyy'),
       time: format(new Date(t.created_at), 'HH:mm'),
       type: t.kind.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
       reference: t.reference || '-',
-      amount: isCredit ? `+${amount.toLocaleString()}` : `-${amount.toLocaleString()}`,
+      amount: t.currency === 'NGN' ? '₦' + amount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : (isCredit ? '+' : '-') + amount.toLocaleString(),
+      currency: t.currency === 'NGN' ? 'NGN' : 'NC',
       isCredit, status: t.status
     }
   })
