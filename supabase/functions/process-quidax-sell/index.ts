@@ -137,6 +137,15 @@ serve(async (req) => {
     userId = user.id;
     const body = await req.json();
     action = String(body?.action || "");
+    // Custodial merchant access must be explicitly enabled by Quidax before
+    // any merchant off-ramp preparation or master-wallet transfer is allowed.
+    if (action === "prepare" || action === "execute") {
+      return reply({
+        error: "Quidax merchant custodial off-ramp access is not enabled for this integration.",
+        code: "QUIDAX_CUSTODIAL_ACCESS_REQUIRED",
+        withdrawals_enabled: false,
+      }, 503);
+    }
 
     if (action === "get_banks") {
       const data = await provider("/custodial/banks?country=NG");
