@@ -127,7 +127,7 @@ export const useWallet = () => {
     subs.add(cb)
 
     const cached = walletCache.get(user.id)
-    if (cached && Date.now() - cached.ts < WALLET_TTL_MS) {
+    if (!force && cached && Date.now() - cached.ts < WALLET_TTL_MS) {
       setBalance(cached.balance); setLoading(false)
     } else {
       loadWalletBalance(user.id).then((b) => { setBalance(b); setLoading(false) }).catch(() => setLoading(false))
@@ -144,7 +144,7 @@ export const useWallet = () => {
     setBalance(b); setLoading(false)
   }
 
-  const fetchTransactions = async () => {
+  const fetchTransactions = async (force = false) => {
     if (!user) return
     const cached = txCache.get(user.id)
     if (cached && Date.now() - cached.ts < WALLET_TTL_MS) {
@@ -224,16 +224,6 @@ export const useWallet = () => {
     }
   }
 
-  useEffect(() => {
-    if (!user) return
-    const channel = supabase.channel('quidax-history-' + user.id)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'quidax_transactions', filter: 'user_id=eq.' + user.id }, () => {
-        txCache.delete(user.id)
-        fetchTransactions()
-      })
-      .subscribe()
-    return () => { supabase.removeChannel(channel) }
-  }, [user?.id])
   // Fetch every page for exports; the on-screen feed remains capped at 50
   // to keep normal wallet loading lightweight.
   const fetchAllTransactions = async (): Promise<WalletTransaction[]> => {
