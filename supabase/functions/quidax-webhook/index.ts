@@ -100,7 +100,7 @@ serve(async (req) => {
     const fiat_amount = eventData?.to_amount ?? eventData?.fiat_amount ?? webhookData?.fiat_amount;
     const allowedStatuses = new Set([
       "pending", "processing", "completed", "success", "failed", "cancelled",
-      "crypto_received", "on_hold", "rejected", "deposit_failed_aml"
+      "crypto_received", "on_hold", "needs_attention", "rejected", "deposit_failed_aml"
     ]);
     if (typeof status !== "string" || !allowedStatuses.has(status)) {
       return new Response(JSON.stringify({ error: "Unsupported transaction status" }), {
@@ -450,6 +450,17 @@ serve(async (req) => {
           message: `Quidax reported that your cash-out of ₦${transaction.fiat_amount} failed. If Quidax charged you, contact support with reference ${localReference}.`,
           metadata: { reference: localReference, status }
         });
+      } else if (status === 'needs_attention' || status === 'on_hold') {
+        console.log(`[QUIDAX_WEBHOOK] Off-ramp requires provider review: ${localReference}`);
+        if (transaction.status !== status) {
+          await supabase.from('notifications').insert({
+            user_id: transaction.user_id,
+            type: 'transaction',
+            title: 'Quidax cash-out needs review',
+            message: 'Quidax has paused this cash-out for additional review. Your NaijaLancers NC balance was not used. Check your Quidax transaction status and contact support if you need help.',
+            metadata: { reference: localReference, status, provider: 'quidax', review_required: true },
+          });
+        }
       } else {
         console.log(`[QUIDAX_WEBHOOK] Off-ramp status update: ${status}`);
       }
