@@ -146,42 +146,47 @@ serve(async (req) => {
     }
 
     if (action === "quote") {
-      const requestedNc = Number(body?.ncAmount);
-      if (!Number.isFinite(requestedNc) || requestedNc < minNc || requestedNc > 50_000_000) {
-        throw new Error("Enter a withdrawal amount between NC 3,200 and NC 50,000,000.");
+      if (body?.ncAmount !== undefined) {
+        const requestedNc = Number(body.ncAmount);
+        if (!Number.isFinite(requestedNc) || requestedNc < minNc || requestedNc > 50_000_000) {
+          throw new Error("Enter a withdrawal amount between NC 3,200 and NC 50,000,000.");
+        }
+        // The customer enters a Naira/NC target. Convert it to a settlement
+        // amount on the server; never expose the crypto amount in the UI.
+        const unitQuote = await provider("/purchase_quotes/sell?" + new URLSearchParams({
+          token: "usdt", currency: "ngn", token_amount: "1", token_network: "celo",
+        }).toString());
+        const ngnPerUsdt = Number(unitQuote?.data?.to_amount);
+        if (!Number.isFinite(ngnPerUsdt) || ngnPerUsdt <= 0) throw new Error("Quidax could not calculate the current naira rate.");
+        const amount = usdt(requestedNc / ngnPerUsdt);
+        const q = await quote(amount);
+        return reply({ requested_nc: requestedNc, usdt_amount: amount, estimated_ngn: q.payout, fee_ngn: q.fee, quote_is_estimate: true });
       }
-      // Quidax's sell quote accepts a crypto amount, not a target NGN amount.
-      // Derive an indicative USDT amount from a 1-USDT quote, then fetch a
-      // second quote for the exact amount. Keep the crypto amount server-side.
-      const unitQuote = await provider("/purchase_quotes/sell?" + new URLSearchParams({
-        token: "usdt", currency: "ngn", token_amount: "1", token_network: "celo",
-      }).toString());
-      const ngnPerUsdt = Number(unitQuote?.data?.to_amount);
-      if (!Number.isFinite(ngnPerUsdt) || ngnPerUsdt <= 0) throw new Error("Quidax could not calculate the current naira rate.");
-      const amount = usdt(requestedNc / ngnPerUsdt);
+      // Backward compatibility for the currently deployed older widget.
+      const amount = usdt(body?.usdtAmount);
       const q = await quote(amount);
-      return reply({
-        requested_nc: requestedNc,
-        usdt_amount: amount,
-        estimated_ngn: q.payout,
-        fee_ngn: q.fee,
-        quote_is_estimate: true,
-      });
+      return reply({ usdt_amount: amount, estimated_ngn: q.payout, fee_ngn: q.fee, network: "celo", quote_is_estimate: true });
     }
 
     if (action === "prepare") {
       await assertWithdrawalEligible(db, user.id, user.created_at);
       const p = await profile(user.id);
-      const requestedNc = Number(body?.ncAmount);
-      if (!Number.isFinite(requestedNc) || requestedNc < minNc || requestedNc > 50_000_000) {
-        throw new Error("Enter a withdrawal amount between NC 3,200 and NC 50,000,000.");
+      let amount: string;
+      if (body?.ncAmount !== undefined) {
+        const requestedNc = Number(body.ncAmount);
+        if (!Number.isFinite(requestedNc) || requestedNc < minNc || requestedNc > 50_000_000) {
+          throw new Error("Enter a withdrawal amount between NC 3,200 and NC 50,000,000.");
+        }
+        const unitQuote = await provider("/purchase_quotes/sell?" + new URLSearchParams({
+          token: "usdt", currency: "ngn", token_amount: "1", token_network: "celo",
+        }).toString());
+        const ngnPerUsdt = Number(unitQuote?.data?.to_amount);
+        if (!Number.isFinite(ngnPerUsdt) || ngnPerUsdt <= 0) throw new Error("Quidax could not calculate the current naira rate.");
+        amount = usdt(requestedNc / ngnPerUsdt);
+      } else {
+        // Backward compatibility until the Naira-first widget reaches production.
+        amount = usdt(body?.usdtAmount);
       }
-      const unitQuote = await provider("/purchase_quotes/sell?" + new URLSearchParams({
-        token: "usdt", currency: "ngn", token_amount: "1", token_network: "celo",
-      }).toString());
-      const ngnPerUsdt = Number(unitQuote?.data?.to_amount);
-      if (!Number.isFinite(ngnPerUsdt) || ngnPerUsdt <= 0) throw new Error("Quidax could not calculate the current naira rate.");
-      const amount = usdt(requestedNc / ngnPerUsdt);
       const bankCode = typeof body?.bankCode === "string" ? body.bankCode.trim() : "";
       const account = typeof body?.accountNumber === "string" ? body.accountNumber.replace(/\s/g, "") : "";
       if (!/^\d{2,8}$/.test(bankCode)) throw new Error("Select a valid Nigerian bank.");
