@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { fetchQuidaxSellLimits, fetchQuidaxSellQuote } from "../_shared/quidax-sell-quote.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -14,12 +15,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 async function fetchSellLimits() {
-  const response = await fetch(QUIDAX_BASE_URL + '/purchase_limits/sell?token_symbol=usdt', { headers: { accept: 'application/json', 'x-private-key': QUIDAX_PRIVATE_KEY }, signal: AbortSignal.timeout(12000) });
-  const raw = await response.text(); let result: any;
-  try { result = JSON.parse(raw); } catch { throw new Error('Quidax returned invalid sell limits.'); }
-  const min = Number(result?.data?.min_value); const max = Number(result?.data?.max_value);
-  if (!response.ok || result?.status !== 'ok' || !Number.isFinite(min) || min <= 0 || !Number.isFinite(max) || max < min) throw new Error(result?.message || 'Quidax sell limits are unavailable.');
-  return { min, max, interval: String(result?.data?.interval || '') };
+  return await fetchQuidaxSellLimits(QUIDAX_BASE_URL, QUIDAX_PRIVATE_KEY);
 }
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -127,25 +123,8 @@ Deno.serve(async (req: Request) => {
         }
         if (!allowedNetworks.has(network)) return json({ error: "Unsupported settlement network." }, 400);
         if (!QUIDAX_PRIVATE_KEY) return json({ error: "Quidax quote service is not configured." }, 503);
-        const getQuote = async (tokenAmount: number) => {
-          const url = new URL(`${QUIDAX_BASE_URL}/purchase_quotes/sell`);
-          url.searchParams.set("token", "usdt");
-          url.searchParams.set("currency", "ngn");
-          url.searchParams.set("token_amount", tokenAmount.toFixed(8));
-          url.searchParams.set("token_network", network);
-          const response = await fetch(url, {
-            headers: { "accept": "application/json", "x-private-key": QUIDAX_PRIVATE_KEY },
-            signal: AbortSignal.timeout(12000),
-          });
-          const raw = await response.text();
-          let result: any;
-          try { result = JSON.parse(raw); } catch { throw new Error("Quidax returned an invalid quote."); }
-          if (!response.ok || result?.status !== "ok") throw new Error(result?.message || "A live naira quote is unavailable.");
-          const payout = Number(result?.data?.to_amount);
-          const fee = Number(result?.data?.fee ?? 0);
-          if (!Number.isFinite(payout) || payout <= 0 || !Number.isFinite(fee) || fee < 0) throw new Error("Quidax returned an invalid naira quote.");
-          return { payout, fee };
-        };
+        const getQuote = async (tokenAmount: number) =>
+          await fetchQuidaxSellQuote(QUIDAX_BASE_URL, QUIDAX_PRIVATE_KEY, tokenAmount, network);
         try {
           const limits = await fetchSellLimits();
           const unit = await getQuote(limits.min);
@@ -200,25 +179,8 @@ Deno.serve(async (req: Request) => {
         const allowedNetworks = new Set(["celo", "polygon", "erc20", "bep20", "lsk", "solana", "base", "ton", "trc20"]);
         if (!allowedNetworks.has(network)) return json({ error: "Unsupported settlement network." }, 400);
         if (!QUIDAX_PUBLIC_KEY || !QUIDAX_PRIVATE_KEY) return json({ error: "Quidax Ramp is not configured." }, 503);
-        const getQuote = async (tokenAmount: number) => {
-          const quoteUrl = new URL(`${QUIDAX_BASE_URL}/purchase_quotes/sell`);
-          quoteUrl.searchParams.set("token", "usdt");
-          quoteUrl.searchParams.set("currency", "ngn");
-          quoteUrl.searchParams.set("token_amount", tokenAmount.toFixed(8));
-          quoteUrl.searchParams.set("token_network", network);
-          const response = await fetch(quoteUrl, {
-            headers: { "accept": "application/json", "x-private-key": QUIDAX_PRIVATE_KEY },
-            signal: AbortSignal.timeout(12000),
-          });
-          const raw = await response.text();
-          let result: any;
-          try { result = JSON.parse(raw); } catch { throw new Error("Could not refresh the naira estimate."); }
-          if (!response.ok || result?.status !== "ok") throw new Error(result?.message || "Could not refresh the naira estimate.");
-          const payout = Number(result?.data?.to_amount);
-          const fee = Number(result?.data?.fee ?? 0);
-          if (!Number.isFinite(payout) || payout <= 0 || !Number.isFinite(fee) || fee < 0) throw new Error("Quidax returned an invalid naira estimate.");
-          return { payout, fee };
-        };
+        const getQuote = async (tokenAmount: number) =>
+          await fetchQuidaxSellQuote(QUIDAX_BASE_URL, QUIDAX_PRIVATE_KEY, tokenAmount, network);
         let freshTokenAmount = clientTokenAmount;
         let freshQuote: { payout: number; fee: number } | null = null;
         try {
