@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { formatNCDisplay } from '@/components/CurrencyDisplay'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
@@ -25,13 +25,17 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
   onOpenChange
 }) => {
   const { toast } = useToast()
-  const { transactions, loading, fetchAllTransactions } = useWallet()
+  const { transactions, loading, fetchAllTransactions, refreshTransactions } = useWallet()
   const [selectedTransaction, setSelectedTransaction] = useState<WalletTransaction | null>(null)
   const [detailDialogOpen, setDetailDialogOpen] = useState(false)
   const [filterPeriod, setFilterPeriod] = useState<string>('all')
   const [filterType, setFilterType] = useState<string>('all')
   const [isExporting, setIsExporting] = useState(false)
   const [isLoadingAllHistory, setIsLoadingAllHistory] = useState(false)
+
+  useEffect(() => {
+    if (open) refreshTransactions(true)
+  }, [open])
 
   const handleTransactionClick = (transaction: WalletTransaction) => {
     setSelectedTransaction(transaction)
