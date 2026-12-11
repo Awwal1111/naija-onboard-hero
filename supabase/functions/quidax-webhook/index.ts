@@ -135,7 +135,7 @@ serve(async (req) => {
 
     // Use the database transaction type, never a caller-supplied type.
     const txType = transaction.transaction_type;
-    const terminalStatuses = ["completed", "success", "failed", "cancelled"];
+    const terminalStatuses = ["completed", "success", "failed", "cancelled", "rejected", "deposit_failed_aml"];
     if (terminalStatuses.includes(transaction.status)) {
       console.log("[QUIDAX_WEBHOOK] Duplicate/late terminal event ignored:", reference);
       return new Response(JSON.stringify({ success: true, duplicate: true }), {
@@ -158,7 +158,7 @@ serve(async (req) => {
         updated_at: new Date().toISOString()
       })
       .eq('reference', localReference)
-      .not('status', 'in', '("completed","success","failed","cancelled")')
+      .not('status', 'in', '("completed","success","failed","cancelled","rejected","deposit_failed_aml")')
       .select('id')
       .maybeSingle();
 
