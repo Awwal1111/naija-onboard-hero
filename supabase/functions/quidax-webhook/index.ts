@@ -298,15 +298,76 @@ serve(async (req) => {
       }
       
     } else if (txType === 'off_ramp') {
-      // OFF-RAMP: User sold crypto for fiat
-      
+      // Legacy hosted-widget transactions are provider-managed. New master-wallet
+      // transactions must also prove that our Celo transfer was confirmed.
+      const isMasterWalletCashout = priorQuidaxData?.payout_source === 'naijalancers_master_wallet';
+
       if (status === 'completed' || status === 'success') {
-        console.log(`[QUIDAX_WEBHOOK] ✅ Off-ramp completed: ${token_amount || transaction.token_amount} USDT → ${fiat_amount || transaction.fiat_amount} NGN`);
+        if (isMasterWalletCashout) {
+          let transferConfirmed = priorQuidaxData?.transfer_confirmed === true;
+          const txHash = typeof priorQuidaxData?.tx_hash === 'string' ? priorQuidaxData.tx_hash : transaction.tx_hash;
 
-        // Quidax cash-out is completed externally. This flow does not debit the NaijaLancers wallet,
-        // so never mark an unrelated pending wallet transaction as paid.
+          // The Quidax webhook can race the Edge Function's final DB update. Verify
+          // the stored Celo transaction receipt directly before completing the NC ledger.
+          if (!transferConfirmed && typeof txHash === 'string' && /^0x[0-9a-fA-F]{64}$/.test(txHash)) {
+            try {
+              const rpcResponse = await fetch('https://forno.celo.org', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ jsonrpc: '2.0', method: 'eth_getTransactionReceipt', params: [txHash], id: 1 }),
+                signal: AbortSignal.timeout(10000),
+              });
+              const rpcPayload = await rpcResponse.json();
+              transferConfirmed = rpcPayload?.result?.status === '0x1';
+            } catch (rpcError) {
+              console.error('[QUIDAX_WEBHOOK] Could not verify Celo transfer receipt; provider webhook will be retried.');
+            }
+          }
 
-        // Send notification with email
+          if (!transferConfirmed || !txHash) {
+            await supabase.from('quidax_transactions').update({ status: 'processing' }).eq('reference', localReference);
+            return new Response(JSON.stringify({ error: 'Waiting for confirmed master-wallet transfer receipt' }), {
+              status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" }
+            });
+          }
+
+          const { error: ledgerError } = await supabase.from('wallet_transactions').update({
+            status: 'completed',
+            metadata: {
+              provider: 'quidax',
+              merchant_reference: localReference,
+              tx_hash: txHash,
+              transfer_confirmed: true,
+              payout_status: status,
+            },
+          }).eq('user_id', transaction.user_id).eq('reference', localReference).eq('kind', 'quidax_sell_pending');
+
+          if (ledgerError) {
+            console.error('[QUIDAX_WEBHOOK] Master-wallet ledger completion failed:', ledgerError.message);
+            await supabase.from('quidax_transactions').update({ status: 'processing' }).eq('reference', localReference);
+            return new Response(JSON.stringify({ error: 'Ledger reconciliation required' }), {
+              status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" }
+            });
+          }
+
+          await supabase.from('quidax_transactions').update({
+            status: 'completed',
+            quidax_data: {
+              ...priorQuidaxData,
+              tx_hash: txHash,
+              transfer_confirmed: true,
+              transfer_state: 'confirmed',
+              provider_status: status,
+              last_webhook: webhookData,
+              webhook_received_at: new Date().toISOString(),
+            },
+            updated_at: new Date().toISOString(),
+          }).eq('reference', localReference);
+        }
+
+        // Send success notification only after the internal transfer is verified
+        // for master-wallet cash-outs. Legacy hosted widget cash-outs retain their
+        // original provider-managed notification behavior.
         try {
           await fetch(`${SUPABASE_URL}/functions/v1/send-notification`, {
             method: 'POST',
@@ -319,9 +380,9 @@ serve(async (req) => {
               type: 'withdrawal',
               title: 'Withdrawal Successful! 💰',
               message: `₦${fiat_amount || transaction.fiat_amount} has been sent to your bank account. It should arrive shortly.`,
-              metadata: { 
-                reference, 
-                fiat_amount: fiat_amount || transaction.fiat_amount, 
+              metadata: {
+                reference: localReference,
+                fiat_amount: fiat_amount || transaction.fiat_amount,
                 token_amount: token_amount || transaction.token_amount,
                 transactionType: 'Withdrawal',
                 amount: `₦${fiat_amount || transaction.fiat_amount}`,
@@ -332,48 +393,54 @@ serve(async (req) => {
               attachPDF: true
             })
           });
-          console.log(`[QUIDAX_WEBHOOK] Email notification sent for withdrawal`);
         } catch (emailErr) {
-          console.error(`[QUIDAX_WEBHOOK] Failed to send email notification:`, emailErr);
+          console.error('[QUIDAX_WEBHOOK] Withdrawal notification failed:', emailErr);
           await supabase.from('notifications').insert({
             user_id: transaction.user_id,
             type: 'transaction',
             title: 'Withdrawal Successful! 💰',
             message: `₦${fiat_amount || transaction.fiat_amount} has been sent to your bank account. It should arrive shortly.`,
-            metadata: { reference, fiat_amount: fiat_amount || transaction.fiat_amount, token_amount: token_amount || transaction.token_amount }
+            metadata: { reference: localReference, fiat_amount: fiat_amount || transaction.fiat_amount, token_amount: token_amount || transaction.token_amount }
           });
         }
-        
-      } else if (status === 'failed' || status === 'cancelled') {
+
+      } else if (status === 'failed' || status === 'cancelled' || status === 'rejected' || status === 'deposit_failed_aml') {
         console.log(`[QUIDAX_WEBHOOK] ❌ Off-ramp failed: ${localReference}`);
-        if (isMasterWalletCashout && priorQuidaxData?.transfer_confirmed === true) {
+
+        if (isMasterWalletCashout) {
+          // The platform may already have sent USDT or may have an ambiguous
+          // broadcast. Never auto-refund NC from a provider failure webhook.
           await supabase.from('wallet_transactions').update({
             status: 'needs_attention',
-            metadata: { provider: 'quidax', merchant_reference: localReference,
-              tx_hash: priorQuidaxData.tx_hash, transfer_confirmed: true,
-              payout_status: status, reconciliation_required: true }
+            metadata: {
+              provider: 'quidax',
+              merchant_reference: localReference,
+              tx_hash: priorQuidaxData?.tx_hash || transaction.tx_hash || null,
+              transfer_confirmed: priorQuidaxData?.transfer_confirmed === true,
+              payout_status: status,
+              reconciliation_required: true,
+            },
           }).eq('user_id', transaction.user_id).eq('reference', localReference).eq('kind', 'quidax_sell_pending');
+          await supabase.from('quidax_transactions').update({ status: 'needs_attention' }).eq('reference', localReference);
           await supabase.from('notifications').insert({
-            user_id: transaction.user_id, type: 'transaction',
+            user_id: transaction.user_id,
+            type: 'transaction',
             title: 'Quidax cash-out needs review',
-            message: 'Quidax could not complete the bank payout after the crypto transfer. Your request is under review; please contact support and do not submit another withdrawal.',
-            metadata: { reference: localReference, status, review_required: true }
+            message: 'Quidax could not complete this bank payout. NaijaLancers is checking the crypto transfer and payout status. Please do not submit another withdrawal; contact support if you need help.',
+            metadata: { reference: localReference, status, review_required: true },
           });
           return new Response(JSON.stringify({ success: true, review_required: true }), {
             headers: { ...corsHeaders, "Content-Type": "application/json" }
           });
         }
 
-        // This Quidax cash-out flow does not reserve or debit NC internally.
-        // Crediting fiat_amount here would mint wallet balance on a failed external order.
-        // Do not refund automatically; users charged by Quidax must be reconciled against provider records.
-
+        // Legacy hosted-widget transactions have no NaijaLancers NC reservation.
         await supabase.from('notifications').insert({
           user_id: transaction.user_id,
           type: 'transaction',
           title: 'Withdrawal Failed',
-          message: `Quidax reported that your cash-out of ₦${transaction.fiat_amount} failed. No NaijaLancers wallet refund was issued automatically. If Quidax charged you, contact support with reference ${reference}.`,
-          metadata: { reference, status }
+          message: `Quidax reported that your cash-out of ₦${transaction.fiat_amount} failed. If Quidax charged you, contact support with reference ${localReference}.`,
+          metadata: { reference: localReference, status }
         });
       } else {
         console.log(`[QUIDAX_WEBHOOK] Off-ramp status update: ${status}`);
