@@ -127,7 +127,7 @@ export const useWallet = () => {
     subs.add(cb)
 
     const cached = walletCache.get(user.id)
-    if (!force && cached && Date.now() - cached.ts < WALLET_TTL_MS) {
+    if (cached && Date.now() - cached.ts < WALLET_TTL_MS) {
       setBalance(cached.balance); setLoading(false)
     } else {
       loadWalletBalance(user.id).then((b) => { setBalance(b); setLoading(false) }).catch(() => setLoading(false))
