@@ -12,6 +12,11 @@ import { supabase } from '@/integrations/supabase/client'
 import { toast } from 'sonner'
 
 const MIN_BUY_AMOUNT_NGN = 3000
+const MIN_SELL_USDT = 0.1
+const MAX_SELL_USDT = 100000
+const SELL_NETWORK = 'celo'
+
+interface SellQuote { token_amount: number; network: string; estimated_ngn: number; fee_ngn: number; quoted_at: string; expires_in_seconds: number }
 
 interface QuidaxRampWidgetProps {
   open: boolean
@@ -53,24 +58,66 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
   const { profile } = useProfile()
   const [amount, setAmount] = useState('')
   const [loading, setLoading] = useState(false)
+  const [sellQuote, setSellQuote] = useState<SellQuote | null>(null)
 
   useEffect(() => {
     if (!open) {
       setAmount('')
+      setSellQuote(null)
     }
   }, [open])
 
-  const handleSell = async () => {
+  const getSellQuote = async () => {
     if (!user) return toast.error('Please log in first')
+    const tokenAmount = Number(amount)
+    if (!Number.isFinite(tokenAmount) || tokenAmount < MIN_SELL_USDT || tokenAmount > MAX_SELL_USDT) {
+      return toast.error(`Enter a USDT amount between ${MIN_SELL_USDT} and ${MAX_SELL_USDT.toLocaleString('en-NG')}.`)
+    }
     setLoading(true)
     try {
-      // Create a server-owned reference before opening Ramp so a signed Quidax
-      // webhook can reconcile the transaction later. No NC is reserved or spent.
       const { data, error } = await supabase.functions.invoke('quidax-on-ramp', {
-        body: { action: 'create_sell_widget_session' },
+        body: { action: 'get_sell_quote', tokenAmount, network: SELL_NETWORK },
       })
       if (error) throw error
-      if (!data?.publicKey || !data?.reference) throw new Error(data?.error || 'Could not start Quidax cash-out')
+      if (data?.error || !Number.isFinite(Number(data?.estimated_ngn))) throw new Error(data?.error || 'Live naira quote unavailable')
+      setSellQuote(data as SellQuote)
+    } catch (error: any) {
+      setSellQuote(null)
+      toast.error(error?.message || 'Could not get a live naira estimate')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSell = async () => {
+    if (!user) return toast.error('Please log in first')
+    if (!sellQuote) return getSellQuote()
+    if (Date.now() - Date.parse(sellQuote.quoted_at) > 60000) {
+      setSellQuote(null)
+      return toast.error('Your quote expired. Get a fresh naira estimate.')
+    }
+    setLoading(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('quidax-on-ramp', {
+        body: {
+          action: 'create_sell_widget_session',
+          tokenAmount: Number(amount),
+          network: SELL_NETWORK,
+          estimatedNgn: sellQuote.estimated_ngn,
+          quotedAt: sellQuote.quoted_at,
+        },
+      })
+      if (error && (data?.code !== 'QUOTE_CHANGED')) throw error
+      if (data?.code === 'QUOTE_CHANGED') {
+        setSellQuote({
+          token_amount: Number(amount), network: SELL_NETWORK,
+          estimated_ngn: Number(data.estimated_ngn), fee_ngn: Number(data.fee_ngn || 0),
+          quoted_at: data.quoted_at, expires_in_seconds: 60,
+        })
+        toast.warning('The naira rate changed. Review the updated estimate and continue again.')
+        return
+      }
+      if (data?.error || !data?.publicKey || !data?.reference) throw new Error(data?.error || 'Could not start Quidax cash-out')
 
       await loadQuidaxRamp()
       let providerReportedSuccess = false
@@ -79,19 +126,17 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
         reference: data.reference,
         from_currency: 'usdt',
         to_currency: 'ngn',
+        from_amount: String(data.tokenAmount),
+        network: data.network.toUpperCase(),
         mode: 'sell',
-        // Let Quidax select supported networks and display its live NGN payout.
-        // No crypto amount, bank details, or private key is collected by NaijaLancers.
         onClose: () => {
           setLoading(false)
-          if (!providerReportedSuccess) {
-            toast.info('Quidax was closed. If you completed a sale, check your transaction history for the payout status.')
-          }
+          if (!providerReportedSuccess) toast.info('Quidax was closed. Check transaction history if you completed a sale.')
         },
         onSuccess: () => {
           providerReportedSuccess = true
           setLoading(false)
-          toast.success('Quidax reported your sale. The final naira payout status will be confirmed securely.')
+          toast.success('Quidax reported your sale. The final naira payout will be confirmed securely.')
           onOpenChange(false)
         },
       })
@@ -100,6 +145,8 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
     } catch (error: any) {
       setLoading(false)
       toast.error(error?.message || 'Could not open Quidax. Please try again.')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -153,6 +200,7 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
   const handleContinue = () => {
     if (!user) return toast.error('Please log in first')
     if (mode === 'buy') return handleBuy()
+    if (!sellQuote) return getSellQuote()
     handleSell()
   }
 
@@ -167,14 +215,14 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
           <DialogDescription>
             {mode === 'buy'
               ? 'Pay through Quidax using a supported Naira payment method.'
-              : 'Receive Nigerian naira from a sale handled securely by Quidax.'}
+              : 'Enter the USDT amount and see your estimated naira payout before continuing.'}
           </DialogDescription>
         </DialogHeader>
 
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Transaction details</CardTitle>
-            <CardDescription>{mode === 'buy' ? 'Deposit USDT to your Celo wallet.' : 'Quidax shows the live naira payout, supported network and bank details before you confirm.'}</CardDescription>
+            <CardDescription>{mode === 'buy' ? 'Deposit USDT to your Celo wallet.' : 'Get a live estimate in Nigerian naira. Quidax confirms the final rate and bank payout before you authorize the sale.'}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {mode === 'buy' ? (
@@ -193,23 +241,33 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
               </>
             ) : (
               <>
-                <div className="rounded-lg border p-4 space-y-3">
-                  <div className="flex items-center gap-2 font-medium">
-                    <Info className="h-4 w-4" />
-                    Bank payout in Nigerian naira
+                <div className="space-y-2">
+                  <Label htmlFor="quidax-sell-amount">USDT amount to sell</Label>
+                  <div className="relative">
+                    <Input id="quidax-sell-amount" type="number" inputMode="decimal"
+                      min={MIN_SELL_USDT} max={MAX_SELL_USDT} step="0.01"
+                      value={amount} onChange={(e) => { setAmount(e.target.value); setSellQuote(null) }}
+                      placeholder="Enter USDT amount" />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">USDT</span>
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    Continue to Quidax to choose the amount, review the live NGN payout, complete any required checks and select your Nigerian bank account.
-                  </p>
-                  <div className="rounded-md bg-muted/50 p-3 text-sm">
-                    <p className="font-medium">Before you continue</p>
-                    <p className="mt-1 text-muted-foreground">
-                      This is a Quidax crypto-to-naira sale. It does not withdraw or deduct your NaijaLancers NC balance. Your NC balance remains unchanged.
-                    </p>
-                  </div>
+                  <p className="text-xs text-muted-foreground">Choose the amount of USDT you want to sell. Your NaijaLancers NC balance is not used.</p>
                 </div>
-                <BrandButton onClick={handleContinue} disabled={loading} className="w-full">
-                  {loading ? 'Opening secure Quidax...' : <span className="flex items-center gap-2"><ExternalLink className="h-4 w-4" />Continue securely with Quidax</span>}
+                <div className="rounded-lg border p-3 space-y-2">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">Estimated bank payout</span>
+                    <strong className="text-lg">{sellQuote ? `₦${Number(sellQuote.estimated_ngn).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}</strong>
+                  </div>
+                  {sellQuote && <>
+                    <div className="flex justify-between text-xs"><span className="text-muted-foreground">Quidax fee (already included)</span><span>₦{Number(sellQuote.fee_ngn).toLocaleString('en-NG', { maximumFractionDigits: 2 })}</span></div>
+                    <div className="flex justify-between text-xs"><span className="text-muted-foreground">Network</span><span>Celo</span></div>
+                    <p className="text-xs text-muted-foreground">Estimate valid for 60 seconds. Quidax displays the final payout and requires your confirmation before processing.</p>
+                  </>}
+                </div>
+                <Alert><Info className="h-4 w-4" /><AlertDescription className="text-xs">
+                  Your crypto sale and Nigerian bank payout are handled by Quidax. NaijaLancers does not take your PIN or move your crypto.
+                </AlertDescription></Alert>
+                <BrandButton onClick={handleContinue} disabled={loading || !amount} className="w-full">
+                  {loading ? 'Checking live naira rate...' : sellQuote ? 'Review and continue to Quidax' : 'Get live naira estimate'}
                 </BrandButton>
               </>
             )}
