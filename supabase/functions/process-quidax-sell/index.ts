@@ -166,9 +166,10 @@ serve(async (req) => {
       const amount = usdt(body?.usdtAmount);
       const q = await quote(amount);
       const limits = await fetchQuidaxSellLimits(base, privateKey);
+      const minimumQuote = await fetchQuidaxSellQuote(base, privateKey, limits.min, "celo");
       return reply({ usdt_amount: amount, estimated_ngn: q.payout, fee_ngn: q.fee,
         minimum_token_amount: limits.min, maximum_token_amount: limits.max,
-        minimum_ngn: minNc, interval: limits.interval, network: "celo",
+        minimum_ngn: Math.max(minNc, minimumQuote.payout), interval: limits.interval, network: "celo",
         quote_is_estimate: true, fee_already_included: true });
     }
 
