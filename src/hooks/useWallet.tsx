@@ -224,6 +224,16 @@ export const useWallet = () => {
     }
   }
 
+  useEffect(() => {
+    if (!user) return
+    const channel = supabase.channel('quidax-history-' + user.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'quidax_transactions', filter: 'user_id=eq.' + user.id }, () => {
+        txCache.delete(user.id)
+        fetchTransactions()
+      })
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [user?.id])
   // Fetch every page for exports; the on-screen feed remains capped at 50
   // to keep normal wallet loading lightweight.
   const fetchAllTransactions = async (): Promise<WalletTransaction[]> => {
