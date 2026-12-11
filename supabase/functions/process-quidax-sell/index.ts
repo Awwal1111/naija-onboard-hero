@@ -6,6 +6,7 @@ import { assertWithdrawalEligible } from "./withdrawal-eligibility.ts";
 import { reserveWithdrawal, refundWithdrawal, commitWithdrawal } from "./withdrawal-security.ts";
 import { fetchQuidaxSellLimits, fetchQuidaxSellQuote, quoteQuidaxSellForNgn } from "../_shared/quidax-sell-quote.ts";
 import { validateQuidaxBankAccount } from "./bank-account-validation.ts";
+import { ngnToNc } from "./cashout-accounting.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -143,11 +144,23 @@ serve(async (req) => {
     const body = await req.json();
     action = String(body?.action || "");
 
+    if (action === "get_pin_status") {
+      const { data, error } = await db.from("user_secrets").select("transaction_pin_hash")
+        .eq("user_id", user.id).maybeSingle();
+      if (error) throw new Error("Unable to check your transaction PIN setup. Please try again.");
+      return reply({ has_transaction_pin: Boolean(data?.transaction_pin_hash) });
+    }
+
     if (action === "get_banks") {
       const data = await provider("/custodial/banks?country=NG");
-      return reply({ banks: (Array.isArray(data?.data) ? data.data : [])
-        .filter((b: any) => typeof b?.code === "string" && typeof b?.name === "string")
-        .map((b: any) => ({ code: b.code, name: b.name })) });
+      const rows = Array.isArray(data?.data) ? data.data
+        : Array.isArray(data?.data?.banks) ? data.data.banks : [];
+      const banks = rows
+        .filter((b: any) => typeof b?.code === "string" && b.code.trim() &&
+          typeof b?.name === "string" && b.name.trim())
+        .map((b: any) => ({ code: b.code.trim(), name: b.name.trim() }));
+      if (!banks.length) throw new Error("Quidax returned no Nigerian banks. Please try again later.");
+      return reply({ banks });
     }
 
     if (action === "get_limits") {
@@ -270,6 +283,7 @@ serve(async (req) => {
         if (save) throw new Error("Could not safely save the Quidax deposit details. Contact support.");
         return reply({ success: true, reference: ref, usdt_amount: sentAmount, payout_ngn: payout,
           network: "celo", bank_account_last4: account.slice(-4), bank_account_name: resolved,
+          nc_to_reserve: ngnToNc(payout),
           nc_deducted: false, funds_moved: false, requires_final_confirmation: true });
       } catch (e) {
         const { data: row } = await db.from("quidax_transactions").select("quidax_data").eq("reference", ref).maybeSingle();
@@ -344,7 +358,7 @@ serve(async (req) => {
         throw e;
       }
 
-      const nc = Math.ceil(payout * 100) / 100;
+      const nc = ngnToNc(payout);
       reservationRef = "QXNC_" + ref + "_" + crypto.randomUUID().replace(/-/g, "").slice(0, 8);
       await reserveWithdrawal(db, user.id, nc, pin, reservationRef);
       reserved = true;
@@ -484,7 +498,9 @@ serve(async (req) => {
       await db.from("quidax_transactions").update({ status: "awaiting_confirmation", updated_at: new Date().toISOString() })
         .eq("reference", localRef).eq("user_id", userId).eq("status", "processing");
     }
-    const status = Number((e as any)?.providerStatus) || 400;
+    const fallbackStatus = action === "get_banks" || action === "get_limits" ? 502
+      : action === "get_pin_status" ? 500 : 400;
+    const status = Number((e as any)?.providerStatus) || fallbackStatus;
     return reply({ error: message, code: "QUIDAX_SELL_ERROR" }, status >= 400 && status < 600 ? status : 400);
   }
 });
