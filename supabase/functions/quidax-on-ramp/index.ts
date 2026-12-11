@@ -123,8 +123,8 @@ Deno.serve(async (req: Request) => {
           return { payout, fee };
         };
         try {
-          const unit = await getQuote(1);
-          let tokenAmount = targetNgn / unit.payout;
+          const unit = await getQuote(2);
+          let tokenAmount = (targetNgn / unit.payout) * 2;
           if (!Number.isFinite(tokenAmount) || tokenAmount <= 0 || tokenAmount > 100000) {
             return json({ error: "This naira amount is outside Quidax's current sell limits." }, 400);
           }
@@ -192,8 +192,8 @@ Deno.serve(async (req: Request) => {
         let freshTokenAmount = clientTokenAmount;
         let freshQuote: { payout: number; fee: number } | null = null;
         try {
-          const unit = await getQuote(1);
-          freshTokenAmount = targetNgn / unit.payout;
+          const unit = await getQuote(2);
+          freshTokenAmount = (targetNgn / unit.payout) * 2;
           if (!Number.isFinite(freshTokenAmount) || freshTokenAmount <= 0 || freshTokenAmount > 100000) {
             return json({ error: "This naira amount is outside Quidax's current sell limits." }, 400);
           }
