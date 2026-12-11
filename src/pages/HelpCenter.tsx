@@ -30,7 +30,7 @@ const faqCategories = [
     category: 'Payments & Wallet',
     questions: [
       { q: 'How do I deposit money?', a: 'Open Wallet → Deposit and use only a payment option currently shown as available in the app. Do not send funds to an unlisted account or address.' },
-      { q: 'How do I withdraw?', a: 'Bank withdrawals are temporarily paused while NaijaLancers replaces its payout provider. Existing requests remain recorded; contact support for help.' },
+      { q: 'How do I withdraw?', a: 'Open Wallet, then Withdraw, and pick an option shown for your account. In Nigeria you can cash out to a Nigerian bank with Quidax; you can also withdraw with crypto or Mt Pelerin where available. Contact support if you need help.' },
       { q: 'What is SafePay?', a: 'Escrow system that holds payment until work is delivered and approved. Protects both buyers and sellers.' },
     ]
   },
