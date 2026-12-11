@@ -187,7 +187,7 @@ export const useWallet = () => {
           : `Crypto withdrawal: ${ct.crypto_amount} ${ct.crypto_currency} to ${ct.wallet_address?.substring(0, 10)}...`,
         status: ct.status,
         created_at: ct.created_at,
-        currency: 'NGN',
+        currency: 'NC',
         metadata: {
           tx_hash: ct.tx_hash,
           crypto_amount: ct.crypto_amount,
@@ -276,7 +276,7 @@ export const useWallet = () => {
       reference: ct.transaction_type === 'deposit'
         ? `Crypto deposit: ${ct.crypto_amount} ${ct.crypto_currency}`
         : `Crypto withdrawal: ${ct.crypto_amount} ${ct.crypto_currency} to ${ct.wallet_address?.substring(0, 10)}...`,
-      status: ct.status, created_at: ct.created_at, currency: 'NGN',
+      status: ct.status, created_at: ct.created_at, currency: 'NC',
       metadata: { tx_hash: ct.tx_hash, crypto_amount: ct.crypto_amount,
         crypto_currency: ct.crypto_currency, wallet_address: ct.wallet_address,
         exchange_rate: ct.exchange_rate }
