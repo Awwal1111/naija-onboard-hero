@@ -93,7 +93,11 @@ serve(async (req) => {
     const webhookData = JSON.parse(rawBody);
     console.log("[QUIDAX_WEBHOOK] Verified webhook received");
 
-    const { reference, status, token_amount, fiat_amount } = webhookData;
+    const eventData = webhookData?.data && typeof webhookData.data === "object" ? webhookData.data : webhookData;
+    const reference = String(eventData?.merchant_reference || webhookData?.merchant_reference || eventData?.reference || webhookData?.reference || "");
+    const status = eventData?.status || webhookData?.status;
+    const token_amount = eventData?.from_amount ?? eventData?.token_amount ?? webhookData?.token_amount;
+    const fiat_amount = eventData?.to_amount ?? eventData?.fiat_amount ?? webhookData?.fiat_amount;
     const allowedStatuses = new Set([
       "pending", "processing", "completed", "success", "failed", "cancelled",
       "crypto_received", "on_hold", "rejected", "deposit_failed_aml"
@@ -110,16 +114,22 @@ serve(async (req) => {
     }
 
     // Find transaction in database
-    const { data: transaction, error: txError } = await supabase
-      .from('quidax_transactions')
-      .select('*')
-      .eq('reference', reference)
-      .single();
-
-    if (txError || !transaction) {
-      console.error("[QUIDAX_WEBHOOK] Transaction not found:", reference);
+    let transaction: any = null;
+    const { data: byMerchantReference } = await supabase
+      .from('quidax_transactions').select('*').eq('reference', reference).maybeSingle();
+    transaction = byMerchantReference;
+    if (!transaction && eventData?.reference && eventData.reference !== reference) {
+      const { data: byProviderReference } = await supabase
+        .from('quidax_transactions').select('*')
+        .eq('quidax_data->>provider_reference', String(eventData.reference)).maybeSingle();
+      transaction = byProviderReference;
+    }
+    if (!transaction) {
+      console.error("[QUIDAX_WEBHOOK] Transaction not found for merchant/provider reference:", reference);
       return new Response(JSON.stringify({ error: "Transaction not found" }), { status: 404 });
     }
+    const localReference = transaction.reference;
+    const priorQuidaxData: any = transaction.quidax_data || {};
 
     console.log(`[QUIDAX_WEBHOOK] Processing ${transaction.transaction_type} for user ${transaction.user_id}`);
 
@@ -139,10 +149,15 @@ serve(async (req) => {
       .from('quidax_transactions')
       .update({
         status,
-        quidax_data: webhookData,
+        quidax_data: {
+          ...priorQuidaxData,
+          provider_status: status,
+          last_webhook: webhookData,
+          webhook_received_at: new Date().toISOString()
+        },
         updated_at: new Date().toISOString()
       })
-      .eq('reference', reference)
+      .eq('reference', localReference)
       .not('status', 'in', '("completed","success","failed","cancelled")')
       .select('id')
       .maybeSingle();
@@ -330,7 +345,24 @@ serve(async (req) => {
         }
         
       } else if (status === 'failed' || status === 'cancelled') {
-        console.log(`[QUIDAX_WEBHOOK] ❌ Off-ramp failed: ${reference}`);
+        console.log(`[QUIDAX_WEBHOOK] ❌ Off-ramp failed: ${localReference}`);
+        if (isMasterWalletCashout && priorQuidaxData?.transfer_confirmed === true) {
+          await supabase.from('wallet_transactions').update({
+            status: 'needs_attention',
+            metadata: { provider: 'quidax', merchant_reference: localReference,
+              tx_hash: priorQuidaxData.tx_hash, transfer_confirmed: true,
+              payout_status: status, reconciliation_required: true }
+          }).eq('user_id', transaction.user_id).eq('reference', localReference).eq('kind', 'quidax_sell_pending');
+          await supabase.from('notifications').insert({
+            user_id: transaction.user_id, type: 'transaction',
+            title: 'Quidax cash-out needs review',
+            message: 'Quidax could not complete the bank payout after the crypto transfer. Your request is under review; please contact support and do not submit another withdrawal.',
+            metadata: { reference: localReference, status, review_required: true }
+          });
+          return new Response(JSON.stringify({ success: true, review_required: true }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" }
+          });
+        }
 
         // This Quidax cash-out flow does not reserve or debit NC internally.
         // Crediting fiat_amount here would mint wallet balance on a failed external order.
