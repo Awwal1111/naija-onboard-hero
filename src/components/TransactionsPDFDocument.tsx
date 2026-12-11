@@ -136,6 +136,7 @@ interface TransactionsPDFDocumentProps {
       type: string
       reference: string
       amount: string
+      currency: string
       isCredit: boolean
       status: string
     }>
@@ -216,7 +217,7 @@ const TransactionsPDFDocument: React.FC<TransactionsPDFDocumentProps> = ({ data 
                 {tx.reference.length > 40 ? tx.reference.substring(0, 40) + '...' : tx.reference}
               </Text>
               <Text style={[styles.colAmount, styles.cellText, tx.isCredit ? styles.creditText : styles.debitText]}>
-                {tx.amount} NC
+                {tx.amount} {tx.currency}
               </Text>
               <View style={styles.colStatus}>
                 <Text style={[styles.statusBadge, getStatusStyle(tx.status)]}>
