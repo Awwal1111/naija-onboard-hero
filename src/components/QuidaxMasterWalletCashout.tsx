@@ -119,7 +119,7 @@ export const QuidaxMasterWalletCashout = ({ open, onOpenChange }: Props) => {
   const prepareCashout = async () => {
     if (!quote) return
     if (!bankCode) return toast.error('Select your bank.')
-    if (!/^\\d{10}$/.test(accountNumber.replace(/\\s/g, ''))) return toast.error('Enter your 10-digit bank account number.')
+    if (!/^\d{10}$/.test(accountNumber.replace(/\s/g, ''))) return toast.error('Enter your 10-digit bank account number.')
     if (!profile?.full_name?.trim()) return toast.error('Add your full legal name to your profile before cashing out.')
     setLoading(true)
     try {
@@ -128,7 +128,7 @@ export const QuidaxMasterWalletCashout = ({ open, onOpenChange }: Props) => {
           action: 'prepare',
           usdtAmount: quote.usdt_amount,
           bankCode,
-          accountNumber: accountNumber.replace(/\\s/g, ''),
+          accountNumber: accountNumber.replace(/\s/g, ''),
         },
       })
       if (error || data?.error) throw new Error(data?.error || error?.message || 'Could not prepare your cash-out.')
@@ -268,7 +268,7 @@ export const QuidaxMasterWalletCashout = ({ open, onOpenChange }: Props) => {
                 <div className="space-y-2">
                   <Label htmlFor="quidax-account-number">10-digit account number</Label>
                   <Input id="quidax-account-number" inputMode="numeric" maxLength={10}
-                    value={accountNumber} onChange={(event) => setAccountNumber(event.target.value.replace(/\\D/g, '').slice(0, 10))}
+                    value={accountNumber} onChange={(event) => setAccountNumber(event.target.value.replace(/\D/g, '').slice(0, 10))}
                     placeholder="Enter account number" />
                 </div>
 
@@ -310,12 +310,12 @@ export const QuidaxMasterWalletCashout = ({ open, onOpenChange }: Props) => {
                     <Alert><Info className="h-4 w-4" /><AlertDescription className="text-xs">
                       After you confirm, the backend checks your PIN and withdrawable NC, reserves the NC, and sends USDT from the NaijaLancers master wallet. Quidax then processes the bank payout. Confirmation expires after 15 minutes.
                     </AlertDescription></Alert>
-                    <SecurePinInput
+                    {executing ? <p className="text-sm text-center text-muted-foreground">Processing securely. Please keep this screen open…</p> : <SecurePinInput
                       title="Confirm NaijaLancers cash-out"
                       description={`Send ${prepared.usdt_amount.toFixed(6)} USDT for an expected ₦${prepared.payout_ngn.toLocaleString('en-NG')} bank payout.`}
                       onVerified={executeCashout}
                       onCancel={() => toast.info('Your prepared cash-out remains available for 15 minutes.')}
-                    />
+                    />}
                   </>
                 )}
 
