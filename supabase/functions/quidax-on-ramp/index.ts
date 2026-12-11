@@ -129,18 +129,25 @@ Deno.serve(async (req: Request) => {
             return json({ error: "This naira amount is outside Quidax's current sell limits." }, 400);
           }
           let quote = unit;
+          let converged = false;
           for (let attempt = 0; attempt < 4; attempt++) {
+            tokenAmount = Number(tokenAmount.toFixed(8));
             quote = await getQuote(tokenAmount);
             const ratio = targetNgn / quote.payout;
-            if (Math.abs(1 - ratio) <= 0.005) break;
+            if (Math.abs(1 - ratio) <= 0.005) {
+              converged = true;
+              break;
+            }
+            if (attempt === 3) break;
             tokenAmount *= ratio;
             if (!Number.isFinite(tokenAmount) || tokenAmount <= 0 || tokenAmount > 100000) {
               return json({ error: "This naira amount is outside Quidax's current sell limits." }, 400);
             }
           }
+          if (!converged) return json({ error: "Quidax could not match that naira amount closely enough. Try a slightly different amount." }, 422);
           return json({
             fiat_currency: "NGN", requested_ngn: targetNgn, estimated_ngn: quote.payout,
-            fee_ngn: quote.fee, token_amount: Number(tokenAmount.toFixed(8)),
+            fee_ngn: quote.fee, token_amount: tokenAmount,
             network, quoted_at: new Date().toISOString(), expires_in_seconds: 60,
             fee_already_included: true,
           });
