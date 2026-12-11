@@ -13,6 +13,14 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+async function fetchSellLimits() {
+  const response = await fetch(QUIDAX_BASE_URL + '/purchase_limits/sell?token_symbol=usdt', { headers: { accept: 'application/json', 'x-private-key': QUIDAX_PRIVATE_KEY }, signal: AbortSignal.timeout(12000) });
+  const raw = await response.text(); let result: any;
+  try { result = JSON.parse(raw); } catch { throw new Error('Quidax returned invalid sell limits.'); }
+  const min = Number(result?.data?.min_value); const max = Number(result?.data?.max_value);
+  if (!response.ok || result?.status !== 'ok' || !Number.isFinite(min) || min <= 0 || !Number.isFinite(max) || max < min) throw new Error(result?.message || 'Quidax sell limits are unavailable.');
+  return { min, max, interval: String(result?.data?.interval || '') };
+}
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
@@ -94,11 +102,27 @@ Deno.serve(async (req: Request) => {
     }
 
     switch (action) {
+      case "get_sell_limits": {
+        if (!QUIDAX_PRIVATE_KEY) return json({ error: "Quidax quote service is not configured." }, 503);
+        try {
+          const limits = await fetchSellLimits();
+          const url = new URL(QUIDAX_BASE_URL + "/purchase_quotes/sell");
+          url.searchParams.set("token", "usdt"); url.searchParams.set("currency", "ngn");
+          url.searchParams.set("token_amount", limits.min.toFixed(8)); url.searchParams.set("token_network", "celo");
+          const response = await fetch(url, { headers: { accept: "application/json", "x-private-key": QUIDAX_PRIVATE_KEY }, signal: AbortSignal.timeout(12000) });
+          const raw = await response.text(); let quote: any;
+          try { quote = JSON.parse(raw); } catch { throw new Error("Could not calculate minimum Naira payout."); }
+          const minimumNgn = Number(quote?.data?.to_amount);
+          if (!response.ok || quote?.status !== "ok" || !Number.isFinite(minimumNgn) || minimumNgn <= 0) throw new Error(quote?.message || "Could not calculate minimum Naira payout.");
+          return json({ minimum_token_amount: limits.min, maximum_token_amount: limits.max, minimum_ngn: minimumNgn, interval: limits.interval, currency: "NGN" });
+        } catch (error) { return json({ error: error instanceof Error ? error.message : "Could not load Quidax sell limits." }, 502); }
+      }
+
       case "get_sell_quote": {
         const targetNgn = Number(body?.targetNgn);
         const network = typeof body?.network === "string" ? body.network.toLowerCase() : "celo";
         const allowedNetworks = new Set(["celo", "polygon", "erc20", "bep20", "lsk", "solana", "base", "ton", "trc20"]);
-        if (!Number.isFinite(targetNgn) || targetNgn < 1000 || targetNgn > 100000000) {
+        if (!Number.isFinite(targetNgn) || targetNgn <= 0 || targetNgn > 100000000) {
           return json({ error: "Enter a naira amount between ₦1,000 and ₦100,000,000." }, 400);
         }
         if (!allowedNetworks.has(network)) return json({ error: "Unsupported settlement network." }, 400);
@@ -123,12 +147,13 @@ Deno.serve(async (req: Request) => {
           return { payout, fee };
         };
         try {
-          const unit = await getQuote(2);
+          const limits = await fetchSellLimits();
+          const unit = await getQuote(limits.min);
           if (targetNgn < unit.payout) {
-            return json({ error: `The current minimum is approximately ₦${Math.ceil(unit.payout).toLocaleString("en-NG")}.` }, 400);
+            return json({ error: `The current minimum is approximately ₦${Math.ceil(unit.payout).toLocaleString("en-NG")}.`, minimum_ngn: unit.payout, minimum_token_amount: limits.min }, 400);
           }
-          let tokenAmount = (targetNgn / unit.payout) * 2;
-          if (!Number.isFinite(tokenAmount) || tokenAmount < 2 || tokenAmount > 100000) {
+          let tokenAmount = (targetNgn / unit.payout) * limits.min;
+          if (!Number.isFinite(tokenAmount) || tokenAmount < limits.min || tokenAmount > limits.max) {
             return json({ error: "This naira amount is outside Quidax's current sell limits." }, 400);
           }
           let quote = unit;
@@ -143,14 +168,14 @@ Deno.serve(async (req: Request) => {
             }
             if (attempt === 2) break;
             tokenAmount *= ratio;
-            if (!Number.isFinite(tokenAmount) || tokenAmount <= 0 || tokenAmount > 100000) {
+            if (!Number.isFinite(tokenAmount) || tokenAmount < limits.min || tokenAmount > limits.max) {
               return json({ error: "This naira amount is outside Quidax's current sell limits." }, 400);
             }
           }
           if (!converged) return json({ error: "Quidax could not match that naira amount closely enough. Try a slightly different amount." }, 422);
           return json({
             fiat_currency: "NGN", requested_ngn: targetNgn, estimated_ngn: quote.payout,
-            fee_ngn: quote.fee, token_amount: tokenAmount,
+            fee_ngn: quote.fee, token_amount: tokenAmount, minimum_ngn: unit.payout, minimum_token_amount: limits.min, maximum_token_amount: limits.max,
             network, quoted_at: new Date().toISOString(), expires_in_seconds: 60,
             fee_already_included: true,
           });
@@ -166,7 +191,7 @@ Deno.serve(async (req: Request) => {
         const clientTokenAmount = Number(body?.tokenAmount);
         const network = typeof body?.network === "string" ? body.network.toLowerCase() : "celo";
         const quotedAt = Date.parse(String(body?.quotedAt || ""));
-        if (!Number.isFinite(targetNgn) || targetNgn < 1000 || targetNgn > 100000000 ||
+        if (!Number.isFinite(targetNgn) || targetNgn <= 0 || targetNgn > 100000000 ||
             !Number.isFinite(clientEstimate) || clientEstimate <= 0 ||
             !Number.isFinite(clientTokenAmount) || clientTokenAmount <= 0 || clientTokenAmount > 100000 ||
             !Number.isFinite(quotedAt) || Date.now() - quotedAt > 60000 || Date.now() < quotedAt) {
@@ -197,12 +222,13 @@ Deno.serve(async (req: Request) => {
         let freshTokenAmount = clientTokenAmount;
         let freshQuote: { payout: number; fee: number } | null = null;
         try {
-          const unit = await getQuote(2);
+          const limits = await fetchSellLimits();
+          const unit = await getQuote(limits.min);
           if (targetNgn < unit.payout) {
-            return json({ error: `The current minimum is approximately ₦${Math.ceil(unit.payout).toLocaleString("en-NG")}.` }, 400);
+            return json({ error: `The current minimum is approximately ₦${Math.ceil(unit.payout).toLocaleString("en-NG")}.`, minimum_ngn: unit.payout, minimum_token_amount: limits.min }, 400);
           }
-          freshTokenAmount = (targetNgn / unit.payout) * 2;
-          if (!Number.isFinite(freshTokenAmount) || freshTokenAmount < 2 || freshTokenAmount > 100000) {
+          freshTokenAmount = (targetNgn / unit.payout) * limits.min;
+          if (!Number.isFinite(freshTokenAmount) || freshTokenAmount < limits.min || freshTokenAmount > limits.max) {
             return json({ error: "This naira amount is outside Quidax's current sell limits." }, 400);
           }
           let converged = false;
@@ -213,7 +239,7 @@ Deno.serve(async (req: Request) => {
             if (Math.abs(1 - ratio) <= 0.005) { converged = true; break; }
             if (attempt === 3) break;
             freshTokenAmount *= ratio;
-            if (!Number.isFinite(freshTokenAmount) || freshTokenAmount <= 0 || freshTokenAmount > 100000) {
+            if (!Number.isFinite(freshTokenAmount) || freshTokenAmount < limits.min || freshTokenAmount > limits.max) {
               return json({ error: "This naira amount is outside Quidax's current sell limits." }, 400);
             }
           }
