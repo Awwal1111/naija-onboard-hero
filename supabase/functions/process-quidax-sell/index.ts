@@ -5,6 +5,7 @@ import CryptoJS from "https://esm.sh/crypto-js@4.1.1";
 import { assertWithdrawalEligible } from "./withdrawal-eligibility.ts";
 import { reserveWithdrawal, refundWithdrawal, commitWithdrawal } from "./withdrawal-security.ts";
 import { fetchQuidaxSellLimits, fetchQuidaxSellQuote, quoteQuidaxSellForNgn } from "../_shared/quidax-sell-quote.ts";
+import { validateQuidaxBankAccount } from "./bank-account-validation.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -149,6 +150,14 @@ serve(async (req) => {
         .map((b: any) => ({ code: b.code, name: b.name })) });
     }
 
+    if (action === "get_limits") {
+      const limits = await fetchQuidaxSellLimits(base, privateKey);
+      const minimumQuote = await fetchQuidaxSellQuote(base, privateKey, limits.min, "celo");
+      return reply({ minimum_ngn: Math.max(minNc, minimumQuote.payout),
+        minimum_token_amount: limits.min, maximum_token_amount: limits.max,
+        interval: limits.interval, network: "celo" });
+    }
+
     if (action === "quote") {
       if (body?.targetNgn !== undefined) {
         const targetNgn = Number(body.targetNgn);
@@ -245,10 +254,7 @@ serve(async (req) => {
         const bank = await provider(`/custodial/off_ramp_transactions/${encodeURIComponent(ref)}/bank_account`, {
           method: "POST", body: JSON.stringify({ currency_code: "ngn", bank_code: bankCode, account_number: account }),
         });
-        const resolved = bank?.data?.metadata?.account_name;
-        if (typeof resolved === "string" && resolved.trim().toLowerCase() !== p.full_name.trim().toLowerCase()) {
-          throw new Error("The bank account name does not match your NaijaLancers profile name.");
-        }
+        const resolved = validateQuidaxBankAccount(bank, p.full_name);
 
         const confirmed = await provider(`/custodial/off_ramp_transactions/${encodeURIComponent(ref)}/confirm`, { method: "POST" });
         const address = typeof confirmed?.data?.address === "string" ? confirmed.data.address.trim() : "";
@@ -263,14 +269,16 @@ serve(async (req) => {
         }).eq("reference", ref).eq("user_id", user.id);
         if (save) throw new Error("Could not safely save the Quidax deposit details. Contact support.");
         return reply({ success: true, reference: ref, usdt_amount: sentAmount, payout_ngn: payout,
-          network: "celo", bank_account_last4: account.slice(-4), nc_deducted: false, funds_moved: false,
-          requires_final_confirmation: true });
+          network: "celo", bank_account_last4: account.slice(-4), bank_account_name: resolved,
+          nc_deducted: false, funds_moved: false, requires_final_confirmation: true });
       } catch (e) {
         const { data: row } = await db.from("quidax_transactions").select("quidax_data").eq("reference", ref).maybeSingle();
         await db.from("quidax_transactions").update({
-          status: "needs_attention",
+          // Preparation has not reserved NC or returned a deposit address to the customer.
+          // Mark this attempt failed so the customer can correct bank details and retry.
+          status: "failed",
           quidax_data: { ...(row?.quidax_data || initial), preparation_stage: "provider_preparation_failed",
-            safe_error: (e instanceof Error ? e.message : "Provider error").slice(0, 240) },
+            safe_to_retry: true, safe_error: (e instanceof Error ? e.message : "Provider error").slice(0, 240) },
           updated_at: new Date().toISOString(),
         }).eq("reference", ref);
         throw e;
