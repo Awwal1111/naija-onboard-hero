@@ -170,35 +170,64 @@ Deno.serve(async (req: Request) => {
           return json({ error: "Your naira estimate expired or the amount is invalid. Please get a fresh estimate." }, 400);
         }
         if (!QUIDAX_PUBLIC_KEY || !QUIDAX_PRIVATE_KEY) return json({ error: "Quidax Ramp is not configured." }, 503);
-        const quoteUrl = new URL(`${QUIDAX_BASE_URL}/purchase_quotes/sell`);
-        quoteUrl.searchParams.set("token", "usdt");
-        quoteUrl.searchParams.set("currency", "ngn");
-        quoteUrl.searchParams.set("token_amount", clientTokenAmount.toFixed(8));
-        quoteUrl.searchParams.set("token_network", network);
-        const quoteResponse = await fetch(quoteUrl, {
-          headers: { "accept": "application/json", "x-private-key": QUIDAX_PRIVATE_KEY },
-          signal: AbortSignal.timeout(12000),
-        });
-        const quoteRaw = await quoteResponse.text();
-        let quoteData: any;
-        try { quoteData = JSON.parse(quoteRaw); } catch { return json({ error: "Could not refresh the naira estimate." }, 502); }
-        const freshNgn = Number(quoteData?.data?.to_amount);
-        if (!quoteResponse.ok || quoteData?.status !== "ok" || !Number.isFinite(freshNgn) || freshNgn <= 0) {
-          return json({ error: quoteData?.message || "Could not refresh the naira estimate. Please try again." }, 502);
+        const getQuote = async (tokenAmount: number) => {
+          const quoteUrl = new URL(`${QUIDAX_BASE_URL}/purchase_quotes/sell`);
+          quoteUrl.searchParams.set("token", "usdt");
+          quoteUrl.searchParams.set("currency", "ngn");
+          quoteUrl.searchParams.set("token_amount", tokenAmount.toFixed(8));
+          quoteUrl.searchParams.set("token_network", network);
+          const response = await fetch(quoteUrl, {
+            headers: { "accept": "application/json", "x-private-key": QUIDAX_PRIVATE_KEY },
+            signal: AbortSignal.timeout(12000),
+          });
+          const raw = await response.text();
+          let result: any;
+          try { result = JSON.parse(raw); } catch { throw new Error("Could not refresh the naira estimate."); }
+          if (!response.ok || result?.status !== "ok") throw new Error(result?.message || "Could not refresh the naira estimate.");
+          const payout = Number(result?.data?.to_amount);
+          const fee = Number(result?.data?.fee ?? 0);
+          if (!Number.isFinite(payout) || payout <= 0 || !Number.isFinite(fee) || fee < 0) throw new Error("Quidax returned an invalid naira estimate.");
+          return { payout, fee };
+        };
+        let freshTokenAmount = clientTokenAmount;
+        let freshQuote: { payout: number; fee: number } | null = null;
+        try {
+          const unit = await getQuote(1);
+          freshTokenAmount = targetNgn / unit.payout;
+          if (!Number.isFinite(freshTokenAmount) || freshTokenAmount <= 0 || freshTokenAmount > 100000) {
+            return json({ error: "This naira amount is outside Quidax's current sell limits." }, 400);
+          }
+          let converged = false;
+          for (let attempt = 0; attempt < 4; attempt++) {
+            freshTokenAmount = Number(freshTokenAmount.toFixed(8));
+            freshQuote = await getQuote(freshTokenAmount);
+            const ratio = targetNgn / freshQuote.payout;
+            if (Math.abs(1 - ratio) <= 0.005) { converged = true; break; }
+            if (attempt === 3) break;
+            freshTokenAmount *= ratio;
+          }
+          if (!converged || !freshQuote) {
+            return json({ error: "Quidax could not refresh an estimate close enough to your requested amount. Please try again." }, 422);
+          }
+        } catch (error) {
+          console.error("[QUIDAX_WIDGET_SESSION_QUOTE]", error instanceof Error ? error.message : "quote failed");
+          return json({ error: error instanceof Error ? error.message : "Could not refresh the naira estimate." }, 502);
         }
-        if (Math.abs(freshNgn - clientEstimate) / clientEstimate > 0.01) {
+        const freshNgn = freshQuote.payout;
+        if (Math.abs(freshNgn - clientEstimate) / clientEstimate > 0.01 ||
+            Math.abs(freshTokenAmount - clientTokenAmount) / clientTokenAmount > 0.01) {
           return json({ code: "QUOTE_CHANGED", requires_review: true, estimated_ngn: freshNgn,
-            fee_ngn: Number(quoteData?.data?.fee ?? 0), quoted_at: new Date().toISOString(),
+            token_amount: freshTokenAmount, fee_ngn: freshQuote.fee, quoted_at: new Date().toISOString(),
             message: "The naira rate changed. Review the updated estimate before continuing." }, 409);
         }
         const reference = `NLQW_${user.id.slice(0, 8)}_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
         const { error: insertError } = await supabase.from("quidax_transactions").insert({
           user_id: user.id, transaction_type: "off_ramp", reference,
           fiat_amount: freshNgn, fiat_currency: "NGN", token: "USDT",
-          token_amount: clientTokenAmount, status: "pending",
+          token_amount: freshTokenAmount, status: "pending",
           quidax_data: {
             provider: "quidax_widget", mode: "sell", network,
-            requested_fiat_amount: targetNgn, quoted_token_amount: clientTokenAmount,
+            requested_fiat_amount: targetNgn, quoted_token_amount: freshTokenAmount,
             quoted_fiat_amount: freshNgn, quote_fee_ngn: Number(quoteData?.data?.fee ?? 0),
             quote_verified_at: new Date().toISOString(), created_at: new Date().toISOString(),
             amount_pending_from_provider: true,
@@ -208,7 +237,7 @@ Deno.serve(async (req: Request) => {
           console.error("[QUIDAX_WIDGET] Could not create sell session:", insertError.message);
           return json({ error: "Could not start your bank cash-out. Please try again." }, 500);
         }
-        return json({ publicKey: QUIDAX_PUBLIC_KEY, reference, tokenAmount: clientTokenAmount, network, estimatedNgn: freshNgn });
+        return json({ publicKey: QUIDAX_PUBLIC_KEY, reference, tokenAmount: freshTokenAmount, network, estimatedNgn: freshNgn });
       }
 
       case "get_payment_methods": {
