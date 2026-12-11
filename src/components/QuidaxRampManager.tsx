@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { QuidaxRampWidget } from './QuidaxRampWidget'
+import { QuidaxMasterWalletCashout } from './QuidaxMasterWalletCashout'
 import { detectMiniPaySync } from '@/lib/minipay'
 
 // SYNC detection at module load
@@ -37,11 +38,9 @@ const QuidaxRampManagerInternal = () => {
     }
   }, [])
 
-  return (
-    <QuidaxRampWidget
-      open={isOpen}
-      onOpenChange={setIsOpen}
-      mode={mode}
-    />
+  return mode === 'sell' ? (
+    <QuidaxMasterWalletCashout open={isOpen} onOpenChange={setIsOpen} />
+  ) : (
+    <QuidaxRampWidget open={isOpen} onOpenChange={setIsOpen} mode="buy" />
   )
 }
