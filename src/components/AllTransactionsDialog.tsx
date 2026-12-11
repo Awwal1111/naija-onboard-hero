@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { formatNCDisplay } from '@/components/CurrencyDisplay'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
@@ -25,13 +25,17 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
   onOpenChange
 }) => {
   const { toast } = useToast()
-  const { transactions, loading, fetchAllTransactions } = useWallet()
+  const { transactions, loading, fetchAllTransactions, refreshTransactions } = useWallet()
   const [selectedTransaction, setSelectedTransaction] = useState<WalletTransaction | null>(null)
   const [detailDialogOpen, setDetailDialogOpen] = useState(false)
   const [filterPeriod, setFilterPeriod] = useState<string>('all')
   const [filterType, setFilterType] = useState<string>('all')
   const [isExporting, setIsExporting] = useState(false)
   const [isLoadingAllHistory, setIsLoadingAllHistory] = useState(false)
+
+  useEffect(() => {
+    if (open) refreshTransactions(true)
+  }, [open])
 
   const handleTransactionClick = (transaction: WalletTransaction) => {
     setSelectedTransaction(transaction)
@@ -97,9 +101,7 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
     if (filterType === 'all') return transactions
 
     if (filterType === 'credit') {
-      return transactions.filter(t => 
-        isCreditTransaction(t)
-      )
+      return transactions.filter(t => t.kind !== 'quidax_sell' && isCreditTransaction(t))
     }
 
     if (filterType === 'debit') {
@@ -110,7 +112,7 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
 
     // For specific filters like 'withdrawal', include crypto_withdrawal
     if (filterType === 'withdrawal') {
-      return transactions.filter(t => t.kind === 'withdrawal' || t.kind === 'crypto_withdrawal')
+      return transactions.filter(t => t.kind === 'withdrawal' || t.kind === 'crypto_withdrawal' || t.kind === 'quidax_sell')
     }
     
     if (filterType === 'deposit') {
@@ -124,15 +126,11 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
 
   const calculateTotals = () => {
     const credit = filteredTransactions
-      .filter(t => 
-        isCreditTransaction(t)
-      )
+      .filter(t => t.currency !== 'NGN' && isCreditTransaction(t))
       .reduce((sum, t) => sum + Math.abs(t.amount), 0)
 
     const debit = filteredTransactions
-      .filter(t => 
-        !isCreditTransaction(t)
-      )
+      .filter(t => t.kind !== 'quidax_sell' && !isCreditTransaction(t))
       .reduce((sum, t) => sum + Math.abs(t.amount), 0)
 
     return { credit, debit }
@@ -335,7 +333,7 @@ export const AllTransactionsDialog: React.FC<AllTransactionsDialogProps> = ({
                           <p className={`font-semibold text-sm whitespace-nowrap ${
                             isCredit ? 'text-green-500' : 'text-red-500'
                           }`}>
-                            {isCredit ? '+' : '-'}{formatNCDisplay(Math.abs(transaction.amount))}
+                            {transaction.kind === 'quidax_sell' ? '-₦' + Math.abs(transaction.amount).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : (isCredit ? '+' : '-') + formatNCDisplay(Math.abs(transaction.amount))}
                           </p>
                         </div>
                         <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />

@@ -95,11 +95,12 @@ serve(async (req) => {
 
     const eventData = webhookData?.data && typeof webhookData.data === "object" ? webhookData.data : webhookData;
     const reference = String(eventData?.merchant_reference || webhookData?.merchant_reference || eventData?.reference || webhookData?.reference || "");
-    const status = eventData?.status || webhookData?.status;
+    const providerStatus = eventData?.status || webhookData?.status;
+    const status = providerStatus === "successful" ? "completed" : providerStatus;
     const token_amount = eventData?.from_amount ?? eventData?.token_amount ?? webhookData?.token_amount;
     const fiat_amount = eventData?.to_amount ?? eventData?.fiat_amount ?? webhookData?.fiat_amount;
     const allowedStatuses = new Set([
-      "pending", "processing", "completed", "success", "failed", "cancelled",
+      "pending", "processing", "completed", "success", "successful", "failed", "cancelled",
       "crypto_received", "on_hold", "needs_attention", "rejected", "deposit_failed_aml"
     ]);
     if (typeof status !== "string" || !allowedStatuses.has(status)) {
@@ -151,7 +152,7 @@ serve(async (req) => {
       status,
       quidax_data: {
         ...priorQuidaxData,
-        provider_status: status,
+        provider_status: providerStatus,
         last_webhook: webhookData,
         webhook_received_at: new Date().toISOString(),
         ...(Number.isFinite(verifiedTokenAmount) && verifiedTokenAmount > 0 ? { confirmed_token_amount: verifiedTokenAmount } : {}),

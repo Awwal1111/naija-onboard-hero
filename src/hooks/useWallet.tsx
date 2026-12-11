@@ -127,7 +127,7 @@ export const useWallet = () => {
     subs.add(cb)
 
     const cached = walletCache.get(user.id)
-    if (cached && Date.now() - cached.ts < WALLET_TTL_MS) {
+    if (!force && cached && Date.now() - cached.ts < WALLET_TTL_MS) {
       setBalance(cached.balance); setLoading(false)
     } else {
       loadWalletBalance(user.id).then((b) => { setBalance(b); setLoading(false) }).catch(() => setLoading(false))
@@ -144,10 +144,10 @@ export const useWallet = () => {
     setBalance(b); setLoading(false)
   }
 
-  const fetchTransactions = async () => {
+  const fetchTransactions = async (force = false) => {
     if (!user) return
     const cached = txCache.get(user.id)
-    if (cached && Date.now() - cached.ts < WALLET_TTL_MS) {
+    if (!force && cached && Date.now() - cached.ts < WALLET_TTL_MS) {
       setTransactions(cached.data)
       return
     }
@@ -170,6 +170,13 @@ export const useWallet = () => {
         .order('created_at', { ascending: false })
         .limit(50)
 
+      const { data: quidaxData, error: quidaxError } = await supabase
+        .from('quidax_transactions')
+        .select('id, user_id, reference, transaction_type, fiat_amount, fiat_currency, token, token_amount, status, created_at, updated_at, quidax_data')
+        .eq('user_id', user.id).eq('transaction_type', 'off_ramp')
+        .order('created_at', { ascending: false }).limit(50)
+      if (quidaxError) console.warn('Quidax transaction history unavailable:', quidaxError.message)
+
       const cryptoAsWallet: WalletTransaction[] = (cryptoData || []).map((ct: any) => ({
         id: ct.id,
         user_id: ct.user_id,
@@ -180,7 +187,7 @@ export const useWallet = () => {
           : `Crypto withdrawal: ${ct.crypto_amount} ${ct.crypto_currency} to ${ct.wallet_address?.substring(0, 10)}...`,
         status: ct.status,
         created_at: ct.created_at,
-        currency: 'NGN',
+        currency: 'NC',
         metadata: {
           tx_hash: ct.tx_hash,
           crypto_amount: ct.crypto_amount,
@@ -190,7 +197,15 @@ export const useWallet = () => {
         },
       }))
 
-      const all = [...(walletData || []), ...cryptoAsWallet]
+      const quidaxAsWallet: WalletTransaction[] = (quidaxData || []).map((qt: any) => ({
+        id: qt.id, user_id: qt.user_id, amount: -Math.abs(Number(qt.fiat_amount || 0)),
+        kind: 'quidax_sell', reference: 'Quidax cash-out · ₦' + Number(qt.fiat_amount || 0).toLocaleString('en-NG', { maximumFractionDigits: 2 }),
+        status: qt.status, created_at: qt.created_at, currency: 'NGN',
+        metadata: { provider: 'quidax', provider_reference: qt.reference, token: qt.token, token_amount: qt.token_amount, fiat_amount: qt.fiat_amount, fiat_currency: qt.fiat_currency, quidax_data: qt.quidax_data }
+      }))
+
+      const walletAsNc: WalletTransaction[] = (walletData || []).map((tx: any) => ({ ...tx, currency: 'NC' }))
+      const all = [...walletAsNc, ...cryptoAsWallet, ...quidaxAsWallet]
       // References are labels, not unique identifiers. Keep distinct rows even when
       // two legitimate transactions share the same reference text.
       const unique = all.filter((tx, i, self) => self.findIndex((t) => t.id === tx.id) === i)
@@ -215,7 +230,7 @@ export const useWallet = () => {
   const fetchAllTransactions = async (): Promise<WalletTransaction[]> => {
     if (!user) return []
     const pageSize = 500
-    const [walletRows, cryptoRows] = await Promise.all([
+    const [walletRows, cryptoRows, quidaxRows] = await Promise.all([
       (async () => {
         const rows: any[] = []
         for (let from = 0; ; from += pageSize) {
@@ -240,6 +255,19 @@ export const useWallet = () => {
           if (!data || data.length < pageSize) break
         }
         return rows
+      })(),
+      (async () => {
+        const rows: any[] = []
+        for (let from = 0; ; from += pageSize) {
+          const { data, error } = await supabase.from('quidax_transactions')
+            .select('id, user_id, reference, transaction_type, fiat_amount, fiat_currency, token, token_amount, status, created_at, updated_at, quidax_data')
+            .eq('user_id', user.id).eq('transaction_type', 'off_ramp')
+            .order('created_at', { ascending: false }).range(from, from + pageSize - 1)
+          if (error) throw error
+          rows.push(...(data || []))
+          if (!data || data.length < pageSize) break
+        }
+        return rows
       })()
     ])
     const cryptoAsWallet: WalletTransaction[] = cryptoRows.map((ct: any) => ({
@@ -249,12 +277,19 @@ export const useWallet = () => {
       reference: ct.transaction_type === 'deposit'
         ? `Crypto deposit: ${ct.crypto_amount} ${ct.crypto_currency}`
         : `Crypto withdrawal: ${ct.crypto_amount} ${ct.crypto_currency} to ${ct.wallet_address?.substring(0, 10)}...`,
-      status: ct.status, created_at: ct.created_at, currency: 'NGN',
+      status: ct.status, created_at: ct.created_at, currency: 'NC',
       metadata: { tx_hash: ct.tx_hash, crypto_amount: ct.crypto_amount,
         crypto_currency: ct.crypto_currency, wallet_address: ct.wallet_address,
         exchange_rate: ct.exchange_rate }
     }))
-    const allRows = [...walletRows, ...cryptoAsWallet]
+    const quidaxAsWallet: WalletTransaction[] = quidaxRows.map((qt: any) => ({
+      id: qt.id, user_id: qt.user_id, amount: -Math.abs(Number(qt.fiat_amount || 0)),
+      kind: 'quidax_sell', reference: 'Quidax cash-out · ₦' + Number(qt.fiat_amount || 0).toLocaleString('en-NG', { maximumFractionDigits: 2 }),
+      status: qt.status, created_at: qt.created_at, currency: 'NGN',
+      metadata: { provider: 'quidax', provider_reference: qt.reference, token: qt.token, token_amount: qt.token_amount, fiat_amount: qt.fiat_amount, fiat_currency: qt.fiat_currency, quidax_data: qt.quidax_data }
+    }))
+    const walletAsNc: WalletTransaction[] = walletRows.map((tx: any) => ({ ...tx, currency: 'NC' }))
+    const allRows = [...walletAsNc, ...cryptoAsWallet, ...quidaxAsWallet]
       .filter((tx, i, all) => all.findIndex((row) => row.id === tx.id) === i)
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     txCache.set(user.id, { data: allRows, ts: Date.now() })

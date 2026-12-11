@@ -12,11 +12,10 @@ import { supabase } from '@/integrations/supabase/client'
 import { toast } from 'sonner'
 
 const MIN_BUY_AMOUNT_NGN = 3000
-const MIN_SELL_NGN = 1000
 const MAX_SELL_NGN = 100000000
 const SELL_NETWORK = 'celo'
 
-interface SellQuote { requested_ngn: number; token_amount: number; network: string; estimated_ngn: number; fee_ngn: number; quoted_at: string; expires_in_seconds: number }
+interface SellQuote { requested_ngn: number; token_amount: number; network: string; estimated_ngn: number; fee_ngn: number; minimum_ngn?: number; minimum_token_amount?: number; maximum_token_amount?: number; quoted_at: string; expires_in_seconds: number }
 
 interface QuidaxRampWidgetProps {
   open: boolean
@@ -59,20 +58,31 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
   const [amount, setAmount] = useState('')
   const [loading, setLoading] = useState(false)
   const [sellQuote, setSellQuote] = useState<SellQuote | null>(null)
+  const [sellMinimumNgn, setSellMinimumNgn] = useState<number | null>(null)
+  const [limitsLoading, setLimitsLoading] = useState(false)
 
   useEffect(() => {
-    if (!open) {
-      setAmount('')
-      setSellQuote(null)
-    }
-  }, [open])
+    if (!open) { setAmount(''); setSellQuote(null); setSellMinimumNgn(null); return }
+    if (mode !== 'sell' || !user) return
+    let cancelled = false
+    setLimitsLoading(true)
+    supabase.functions.invoke('quidax-on-ramp', { body: { action: 'get_sell_limits' } })
+      .then(({ data, error }) => {
+        if (cancelled) return
+        if (error || data?.error || !Number.isFinite(Number(data?.minimum_ngn))) { toast.error(data?.error || 'Could not load Quidax minimum sell amount.'); return }
+        setSellMinimumNgn(Number(data.minimum_ngn))
+      })
+      .catch(() => { if (!cancelled) toast.error('Could not load Quidax minimum sell amount.') })
+      .finally(() => { if (!cancelled) setLimitsLoading(false) })
+    return () => { cancelled = true }
+  }, [open, mode, user?.id])
 
   const getSellQuote = async () => {
     if (!user) return toast.error('Please log in first')
     const targetNgn = Number(amount)
-    if (!Number.isFinite(targetNgn) || targetNgn < MIN_SELL_NGN || targetNgn > MAX_SELL_NGN) {
-      return toast.error(`Enter a naira amount between ₦${MIN_SELL_NGN.toLocaleString('en-NG')} and ₦${MAX_SELL_NGN.toLocaleString('en-NG')}.`)
-    }
+    if (!Number.isFinite(targetNgn) || targetNgn <= 0 || targetNgn > MAX_SELL_NGN) return toast.error('Enter a valid naira amount.')
+    if (sellMinimumNgn === null) return toast.error('Quidax sell limits are still loading. Please try again.')
+    if (targetNgn < sellMinimumNgn) return toast.error(`Quidax minimum is ₦${Math.ceil(sellMinimumNgn).toLocaleString('en-NG')}.`)
     setLoading(true)
     try {
       const { data, error } = await supabase.functions.invoke('quidax-on-ramp', {
@@ -246,12 +256,12 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
                   <Label htmlFor="quidax-sell-amount">How much do you want to receive?</Label>
                   <div className="relative">
                     <Input id="quidax-sell-amount" type="number" inputMode="decimal"
-                      min={MIN_SELL_NGN} max={MAX_SELL_NGN} step="100"
+                      min={sellMinimumNgn ?? undefined} max={MAX_SELL_NGN} step="100"
                       value={amount} onChange={(e) => { setAmount(e.target.value); setSellQuote(null) }}
-                      placeholder="Enter amount in naira" />
+                      placeholder={limitsLoading ? "Loading Quidax minimum…" : "Enter amount in naira"} />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">NGN</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">Enter your target bank payout in naira. Quidax calculates the live crypto amount in the background.</p>
+                  <p className="text-xs text-muted-foreground">Enter your target bank payout in naira. {limitsLoading ? "Loading Quidax limits…" : sellMinimumNgn !== null ? `Current minimum: ₦${Math.ceil(sellMinimumNgn).toLocaleString("en-NG")}.` : "Quidax minimum is temporarily unavailable."} The crypto amount stays behind the scenes.</p>
                 </div>
                 <div className="rounded-lg border p-3 space-y-2">
                   <div className="flex items-center justify-between text-sm">
@@ -267,8 +277,8 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
                 <Alert><Info className="h-4 w-4" /><AlertDescription className="text-xs">
                   Your crypto sale and Nigerian bank payout are handled by Quidax. NaijaLancers does not take your PIN or move your crypto.
                 </AlertDescription></Alert>
-                <BrandButton onClick={handleContinue} disabled={loading || !amount} className="w-full">
-                  {loading ? 'Checking live naira rate...' : sellQuote ? 'Review and continue to Quidax' : 'Get live naira estimate'}
+                <BrandButton onClick={handleContinue} disabled={loading || !amount || limitsLoading || (mode === 'sell' && sellMinimumNgn === null)} className="w-full">
+                  {loading || limitsLoading ? 'Checking Quidax limits...' : sellQuote ? 'Review and continue to Quidax' : 'Get live naira estimate'}
                 </BrandButton>
               </>
             )}
