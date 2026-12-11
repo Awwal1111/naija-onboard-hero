@@ -73,6 +73,7 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
       if (!data?.publicKey || !data?.reference) throw new Error(data?.error || 'Could not start Quidax cash-out')
 
       await loadQuidaxRamp()
+      let providerReportedSuccess = false
       window.ramp!.initialize({
         public_key: data.publicKey,
         reference: data.reference,
@@ -83,11 +84,14 @@ export const QuidaxRampWidget = ({ open, onOpenChange, mode }: QuidaxRampWidgetP
         // No crypto amount, bank details, or private key is collected by NaijaLancers.
         onClose: () => {
           setLoading(false)
-          toast.info('Quidax was closed. If you completed a sale, wait for the bank payout confirmation in your transaction history.')
+          if (!providerReportedSuccess) {
+            toast.info('Quidax was closed. If you completed a sale, check your transaction history for the payout status.')
+          }
         },
         onSuccess: () => {
+          providerReportedSuccess = true
           setLoading(false)
-          toast.success('Quidax received your sale confirmation. Your bank payout status will update after verification.')
+          toast.success('Quidax reported your sale. The final naira payout status will be confirmed securely.')
           onOpenChange(false)
         },
       })
