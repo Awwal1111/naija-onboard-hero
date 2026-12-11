@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
-import { Coins, Wallet, Info, Smartphone, ExternalLink, Copy, Check, Globe } from 'lucide-react'
+import { Coins, Wallet, Info, Smartphone, ExternalLink, Copy, Check, Globe, ArrowDownUp } from 'lucide-react'
 import { SecurePinInput } from './SecurePinInput'
 import { useWallet } from '@/hooks/useWallet'
 import { useProfile } from '@/hooks/useProfile'
@@ -21,7 +21,6 @@ import { useUserCountry } from '@/hooks/useUserCountry'
 import { useVerification } from '@/hooks/useVerification'
 import { supabase } from '@/integrations/supabase/client'
 import { toast } from 'sonner'
-import { PretiumWithdrawalCard } from './PretiumWithdrawalCard'
 import { MtPelerinCard } from './MtPelerinCard'
 
 interface WithdrawalDialogProps {
@@ -153,12 +152,12 @@ export const WithdrawalDialog = ({ open, onOpenChange, currentBalance }: Withdra
           </DialogDescription>
         </DialogHeader>
         
-        <Tabs defaultValue={isNigerian ? "pretium" : "crypto"} className="w-full">
+        <Tabs defaultValue={isNigerian ? "quidax" : "crypto"} className="w-full">
           <TabsList className="grid w-full grid-cols-3 h-auto">
             {isNigerian && (
-              <TabsTrigger value="pretium" className="gap-1 text-xs py-2">
-                <Globe className="h-3 w-3" />
-                <span>Bank Transfer</span>
+              <TabsTrigger value="quidax" className="gap-1 text-xs py-2">
+                <ArrowDownUp className="h-3 w-3" />
+                <span>Quidax</span>
               </TabsTrigger>
             )}
             <TabsTrigger value="crypto" className="gap-1 text-xs py-2">
@@ -279,11 +278,37 @@ export const WithdrawalDialog = ({ open, onOpenChange, currentBalance }: Withdra
           </TabsContent>
 
           {isNigerian && (
-            <TabsContent value="pretium" className="space-y-4">
-              <PretiumWithdrawalCard
-                currentBalance={currentBalance}
-                onSuccess={() => onOpenChange(false)}
-              />
+            <TabsContent value="quidax" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <ArrowDownUp className="h-5 w-5" />
+                    Sell USDT with Quidax
+                  </CardTitle>
+                  <CardDescription>
+                    Open Quidax's supported sell and NGN cash-out flow.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <Alert>
+                    <Info className="h-4 w-4" />
+                    <AlertDescription className="text-sm">
+                      Quidax will show its available quote, fees, payment methods and bank payout details before you confirm. Your NaijaLancers NC balance is not deducted by simply opening Quidax. Only continue if Quidax displays a supported Nigerian bank payout for your account.
+                    </AlertDescription>
+                  </Alert>
+                  <BrandButton
+                    className="w-full"
+                    onClick={() => {
+                      if (!requireAction('withdraw_funds', 'withdraw funds')) return
+                      onOpenChange(false)
+                      window.dispatchEvent(new CustomEvent('open-quidax-widget', { detail: { mode: 'sell' } }))
+                    }}
+                  >
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    Continue to Quidax Sell
+                  </BrandButton>
+                </CardContent>
+              </Card>
             </TabsContent>
           )}
 
