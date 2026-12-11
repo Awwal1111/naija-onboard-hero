@@ -124,8 +124,11 @@ Deno.serve(async (req: Request) => {
         };
         try {
           const unit = await getQuote(2);
+          if (targetNgn < unit.payout) {
+            return json({ error: `The current minimum is approximately ₦${Math.ceil(unit.payout).toLocaleString("en-NG")}.` }, 400);
+          }
           let tokenAmount = (targetNgn / unit.payout) * 2;
-          if (!Number.isFinite(tokenAmount) || tokenAmount <= 0 || tokenAmount > 100000) {
+          if (!Number.isFinite(tokenAmount) || tokenAmount < 2 || tokenAmount > 100000) {
             return json({ error: "This naira amount is outside Quidax's current sell limits." }, 400);
           }
           let quote = unit;
@@ -195,8 +198,11 @@ Deno.serve(async (req: Request) => {
         let freshQuote: { payout: number; fee: number } | null = null;
         try {
           const unit = await getQuote(2);
+          if (targetNgn < unit.payout) {
+            return json({ error: `The current minimum is approximately ₦${Math.ceil(unit.payout).toLocaleString("en-NG")}.` }, 400);
+          }
           freshTokenAmount = (targetNgn / unit.payout) * 2;
-          if (!Number.isFinite(freshTokenAmount) || freshTokenAmount <= 0 || freshTokenAmount > 100000) {
+          if (!Number.isFinite(freshTokenAmount) || freshTokenAmount < 2 || freshTokenAmount > 100000) {
             return json({ error: "This naira amount is outside Quidax's current sell limits." }, 400);
           }
           let converged = false;
