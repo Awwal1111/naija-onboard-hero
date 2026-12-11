@@ -10,6 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, Briefcase, Lock, DollarSign, Calendar } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { LocationFilters } from '@/components/LocationFilters';
+import { countryOptionsFor, matchesJobLocation } from '@/lib/listingCountry';
 
 interface Job {
   id: string;
@@ -25,10 +27,15 @@ interface Job {
   category: string;
   status: string;
   created_at: string;
+  location?: string | null;
+  is_remote?: boolean | null;
 }
 
 const PublicJobs = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [country, setCountry] = useState('all');
+  const [stateFilter, setStateFilter] = useState('all');
+  const [lga, setLga] = useState('');
 
   const { data: jobs, isLoading } = useQuery({
     queryKey: ['public-jobs'],
@@ -47,9 +54,13 @@ const PublicJobs = () => {
 
   const filteredJobs = useMemo(() => {
     if (!jobs) return [];
-    if (selectedCategory === 'all') return jobs;
-    return jobs.filter(job => job.category === selectedCategory);
-  }, [jobs, selectedCategory]);
+    return jobs.filter(job =>
+      (selectedCategory === 'all' || job.category === selectedCategory) &&
+      matchesJobLocation(job, country, stateFilter, lga)
+    );
+  }, [jobs, selectedCategory, country, stateFilter, lga]);
+
+  const countries = useMemo(() => countryOptionsFor(jobs || []), [jobs]);
 
   const categories = useMemo(() => {
     if (!jobs) return [];
@@ -117,6 +128,20 @@ const PublicJobs = () => {
         <div className="mb-6">
           <h1 className="text-2xl font-bold mb-2">Job Opportunities</h1>
           <p className="text-muted-foreground">Find your next gig or project</p>
+        </div>
+
+        {/* Country filter; state and LGA/town only appear for Nigeria */}
+        <div className="mb-4">
+          <LocationFilters
+            what="jobs"
+            country={country}
+            state={stateFilter}
+            lga={lga}
+            countries={countries}
+            onCountryChange={setCountry}
+            onStateChange={setStateFilter}
+            onLgaChange={setLga}
+          />
         </div>
 
         {/* Category Filter */}

@@ -25,7 +25,9 @@ import { GigCardCompact } from '@/components/gigs/GigCardCompact'
 import { getCategoryPlaceholder, normalizeCategory } from '@/lib/gigCategories'
 import { looksLikeGigOffer } from '@/lib/jobFilters'
 import { matchesGigSellerLocation } from '@/lib/gigLocationFilters'
-import { useNigerianStates } from '@/hooks/useNigerianStates'
+import { useUserCountry } from '@/hooks/useUserCountry'
+import { LocationFilters } from '@/components/LocationFilters'
+import { NIGERIA_CODE, countryOptionsFor, matchesJobLocation, matchesListingCountry } from '@/lib/listingCountry'
 
 
 const Jobs = () => {
@@ -33,14 +35,23 @@ const Jobs = () => {
   const location = useLocation()
   const { user } = useAuth()
   const { profile } = useProfile()
-  const { states } = useNigerianStates()
+  const { isNigerian } = useUserCountry()
   const { jobPosts, loading: jobsLoading } = usePersonalizedJobPosts(50)
   const { addSearch } = useSearchHistory()
   const [searchQuery, setSearchQuery] = useState('')
+  const [countryFilter, setCountryFilter] = useState<string>('all')
+  const [countryTouched, setCountryTouched] = useState(false)
   const [stateFilter, setStateFilter] = useState('all')
   const [lgaFilter, setLgaFilter] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
-  const { gigs, loading: gigsLoading } = usePersonalizedGigs(50, 0, stateFilter, lgaFilter)
+  // Nigerians start on Nigeria; everyone else starts on all countries.
+  useEffect(() => {
+    if (!countryTouched && isNigerian) setCountryFilter(NIGERIA_CODE)
+  }, [isNigerian, countryTouched])
+  const changeCountry = (value: string) => { setCountryTouched(true); setCountryFilter(value) }
+  // State and LGA/town only apply to Nigeria, so other countries never send them to the query.
+  const nigeriaOnly = countryFilter === NIGERIA_CODE
+  const { gigs, loading: gigsLoading } = usePersonalizedGigs(50, 0, nigeriaOnly ? stateFilter : 'all', nigeriaOnly ? lgaFilter : '')
   
   const [activeTab, setActiveTab] = useState('jobs')
 
@@ -134,7 +145,8 @@ const Jobs = () => {
                              normalizedGigCategory === categoryFilter
       const matchesPrice = !priceRange || (gig.price >= priceRange[0] && gig.price <= priceRange[1])
       const matchesExpert = !expertOnly || gig.seller_is_expert
-      const matchesLocation = matchesGigSellerLocation(gig, stateFilter, lgaFilter)
+      const matchesLocation = matchesListingCountry(gig, countryFilter) &&
+        (!nigeriaOnly || matchesGigSellerLocation(gig, stateFilter, lgaFilter))
       return matchesSearch && matchesCategory && matchesPrice && matchesExpert && matchesLocation
     })
 
@@ -160,7 +172,7 @@ const Jobs = () => {
     }
 
     return filtered
-  }, [gigs, searchQuery, categoryFilter, priceRange, expertOnly, sortBy, stateFilter, lgaFilter])
+  }, [gigs, searchQuery, categoryFilter, priceRange, expertOnly, sortBy, stateFilter, lgaFilter, countryFilter, nigeriaOnly])
 
   // Track search when user types and pauses
   useEffect(() => {
@@ -177,13 +189,11 @@ const Jobs = () => {
 
     const matchesSearch = job.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          job.description?.toLowerCase().includes(searchQuery.toLowerCase())
-    const locationText = (job.location || '').toLowerCase()
-    const matchesState = !stateFilter || stateFilter === 'all' || locationText.includes(stateFilter.toLowerCase())
-    const matchesLga = !lgaFilter.trim() || locationText.includes(lgaFilter.trim().toLowerCase())
+    const matchesPlace = matchesJobLocation(job, countryFilter, stateFilter, lgaFilter)
     const matchesCategory = !categoryFilter || categoryFilter === 'all' || 
                            categoryFilter === 'All Categories' ||
                            job.required_skills?.some((skill: string) => skill.toLowerCase().includes(categoryFilter.toLowerCase()))
-    return matchesSearch && matchesState && matchesLga && matchesCategory
+    return matchesSearch && matchesPlace && matchesCategory
   })
 
   // Count active filters
@@ -191,8 +201,9 @@ const Jobs = () => {
     priceRange !== null,
     expertOnly,
     categoryFilter !== 'all',
-    stateFilter !== 'all',
-    lgaFilter.trim().length > 0
+    countryFilter !== 'all',
+    nigeriaOnly && stateFilter !== 'all',
+    nigeriaOnly && lgaFilter.trim().length > 0
   ].filter(Boolean).length
 
   const clearFilters = () => {
@@ -201,7 +212,12 @@ const Jobs = () => {
     setCategoryFilter('all')
     setStateFilter('all')
     setLgaFilter('')
+    setCountryFilter('all')
+    setCountryTouched(true)
   }
+
+  const jobCountries = useMemo(() => countryOptionsFor(jobPosts as any[]), [jobPosts])
+  const gigCountries = useMemo(() => countryOptionsFor(gigs as any[]), [gigs])
 
   const loading = jobsLoading || gigsLoading
 
@@ -342,26 +358,17 @@ const Jobs = () => {
               totalResults={filteredAndSortedGigs.length}
             />
 
-            {/* Location filters for local and nationwide opportunities */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <Select value={stateFilter} onValueChange={(value) => { setStateFilter(value); setLgaFilter('') }}>
-                <SelectTrigger aria-label="Filter gigs by seller state">
-                  <SelectValue placeholder="All states" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All states (Nigeria)</SelectItem>
-                  {states.map((state) => (
-                    <SelectItem key={state.name} value={state.name}>{state.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <BrandInput
-                value={lgaFilter}
-                onChange={(e) => setLgaFilter(e.target.value)}
-                placeholder="Filter by community, LGA or town (e.g. Kontagora)"
-                aria-label="Filter gigs by seller community, LGA or town"
-              />
-            </div>
+            {/* Country filter; state and LGA/town only appear for Nigeria */}
+            <LocationFilters
+              what="gigs"
+              country={countryFilter}
+              state={stateFilter}
+              lga={lgaFilter}
+              countries={gigCountries}
+              onCountryChange={changeCountry}
+              onStateChange={setStateFilter}
+              onLgaChange={setLgaFilter}
+            />
             {/* Explainer Card */}
             {showGigExplainer && (
               <div className="pt-3">
@@ -496,6 +503,16 @@ const Jobs = () => {
                 </div>
               </CardContent>
             </Card>
+            <LocationFilters
+              what="jobs"
+              country={countryFilter}
+              state={stateFilter}
+              lga={lgaFilter}
+              countries={jobCountries}
+              onCountryChange={changeCountry}
+              onStateChange={setStateFilter}
+              onLgaChange={setLgaFilter}
+            />
             {/* Explainer Card */}
             {showJobExplainer && (
               <MarketplaceExplainer 
@@ -512,9 +529,9 @@ const Jobs = () => {
                 <CardContent className="py-12 text-center">
                   <Briefcase className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                   <h3 className="font-semibold mb-2">No Jobs Found</h3>
-                  <p className="text-sm text-muted-foreground">Try another state, LGA or town, or clear your location filters to see nationwide opportunities.</p>
-              {(stateFilter !== 'all' || lgaFilter.trim()) && (
-                <Button variant="outline" size="sm" className="mt-3" onClick={() => { setStateFilter('all'); setLgaFilter(''); }}>Clear location filters</Button>
+                  <p className="text-sm text-muted-foreground">Try another location, or clear your location filters to see more opportunities.</p>
+              {(countryFilter !== 'all' || stateFilter !== 'all' || lgaFilter.trim()) && (
+                <Button variant="outline" size="sm" className="mt-3" onClick={() => { setCountryFilter('all'); setCountryTouched(true); setStateFilter('all'); setLgaFilter(''); }}>Clear location filters</Button>
               )}
                 </CardContent>
               </Card>
