@@ -197,13 +197,7 @@ export const QuidaxMasterWalletCashout = ({ open, onOpenChange }: Props) => {
     }
   }
 
-  const requestClose = (nextOpen: boolean) => {
-    if (!nextOpen && prepared && !reconciliation) {
-      toast.info('This cash-out is prepared for 15 minutes. Finish the PIN confirmation or keep this screen open.')
-      return
-    }
-    onOpenChange(nextOpen)
-  }
+  const requestClose = (nextOpen: boolean) => onOpenChange(nextOpen)
 
   useEffect(() => {
     if (!open && !prepared) {
@@ -302,6 +296,7 @@ export const QuidaxMasterWalletCashout = ({ open, onOpenChange }: Props) => {
                   <div className="flex justify-between"><span className="text-muted-foreground">Bank account</span><strong>•••• {prepared.bank_account_last4}</strong></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">USDT to send</span><strong>{prepared.usdt_amount.toLocaleString('en-US', { maximumFractionDigits: 6 })} USDT</strong></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">Expected NGN payout</span><strong>₦{prepared.payout_ngn.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">NC to reserve</span><strong>NC {(Math.ceil(prepared.payout_ngn * 100) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">Network</span><strong>Celo</strong></div>
                 </div>
 
