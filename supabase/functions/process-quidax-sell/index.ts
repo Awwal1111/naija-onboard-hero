@@ -7,6 +7,7 @@ import { reserveWithdrawal, refundWithdrawal, commitWithdrawal } from "./withdra
 import { fetchQuidaxSellLimits, fetchQuidaxSellQuote, quoteQuidaxSellForNgn } from "../_shared/quidax-sell-quote.ts";
 import { validateQuidaxBankAccount } from "./bank-account-validation.ts";
 import { ngnToNc } from "./cashout-accounting.ts";
+import { normalizeNigerianBanks } from "./bank-list.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -153,12 +154,7 @@ serve(async (req) => {
 
     if (action === "get_banks") {
       const data = await provider("/custodial/banks?country=NG");
-      const rows = Array.isArray(data?.data) ? data.data
-        : Array.isArray(data?.data?.banks) ? data.data.banks : [];
-      const banks = rows
-        .filter((b: any) => typeof b?.code === "string" && b.code.trim() &&
-          typeof b?.name === "string" && b.name.trim())
-        .map((b: any) => ({ code: b.code.trim(), name: b.name.trim() }));
+      const banks = normalizeNigerianBanks(data);
       if (!banks.length) throw new Error("Quidax returned no Nigerian banks. Please try again later.");
       return reply({ banks });
     }
