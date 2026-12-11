@@ -1,247 +1,460 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3'
-import { ethers } from 'https://esm.sh/ethers@6.13.4'
-import CryptoJS from "https://esm.sh/crypto-js@4.1.1"
-import { commitWithdrawal, refundWithdrawal, reserveWithdrawal } from "../_shared/withdrawal-security.ts"
-import { assertWithdrawalEligible } from "../_shared/withdrawal-eligibility.ts"
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { ethers } from "https://esm.sh/ethers@6.13.4";
+import CryptoJS from "https://esm.sh/crypto-js@4.1.1";
+import { assertWithdrawalEligible } from "./withdrawal-eligibility.ts";
+import { reserveWithdrawal, refundWithdrawal, commitWithdrawal } from "./withdrawal-security.ts";
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+const url = Deno.env.get("SUPABASE_URL")!;
+const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const privateKey = Deno.env.get("QUIDAX_PRIVATE_KEY") || "";
+const base = "https://ramp-be.quidax.io/api/v1/merchants";
+const rpcUrl = "https://forno.celo.org";
+const chainId = 42220n;
+const usdtAddress = "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e";
+const minNc = 3200;
+const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { ...cors, "Content-Type": "application/json" },
+});
+
+async function authUser(req: Request) {
+  const h = req.headers.get("authorization") || "";
+  const token = h.startsWith("Bearer ") ? h.slice(7) : "";
+  if (!token) throw new Error("Please sign in again.");
+  const { data, error } = await db.auth.getUser(token);
+  if (error || !data.user) throw new Error("Your session has expired. Sign in again.");
+  return data.user;
 }
 
-const CELO_RPC = "https://forno.celo.org"
-const USDT_ADDRESS = "0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e" // USDT on Celo mainnet
-const EXCHANGE_RATE_API = "https://v6.exchangerate-api.com/v6/c06b378e6d590d4c22aa2998/latest/USD"
+async function provider(path: string, init: RequestInit = {}) {
+  if (!privateKey) throw new Error("Quidax merchant API is not configured. Contact support.");
+  const res = await fetch(base + path, {
+    ...init, signal: AbortSignal.timeout(20000),
+    headers: { accept: "application/json", "x-private-key": privateKey,
+      ...(init.body ? { "content-type": "application/json" } : {}), ...(init.headers || {}) },
+  });
+  const raw = await res.text();
+  let data: any = null;
+  try { data = JSON.parse(raw); } catch { /* ignore non-json provider errors */ }
+  if (!res.ok || data?.status !== "ok") {
+    const e = new Error(typeof data?.message === "string" ? data.message : "Quidax could not process this request.");
+    (e as any).providerStatus = res.status;
+    throw e;
+  }
+  return data;
+}
 
-const USDT_ABI = [
-  "function transfer(address to, uint256 amount) returns (bool)",
-  "function balanceOf(address account) view returns (uint256)"
-]
+function usdt(value: unknown) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0 || n > 1_000_000_000) throw new Error("Enter a valid USDT amount.");
+  const s = n.toFixed(6);
+  if (Number(s) <= 0) throw new Error("USDT amount is too small.");
+  return s;
+}
+
+async function quote(amount: string) {
+  const q = new URLSearchParams({ token: "usdt", currency: "ngn", token_amount: amount, token_network: "celo" });
+  const result = await provider("/purchase_quotes/sell?" + q.toString());
+  const payout = Number(result?.data?.to_amount);
+  if (!Number.isFinite(payout) || payout < minNc) throw new Error("This amount is below the minimum cash-out of NC 3,200.");
+  return { payout, fee: Number(result?.data?.fee ?? 0) };
+}
+
+async function profile(userId: string) {
+  const { data, error } = await db.from("profiles").select("full_name")
+    .eq("user_id", userId).maybeSingle();
+  if (error || !data?.full_name?.trim()) throw new Error("Add your full name to your profile before withdrawing.");
+  return data;
+}
+
+async function reserve(userId: string, amount: number, pin: string, ref: string) {
+  const { data, error } = await db.rpc("reserve_withdrawable_balance", {
+    p_user_id: userId, p_amount: amount, p_pin: pin, p_reference: ref,
+  });
+  if (error) throw new Error("Unable to authorize withdrawal.");
+  const messages: Record<string, string> = {
+    invalid_amount: "Invalid withdrawal amount.",
+    insufficient_balance: "Insufficient withdrawable NC balance.",
+    pin_not_set: "Set up your transaction PIN first.",
+    pin_locked: "Too many incorrect PIN attempts. Try again in 15 minutes.",
+    duplicate_reference: "Duplicate withdrawal request.",
+  };
+  if (data !== "ok") throw new Error(messages[String(data)] || "Incorrect transaction PIN.");
+}
+async function refund(ref: string) {
+  const { data, error } = await db.rpc("refund_withdrawable_balance", { p_reference: ref });
+  if (error || data !== true) throw new Error("Unable to safely restore the reserved NC. Contact support.");
+}
+async function commit(ref: string) {
+  const { data, error } = await db.rpc("commit_withdrawable_balance", { p_reference: ref });
+  if (error || data !== true) throw new Error("The confirmed transfer needs balance reconciliation.");
+}
+
+async function masterWallet() {
+  const encryption = Deno.env.get("WALLET_ENCRYPTION_SECRET") || "";
+  if (encryption.length < 32) throw new Error("Master wallet encryption is not configured.");
+  const { data, error } = await db.from("system_settings").select("key,value")
+    .in("key", ["master_wallet_encrypted", "master_wallet_address"]);
+  if (error) throw new Error("Could not load the platform payout wallet.");
+  const settings = new Map((data || []).map((r: any) => [r.key, r.value]));
+  const encrypted = settings.get("master_wallet_encrypted");
+  const expected = settings.get("master_wallet_address");
+  if (typeof encrypted !== "string" || typeof expected !== "string" || !ethers.isAddress(expected)) {
+    throw new Error("NaijaLancers master wallet is not configured.");
+  }
+  const pk = CryptoJS.AES.decrypt(encrypted, encryption).toString(CryptoJS.enc.Utf8);
+  if (!/^(?:0x)?[0-9a-fA-F]{64}$/.test(pk)) throw new Error("Master wallet could not be unlocked.");
+  const rpc = new ethers.JsonRpcProvider(rpcUrl);
+  const network = await rpc.getNetwork();
+  if (network.chainId !== chainId) throw new Error("Celo network verification failed.");
+  const wallet = new ethers.Wallet(pk.startsWith("0x") ? pk : "0x" + pk, rpc);
+  if (ethers.getAddress(wallet.address) !== ethers.getAddress(expected)) throw new Error("Master wallet address verification failed.");
+  return wallet;
+}
 
 serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders })
-  }
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+
+  let action = "";
+  let userId = "";
+  let localRef = "";
+  let reservationRef = "";
+  let reserved = false;
+  let ledgerCreated = false;
+  let transferAttempted = false;
+  let transferHash = "";
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    const supabase = createClient(supabaseUrl, supabaseServiceKey)
-    const encryptionSecret = Deno.env.get('WALLET_ENCRYPTION_SECRET')
-    if (!encryptionSecret || encryptionSecret.length < 32) {
-      throw new Error('WALLET_ENCRYPTION_SECRET must be configured with at least 32 characters')
+    const user = await authUser(req);
+    userId = user.id;
+    const body = await req.json();
+    action = String(body?.action || "");
+
+    if (action === "get_banks") {
+      const data = await provider("/custodial/banks?country=NG");
+      return reply({ banks: (Array.isArray(data?.data) ? data.data : [])
+        .filter((b: any) => typeof b?.code === "string" && typeof b?.name === "string")
+        .map((b: any) => ({ code: b.code, name: b.name })) });
     }
 
-    // Get master wallet from database (encrypted)
-    const { data: masterWalletData, error: masterWalletError } = await supabase
-      .from('system_settings')
-      .select('value')
-      .eq('key', 'master_wallet_encrypted')
-      .single()
-
-    if (masterWalletError || !masterWalletData?.value) {
-      console.error('[QUIDAX SELL] Master wallet not found in database:', masterWalletError)
-      throw new Error('Master wallet not initialized. Please contact admin.')
+    if (action === "quote") {
+      const amount = usdt(body?.usdtAmount);
+      const q = await quote(amount);
+      return reply({ usdt_amount: amount, estimated_ngn: q.payout, fee_ngn: q.fee, network: "celo", quote_is_estimate: true });
     }
 
-    // Decrypt master wallet private key
-    let masterWalletPrivateKey: string
-    try {
-      masterWalletPrivateKey = CryptoJS.AES.decrypt(masterWalletData.value, encryptionSecret).toString(CryptoJS.enc.Utf8)
-      if (!masterWalletPrivateKey || masterWalletPrivateKey.length < 64) {
-        throw new Error('Decryption failed - invalid key length')
-      }
-      console.log('[QUIDAX SELL] Master wallet decrypted successfully')
-    } catch (decryptError) {
-      console.error('[QUIDAX SELL] Failed to decrypt master wallet:', decryptError)
-      throw new Error('Master wallet decryption failed. Please contact admin.')
-    }
+    if (action === "prepare") {
+      await assertWithdrawalEligible(db, user.id, user.created_at);
+      const p = await profile(user.id);
+      const amount = usdt(body?.usdtAmount);
+      const bankCode = typeof body?.bankCode === "string" ? body.bankCode.trim() : "";
+      const account = typeof body?.accountNumber === "string" ? body.accountNumber.replace(/\s/g, "") : "";
+      if (!/^\d{2,8}$/.test(bankCode)) throw new Error("Select a valid Nigerian bank.");
+      if (!/^\d{10}$/.test(account)) throw new Error("Enter a valid 10-digit bank account number.");
+      if (!user.email) throw new Error("A verified email address is required.");
 
-    // Get authenticated user
-    const authHeader = req.headers.get('authorization')
-    if (!authHeader) {
-      throw new Error('Missing authorization header')
-    }
-
-    const token = authHeader.replace('Bearer ', '')
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token)
-
-    if (authError || !user) {
-      throw new Error('Unauthorized')
-    }
-
-    await assertWithdrawalEligible(supabase, user.id, user.created_at)
-
-    const { reference, details, amount, transactionPin } = await req.json()
-
-    console.log(`[QUIDAX SELL] Processing sell for user ${user.id}, ref: ${reference}`)
-    console.log(`[QUIDAX SELL] Details:`, JSON.stringify({ amount, details }))
-
-    // Get user profile to verify and deduct balance
-    const { data: profile, error: profileError } = await supabase
-      .from('profiles')
-      .select('wallet_balance, balance_withdrawable, celo_wallet_address')
-      .eq('user_id', user.id)
-      .single()
-
-    // Get encrypted_wallet from user_secrets
-    const { data: secrets } = await supabase
-      .from('user_secrets')
-      .select('encrypted_wallet')
-      .eq('user_id', user.id)
-      .single()
-    
-    const encryptedWallet = secrets?.encrypted_wallet || (profile as any)?.encrypted_wallet
-
-    if (profileError) {
-      throw new Error('Failed to fetch user profile')
-    }
-
-    const usdtAmount = Number(amount)
-    if (!Number.isFinite(usdtAmount) || usdtAmount <= 0) {
-      throw new Error('Invalid USDT amount')
-    }
-    
-    // CRITICAL FIX: Get LIVE exchange rate instead of hardcoded 1600
-    let usdToNgn = 1600 // Fallback only
-    try {
-      const rateResponse = await fetch(EXCHANGE_RATE_API, { signal: AbortSignal.timeout(5000) })
-      if (rateResponse.ok) {
-        const rateData = await rateResponse.json()
-        if (rateData.conversion_rates?.NGN) {
-          usdToNgn = rateData.conversion_rates.NGN
-          console.log(`[QUIDAX SELL] Live exchange rate: $1 = ₦${usdToNgn}`)
+      const { data: activeRows, error: activeError } = await db.from("quidax_transactions")
+        .select("reference,status,quidax_data,created_at")
+        .eq("user_id", user.id).eq("transaction_type", "off_ramp")
+        .contains("quidax_data", { provider: "quidax_custodial" })
+        .in("status", ["preparing", "awaiting_confirmation", "processing", "needs_attention"])
+        .order("created_at", { ascending: false }).limit(1);
+      if (activeError) throw new Error("Could not check your previous cash-out requests.");
+      const active = activeRows?.[0];
+      if (active) {
+        const preparedAt = Date.parse(active.quidax_data?.prepared_at || active.created_at);
+        if (active.status === "awaiting_confirmation" && Number.isFinite(preparedAt) &&
+            Date.now() - preparedAt > 15 * 60 * 1000) {
+          await db.from("quidax_transactions").update({ status: "expired" })
+            .eq("reference", active.reference).eq("status", "awaiting_confirmation");
+        } else {
+          throw new Error("You already have a Quidax cash-out pending or under review. Please wait for it to finish or contact support.");
         }
       }
-    } catch (e) {
-      console.log(`[QUIDAX SELL] Using fallback exchange rate: ${usdToNgn}`)
-    }
 
-    // Derive the debit from the server-validated token amount and live rate.
-    const ncAmount = Math.floor(usdtAmount * usdToNgn)
-    if (!Number.isSafeInteger(ncAmount) || ncAmount <= 0) {
-      throw new Error('Invalid withdrawal amount')
-    }
-    if (ncAmount < 3200) {
-      throw new Error('Minimum Quidax withdrawal is NC 3200')
-    }
-    
-    console.log(`[QUIDAX SELL] NC Calculation: ${usdtAmount} USDT × ${usdToNgn} = ${ncAmount} NC`)
+      const estimate = await quote(amount);
+      const ref = "NLQ_" + user.id.slice(0, 8) + "_" + crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+      localRef = ref;
+      const initial = {
+        provider: "quidax_custodial", merchant_reference: ref, network: "celo",
+        preparation_stage: "created", bank_code: bankCode, bank_account_last4: account.slice(-4),
+        payout_source: "naijalancers_master_wallet", created_at: new Date().toISOString(),
+      };
+      const { error: ins } = await db.from("quidax_transactions").insert({
+        user_id: user.id, transaction_type: "off_ramp", reference: ref,
+        fiat_amount: estimate.payout, fiat_currency: "NGN", token: "USDT",
+        token_amount: Number(amount), status: "preparing", quidax_data: initial,
+      });
+      if (ins) throw new Error("Could not create the withdrawal record.");
 
-    console.log(`[QUIDAX SELL] Processing ${ncAmount} NC withdrawal for user ${user.id}`)
-
-    // Get Quidax deposit address from details (check multiple possible keys)
-    const quidaxDepositAddress = details?.deposit_address || details?.walletAddress || details?.wallet_address || details?.address || details?.depositAddress
-    
-    console.log(`[QUIDAX SELL] Received details:`, JSON.stringify(details))
-    console.log(`[QUIDAX SELL] Extracted deposit address: ${quidaxDepositAddress}`)
-
-    if (!quidaxDepositAddress) {
-      console.error('[QUIDAX SELL] No deposit address found in details:', details)
-      throw new Error('Quidax deposit address not provided. Please try again.')
-    }
-    if (!ethers.isAddress(quidaxDepositAddress)) {
-      throw new Error('Invalid Quidax deposit address')
-    }
-
-    // DUAL WALLET SYSTEM: Try user wallet first, then master wallet
-    const provider = new ethers.JsonRpcProvider(CELO_RPC)
-    
-    let senderWallet: any
-    let walletSource = 'master'
-    
-    // Check if user has their own wallet with USDT
-    if (profile.celo_wallet_address && encryptedWallet) {
       try {
-        const decryptedUserKey = CryptoJS.AES.decrypt(encryptedWallet, encryptionSecret).toString(CryptoJS.enc.Utf8)
-        if (decryptedUserKey) {
-          const userWallet = new ethers.Wallet(decryptedUserKey, provider)
-          const usdtContract = new ethers.Contract(USDT_ADDRESS, USDT_ABI, userWallet)
-          const userBalance = await usdtContract.balanceOf(userWallet.address)
-          const requiredAmount = ethers.parseUnits(usdtAmount.toString(), 6)
-          
-          if (userBalance >= requiredAmount) {
-            senderWallet = userWallet
-            walletSource = 'user'
-            console.log(`[QUIDAX SELL] Using USER wallet: ${userWallet.address}`)
-          }
+        const names = p.full_name.trim().split(/\s+/);
+        const initiated = await provider("/custodial/off_ramp_transactions/initiate", {
+          method: "POST",
+          body: JSON.stringify({
+            from_currency: "usdt", to_currency: "ngn", from_amount: amount, network: "celo",
+            merchant_reference: ref,
+            customer: { email: user.email, first_name: names[0], last_name: names.slice(1).join(" ") || names[0] },
+          }),
+        });
+        const t = initiated?.data;
+        const payout = Number(t?.to_amount);
+        const sentAmount = Number(t?.from_amount);
+        if (t?.merchant_reference !== ref || !Number.isFinite(payout) || payout < minNc ||
+            !Number.isFinite(sentAmount) || sentAmount <= 0) throw new Error("Quidax returned an invalid cash-out transaction.");
+        const qd = {
+          ...initial, provider_reference: t.reference ?? null, from_amount: t.from_amount,
+          to_amount: t.to_amount, stamp_charge: t.stamp_charge ?? null,
+          provider_status: t.status ?? "pending", preparation_stage: "initiated",
+        };
+        const { error: upd } = await db.from("quidax_transactions").update({
+          fiat_amount: payout, token_amount: sentAmount, quidax_data: qd, updated_at: new Date().toISOString(),
+        }).eq("reference", ref).eq("user_id", user.id);
+        if (upd) throw new Error("Could not save the Quidax transaction reference.");
+
+        const bank = await provider(`/custodial/off_ramp_transactions/${encodeURIComponent(ref)}/bank_account`, {
+          method: "POST", body: JSON.stringify({ currency_code: "ngn", bank_code: bankCode, account_number: account }),
+        });
+        const resolved = bank?.data?.metadata?.account_name;
+        if (typeof resolved === "string" && resolved.trim().toLowerCase() !== p.full_name.trim().toLowerCase()) {
+          throw new Error("The bank account name does not match your NaijaLancers profile name.");
         }
-      } catch (err) {
-        console.log(`[QUIDAX SELL] User wallet check failed, using master wallet`)
+
+        const confirmed = await provider(`/custodial/off_ramp_transactions/${encodeURIComponent(ref)}/confirm`, { method: "POST" });
+        const address = typeof confirmed?.data?.address === "string" ? confirmed.data.address.trim() : "";
+        const network = String(confirmed?.data?.network || "").toLowerCase();
+        if (!ethers.isAddress(address) || network !== "celo") throw new Error("Quidax did not return a valid Celo USDT deposit address.");
+
+        const finalData = { ...qd, deposit_address: ethers.getAddress(address),
+          preparation_stage: "awaiting_user_confirmation", prepared_at: new Date().toISOString() };
+        const { error: save } = await db.from("quidax_transactions").update({
+          fiat_amount: payout, token_amount: sentAmount, wallet_address: ethers.getAddress(address),
+          status: "awaiting_confirmation", quidax_data: finalData, updated_at: new Date().toISOString(),
+        }).eq("reference", ref).eq("user_id", user.id);
+        if (save) throw new Error("Could not safely save the Quidax deposit details. Contact support.");
+        return reply({ success: true, reference: ref, usdt_amount: sentAmount, payout_ngn: payout,
+          network: "celo", bank_account_last4: account.slice(-4), nc_deducted: false, funds_moved: false,
+          requires_final_confirmation: true });
+      } catch (e) {
+        const { data: row } = await db.from("quidax_transactions").select("quidax_data").eq("reference", ref).maybeSingle();
+        await db.from("quidax_transactions").update({
+          status: "needs_attention",
+          quidax_data: { ...(row?.quidax_data || initial), preparation_stage: "provider_preparation_failed",
+            safe_error: (e instanceof Error ? e.message : "Provider error").slice(0, 240) },
+          updated_at: new Date().toISOString(),
+        }).eq("reference", ref);
+        throw e;
       }
     }
-    
-    // Use master wallet if user wallet not available or insufficient
-    if (walletSource === 'master') {
-      senderWallet = new ethers.Wallet(masterWalletPrivateKey, provider)
-      console.log(`[QUIDAX SELL] Using MASTER wallet: ${senderWallet.address}`)
-    }
-    
-    const usdtContract = new ethers.Contract(USDT_ADDRESS, USDT_ABI, senderWallet)
 
-    // Check sender wallet USDT balance
-    const senderBalance = await usdtContract.balanceOf(senderWallet.address)
-    const usdtAmountWei = ethers.parseUnits(usdtAmount.toString(), 6) // USDT has 6 decimals
-
-    console.log(`[QUIDAX SELL] ${walletSource} wallet USDT balance: ${ethers.formatUnits(senderBalance, 6)}`)
-    console.log(`[QUIDAX SELL] Sending ${usdtAmount} USDT to ${quidaxDepositAddress}`)
-
-    if (senderBalance < usdtAmountWei) {
-      throw new Error('Insufficient USDT in sender wallet. Please try a smaller amount or wait for wallet to be funded.')
-    }
-
-    // Send USDT
-    const withdrawalReference = crypto.randomUUID()
-    await reserveWithdrawal(supabase, user.id, ncAmount, transactionPin, withdrawalReference)
-    let tx
-    try {
-      tx = await usdtContract.transfer(quidaxDepositAddress, usdtAmountWei)
-      console.log(`[QUIDAX SELL] Transaction sent: ${tx.hash}`)
-    } catch (transferError) {
-      await refundWithdrawal(supabase, withdrawalReference)
-      throw transferError
-    }
-
-    const receipt = await tx.wait()
-    await commitWithdrawal(supabase, withdrawalReference)
-    console.log(`[QUIDAX SELL] Transaction confirmed: ${receipt.hash}`)
-
-    console.log(`[QUIDAX SELL] Deducted ${ncAmount} NC from user ${user.id} after successful transfer`)
-
-    // Log transaction with wallet source and rate info
-    await supabase
-      .from('wallet_transactions')
-      .insert({
-        user_id: user.id,
-        amount: -ncAmount,
-        kind: 'quidax_sell_pending',
-        reference: `${withdrawalReference}: Sell ${usdtAmount} USDT via Quidax Ramp @ ₦${usdToNgn}/USDT (${walletSource} wallet)`,
-        status: 'pending'
-      })
-
-    return new Response(
-      JSON.stringify({ 
-        success: true,
-        txHash: receipt.hash,
-        ncDeducted: ncAmount,
-        usdtSent: usdtAmount,
-        exchangeRate: usdToNgn,
-        message: 'USDT sent to Quidax. Waiting for confirmation.'
-      }),
-      { 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200 
+    if (action === "execute") {
+      await assertWithdrawalEligible(db, user.id, user.created_at);
+      const ref = typeof body?.reference === "string" ? body.reference.trim() : "";
+      const pin = typeof body?.transactionPin === "string" ? body.transactionPin : "";
+      if (!ref || ref.length > 200) throw new Error("Invalid withdrawal reference.");
+      localRef = ref;
+      const { data: row, error: rowErr } = await db.from("quidax_transactions")
+        .select("id,user_id,reference,transaction_type,status,fiat_amount,token_amount,quidax_data")
+        .eq("reference", ref).eq("user_id", user.id).eq("transaction_type", "off_ramp").maybeSingle();
+      if (rowErr || !row) throw new Error("Withdrawal request not found.");
+      if (row.status === "processing" || row.status === "completed") {
+        return reply({
+          success: false,
+          already_processing: true,
+          reconciliation_required: true,
+          status: row.status,
+          tx_hash: row.quidax_data?.tx_hash ?? null,
+        }, 202);
       }
-    )
-  } catch (error) {
-    console.error('Error in process-quidax-sell:', error)
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500 
+      if (row.status !== "awaiting_confirmation") throw new Error("This withdrawal is not ready for confirmation.");
+      const qd = row.quidax_data || {};
+      const preparedAt = Date.parse(qd.prepared_at || "");
+      if (!Number.isFinite(preparedAt) || Date.now() - preparedAt > 15 * 60 * 1000) {
+        await db.from("quidax_transactions").update({ status: "expired" }).eq("id", row.id);
+        throw new Error("This Quidax quote expired. Start again to get a fresh quote.");
       }
-    )
+      const address = String(qd.deposit_address || "");
+      const amount = usdt(qd.from_amount);
+      const payout = Number(qd.to_amount ?? row.fiat_amount);
+      if (qd.merchant_reference !== ref || qd.network !== "celo" ||
+          qd.payout_source !== "naijalancers_master_wallet" || !ethers.isAddress(address) ||
+          !Number.isFinite(payout) || payout < minNc) throw new Error("Stored Quidax payout details failed verification.");
+
+      const { data: claimed } = await db.from("quidax_transactions").update({
+        status: "processing", updated_at: new Date().toISOString(),
+        quidax_data: { ...qd, preparation_stage: "execution_claimed" },
+      }).eq("id", row.id).eq("status", "awaiting_confirmation").select("id").maybeSingle();
+      if (!claimed) throw new Error("This withdrawal is already being processed.");
+
+      try {
+        const check = await provider(`/off_ramp_transaction/${encodeURIComponent(ref)}`);
+        const t = check?.data;
+        const providerAddress = t?.crypto_deposit?.address;
+        const providerFromAmount = Number(t?.from_amount);
+        const providerNetwork = String(t?.network || t?.crypto_deposit?.network || "celo").toLowerCase();
+        if (t?.merchant_reference !== ref || t?.status !== "pending" ||
+            (Number.isFinite(providerFromAmount) && Math.abs(providerFromAmount - Number(amount)) > 0.000001) ||
+            (providerNetwork && providerNetwork !== "celo") ||
+            (typeof providerAddress === "string" && ethers.isAddress(providerAddress) &&
+              ethers.getAddress(providerAddress) !== ethers.getAddress(address)) ||
+            t?.crypto_deposit?.tx_hash || t?.crypto_deposit?.transaction_hash) {
+          throw new Error("Quidax transaction state or deposit address requires manual review. No transfer was sent.");
+        }
+      } catch (e) {
+        await db.from("quidax_transactions").update({ status: "awaiting_confirmation" })
+          .eq("id", row.id).eq("status", "processing");
+        throw e;
+      }
+
+      const nc = Math.ceil(payout * 100) / 100;
+      reservationRef = "QXNC_" + ref + "_" + crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+      await reserveWithdrawal(db, user.id, nc, pin, reservationRef);
+      reserved = true;
+
+      const metadata = { provider: "quidax", merchant_reference: ref, usdt_amount: amount,
+        ngn_payout: payout, nc_reserved: nc, wallet_source: "master_wallet", network: "celo",
+        reservation_reference: reservationRef };
+      const { data: oldLedger, error: lookupErr } = await db.from("wallet_transactions")
+        .select("id,status").eq("user_id", user.id).eq("reference", ref)
+        .eq("kind", "quidax_sell_pending").maybeSingle();
+      if (lookupErr) throw new Error("Could not verify the withdrawal ledger.");
+      if (oldLedger) {
+        if (oldLedger.status !== "failed") throw new Error("A ledger entry already exists. Contact support.");
+        const { error } = await db.from("wallet_transactions").update({
+          amount: -nc, currency: "NC", status: "processing", metadata,
+        }).eq("id", oldLedger.id).eq("status", "failed");
+        if (error) throw new Error("Could not retry the withdrawal ledger.");
+      } else {
+        const { error } = await db.from("wallet_transactions").insert({
+          user_id: user.id, amount: -nc, currency: "NC", kind: "quidax_sell_pending",
+          status: "processing", reference: ref, metadata,
+        });
+        if (error) throw new Error("Could not create the withdrawal ledger.");
+      }
+      ledgerCreated = true;
+
+      const wallet = await masterWallet();
+      const token = new ethers.Contract(usdtAddress, [
+        "function transfer(address,uint256) returns (bool)",
+        "function balanceOf(address) view returns (uint256)",
+        "function decimals() view returns (uint8)",
+      ], wallet);
+      const decimals = Number(await token.decimals());
+      if (decimals !== 6) throw new Error("Unexpected Celo USDT decimals.");
+      const wei = ethers.parseUnits(amount, decimals);
+      if (await token.balanceOf(wallet.address) < wei) throw new Error("The NaijaLancers master wallet has insufficient Celo USDT.");
+      const gasEstimate = await token.transfer.estimateGas(ethers.getAddress(address), wei);
+      const feeData = await wallet.provider!.getFeeData();
+      const maxFee = feeData.maxFeePerGas ?? feeData.gasPrice;
+      const nativeBalance = await wallet.provider!.getBalance(wallet.address);
+      if (!maxFee || nativeBalance < (gasEstimate * maxFee * 120n) / 100n) {
+        throw new Error("The master wallet needs more CELO for network fees before this withdrawal can proceed.");
+      }
+
+      // Persist the reservation reference and amount before the broadcast attempt.
+      // If the RPC times out after accepting the transaction, support can reconcile
+      // the exact reservation even when no hash was returned to this function.
+      const submittingData = {
+        ...qd,
+        reservation_reference: reservationRef,
+        nc_reserved: nc,
+        transfer_state: "submitting",
+        transfer_attempted_at: new Date().toISOString(),
+        payout_source: "naijalancers_master_wallet",
+      };
+      const { error: submittingSaveError } = await db.from("quidax_transactions").update({
+        quidax_data: submittingData,
+        updated_at: new Date().toISOString(),
+      }).eq("id", row.id);
+      if (submittingSaveError) throw new Error("Could not safely persist the withdrawal reservation before sending.");
+
+      // A broadcast timeout can be ambiguous. Once attempted, never auto-refund.
+      transferAttempted = true;
+      const tx = await token.transfer(ethers.getAddress(address), wei);
+      transferHash = tx.hash;
+
+      const sentData = { ...submittingData,
+        tx_hash: transferHash, transfer_state: "broadcast", payout_source: "naijalancers_master_wallet" };
+      const { error: hashError } = await db.from("quidax_transactions").update({
+        tx_hash: transferHash, quidax_data: sentData, updated_at: new Date().toISOString(),
+      }).eq("id", row.id);
+      await db.from("wallet_transactions").update({
+        metadata: { ...metadata, tx_hash: transferHash, transfer_state: "broadcast" },
+      }).eq("user_id", user.id).eq("reference", ref).eq("kind", "quidax_sell_pending");
+      if (hashError) return reply({ reconciliation_required: true, tx_hash: transferHash }, 202);
+
+      let receipt: any;
+      try { receipt = await tx.wait(); }
+      catch { return reply({ reconciliation_required: true, tx_hash: transferHash }, 202); }
+      if (!receipt || receipt.status !== 1) {
+        await refundWithdrawal(db, reservationRef); reserved = false;
+        await db.from("wallet_transactions").update({
+          status: "failed", metadata: { ...metadata, tx_hash: transferHash, transfer_state: "reverted", nc_refunded: true },
+        }).eq("user_id", user.id).eq("reference", ref).eq("kind", "quidax_sell_pending");
+        ledgerCreated = false;
+        await db.from("quidax_transactions").update({
+          status: "failed", quidax_data: { ...sentData, transfer_state: "reverted", nc_refunded: true },
+        }).eq("id", row.id);
+        throw new Error("Celo transfer reverted. Your reserved NC has been restored.");
+      }
+
+      await commitWithdrawal(db, reservationRef);
+      reserved = false;
+      const confirmed = { ...sentData, transfer_state: "confirmed", transfer_confirmed: true,
+        transfer_confirmed_at: new Date().toISOString() };
+      const [txUpdate, ledgerUpdate] = await Promise.all([
+        db.from("quidax_transactions").update({ status: "processing", quidax_data: confirmed,
+          tx_hash: transferHash, updated_at: new Date().toISOString() }).eq("id", row.id),
+        db.from("wallet_transactions").update({ status: "pending",
+          metadata: { ...metadata, tx_hash: transferHash, transfer_state: "confirmed", transfer_confirmed: true },
+        }).eq("user_id", user.id).eq("reference", ref).eq("kind", "quidax_sell_pending"),
+      ]);
+      if (txUpdate.error || ledgerUpdate.error) return reply({ reconciliation_required: true, tx_hash: transferHash }, 202);
+      return reply({ success: true, tx_hash: transferHash, usdt_sent: amount,
+        nc_deducted: nc, payout_ngn: payout,
+        message: "USDT sent from the NaijaLancers master wallet. Waiting for Quidax bank payout confirmation." });
+    }
+
+    if (action === "status") {
+      const ref = typeof body?.reference === "string" ? body.reference.trim() : "";
+      const { data, error } = await db.from("quidax_transactions")
+        .select("reference,status,fiat_amount,token_amount,tx_hash,quidax_data,updated_at")
+        .eq("reference", ref).eq("user_id", user.id).eq("transaction_type", "off_ramp").maybeSingle();
+      if (error || !data) throw new Error("Withdrawal request not found.");
+      return reply({ reference: data.reference, status: data.status, payout_ngn: data.fiat_amount,
+        usdt_amount: data.token_amount, tx_hash: data.tx_hash,
+        transfer_confirmed: data.quidax_data?.transfer_confirmed === true, updated_at: data.updated_at });
+    }
+
+    throw new Error("Unknown Quidax sell action.");
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Quidax withdrawal failed.";
+    console.error("[QUIDAX SELL]", message);
+    if (transferAttempted && !transferHash) {
+      console.error("[QUIDAX SELL] Transfer submission outcome is ambiguous; NC reservation retained.");
+      return reply({ error: "Transfer submission needs reconciliation. Your NC is held safely.", reconciliation_required: true }, 202);
+    }
+    if (reserved && !transferHash && reservationRef) {
+      try { await refund(reservationRef); reserved = false; } catch { /* hold for manual reconciliation */ }
+    }
+    if (ledgerCreated && !transferHash && userId && localRef) {
+      await db.from("wallet_transactions").update({
+        status: "failed", metadata: { provider: "quidax", stage: "pre_broadcast_failure", nc_refunded: !reserved },
+      }).eq("user_id", userId).eq("reference", localRef).eq("kind", "quidax_sell_pending");
+    }
+    if (action === "execute" && localRef && !transferHash && !transferAttempted) {
+      await db.from("quidax_transactions").update({ status: "awaiting_confirmation", updated_at: new Date().toISOString() })
+        .eq("reference", localRef).eq("user_id", userId).eq("status", "processing");
+    }
+    const status = Number((e as any)?.providerStatus) || 400;
+    return reply({ error: message, code: "QUIDAX_SELL_ERROR" }, status >= 400 && status < 600 ? status : 400);
   }
-})
+});
