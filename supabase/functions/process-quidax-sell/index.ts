@@ -161,6 +161,25 @@ serve(async (req) => {
       if (!/^\d{10}$/.test(account)) throw new Error("Enter a valid 10-digit bank account number.");
       if (!user.email) throw new Error("A verified email address is required.");
 
+      const { data: activeRows, error: activeError } = await db.from("quidax_transactions")
+        .select("reference,status,quidax_data,created_at")
+        .eq("user_id", user.id).eq("transaction_type", "off_ramp")
+        .contains("quidax_data", { provider: "quidax_custodial" })
+        .in("status", ["preparing", "awaiting_confirmation", "processing", "needs_attention"])
+        .order("created_at", { ascending: false }).limit(1);
+      if (activeError) throw new Error("Could not check your previous cash-out requests.");
+      const active = activeRows?.[0];
+      if (active) {
+        const preparedAt = Date.parse(active.quidax_data?.prepared_at || active.created_at);
+        if (active.status === "awaiting_confirmation" && Number.isFinite(preparedAt) &&
+            Date.now() - preparedAt > 15 * 60 * 1000) {
+          await db.from("quidax_transactions").update({ status: "expired" })
+            .eq("reference", active.reference).eq("status", "awaiting_confirmation");
+        } else {
+          throw new Error("You already have a Quidax cash-out pending or under review. Please wait for it to finish or contact support.");
+        }
+      }
+
       const estimate = await quote(amount);
       const ref = "NLQ_" + user.id.slice(0, 8) + "_" + crypto.randomUUID().replace(/-/g, "").slice(0, 20);
       localRef = ref;
@@ -251,6 +270,11 @@ serve(async (req) => {
       }
       if (row.status !== "awaiting_confirmation") throw new Error("This withdrawal is not ready for confirmation.");
       const qd = row.quidax_data || {};
+      const preparedAt = Date.parse(qd.prepared_at || "");
+      if (!Number.isFinite(preparedAt) || Date.now() - preparedAt > 15 * 60 * 1000) {
+        await db.from("quidax_transactions").update({ status: "expired" }).eq("id", row.id);
+        throw new Error("This Quidax quote expired. Start again to get a fresh quote.");
+      }
       const address = String(qd.deposit_address || "");
       const amount = usdt(qd.from_amount);
       const payout = Number(qd.to_amount ?? row.fiat_amount);
@@ -313,6 +337,13 @@ serve(async (req) => {
       if (decimals !== 6) throw new Error("Unexpected Celo USDT decimals.");
       const wei = ethers.parseUnits(amount, decimals);
       if (await token.balanceOf(wallet.address) < wei) throw new Error("The NaijaLancers master wallet has insufficient Celo USDT.");
+      const gasEstimate = await token.transfer.estimateGas(ethers.getAddress(address), wei);
+      const feeData = await wallet.provider!.getFeeData();
+      const maxFee = feeData.maxFeePerGas ?? feeData.gasPrice;
+      const nativeBalance = await wallet.provider!.getBalance(wallet.address);
+      if (!maxFee || nativeBalance < (gasEstimate * maxFee * 120n) / 100n) {
+        throw new Error("The master wallet needs more CELO for network fees before this withdrawal can proceed.");
+      }
 
       // A broadcast timeout can be ambiguous. Once attempted, never auto-refund.
       transferAttempted = true;
