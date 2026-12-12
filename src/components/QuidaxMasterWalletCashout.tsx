@@ -193,7 +193,7 @@ export const QuidaxMasterWalletCashout = ({ open, onOpenChange }: Props) => {
       if (!data?.success) throw new Error('The cash-out was not confirmed. Check its status before retrying.')
       setReconciliation({ tx_hash: data.tx_hash || null, status: 'processing' })
       await Promise.allSettled([refreshWallet(), refreshTransactions(true)])
-      toast.success('USDT was sent from the NaijaLancers master wallet. Quidax bank payout is still being confirmed.')
+      toast.success('Your cash-out has been submitted. Quidax bank payout is being confirmed.')
     } catch (error: any) {
       toast.error(error?.message || 'Cash-out could not be completed. Your request remains available for a safe retry if the backend permits it.')
     } finally {
@@ -213,7 +213,7 @@ export const QuidaxMasterWalletCashout = ({ open, onOpenChange }: Props) => {
       setReconciliation({ tx_hash: data.tx_hash || null, status: data.status })
       if (data.status === 'processing' || data.status === 'completed') {
         await Promise.allSettled([refreshWallet(), refreshTransactions(true)])
-        toast.info('The crypto transfer is recorded. Quidax bank payout may still be pending.')
+        toast.info('Your cash-out is being processed. Quidax bank payout may still be pending.')
       } else {
         toast.info(`Current cash-out status: ${String(data.status || 'unknown').replace(/_/g, ' ')}.`)
       }
@@ -246,7 +246,7 @@ export const QuidaxMasterWalletCashout = ({ open, onOpenChange }: Props) => {
             NaijaLancers cash-out
           </DialogTitle>
           <DialogDescription>
-            Sell through the NaijaLancers master wallet. Quidax verifies your bank and processes the NGN payout.
+            Withdraw your NaijaLancers balance to your verified Nigerian bank account. Quidax processes the payout.
           </DialogDescription>
         </DialogHeader>
 
@@ -275,8 +275,6 @@ export const QuidaxMasterWalletCashout = ({ open, onOpenChange }: Props) => {
                   <div className="rounded-lg border p-3 space-y-2">
                     <div className="flex justify-between text-sm"><span className="text-muted-foreground">Estimated bank payout</span>
                       <strong>₦{Number(quote.estimated_ngn).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>
-                    <div className="flex justify-between text-sm"><span className="text-muted-foreground">USDT from platform wallet</span>
-                      <strong>{Number(quote.usdt_amount).toLocaleString('en-US', { maximumFractionDigits: 6 })} USDT</strong></div>
                     <div className="flex justify-between text-xs"><span className="text-muted-foreground">Quidax fee (included)</span>
                       <span>₦{Number(quote.fee_ngn || 0).toLocaleString('en-NG', { maximumFractionDigits: 2 })}</span></div>
                     <p className="text-xs text-muted-foreground">Estimate only. Quidax confirms the actual payout during preparation.</p>
@@ -301,7 +299,7 @@ export const QuidaxMasterWalletCashout = ({ open, onOpenChange }: Props) => {
                 </div>
 
                 <Alert><Info className="h-4 w-4" /><AlertDescription className="text-xs">
-                  The bank account name must match your NaijaLancers profile name. Your PIN is sent only to the secure backend for hash verification. This screen does not retrieve your saved PIN.
+                  The bank account name must match your NaijaLancers profile name. Your transaction PIN is checked securely by NaijaLancers.
                 </AlertDescription></Alert>
 
                 {!quote ? (
@@ -317,26 +315,24 @@ export const QuidaxMasterWalletCashout = ({ open, onOpenChange }: Props) => {
             ) : (
               <>
                 <Alert><ShieldCheck className="h-4 w-4" /><AlertDescription className="text-xs">
-                  Quidax verified this bank account name against your profile. No NC has been deducted and no USDT has been sent yet.
+                  Your bank account has been verified against your profile. No NC has been deducted yet.
                 </AlertDescription></Alert>
                 <div className="rounded-lg border p-3 space-y-2 text-sm">
                   <div className="flex justify-between gap-3"><span className="text-muted-foreground">Verified account name</span><strong className="text-right">{prepared.bank_account_name}</strong></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">Bank account</span><strong>•••• {prepared.bank_account_last4}</strong></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">USDT to send</span><strong>{prepared.usdt_amount.toLocaleString('en-US', { maximumFractionDigits: 6 })} USDT</strong></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">Expected NGN payout</span><strong>₦{prepared.payout_ngn.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">NC to reserve</span><strong>NC {prepared.nc_to_reserve.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Network</span><strong>Celo</strong></div>
                 </div>
 
                 {reconciliation ? (
                   <Alert><Info className="h-4 w-4" /><AlertDescription className="text-xs">
                     Status: {String(reconciliation.status || 'processing').replace(/_/g, ' ')}. Do not start another cash-out while this one is being reconciled.
-                    {reconciliation.tx_hash && <p className="mt-2 break-all">Celo transaction: {reconciliation.tx_hash}</p>}
+                    {reconciliation.tx_hash && <p className="mt-2 break-all">Transaction reference: {prepared.reference}</p>}
                   </AlertDescription></Alert>
                 ) : (
                   <>
                     <Alert><Info className="h-4 w-4" /><AlertDescription className="text-xs">
-                      After you confirm, the backend checks your PIN and withdrawable NC, reserves the NC, and sends USDT from the NaijaLancers master wallet. Quidax then processes the bank payout. Confirmation expires after 15 minutes.
+                      After you confirm, NaijaLancers checks your PIN and available withdrawal balance, reserves the required NC, and submits the payout through Quidax. Your request can be confirmed for 15 minutes.
                     </AlertDescription></Alert>
                     {executing ? <p className="text-sm text-center text-muted-foreground">Processing securely. Please keep this screen open…</p> : (
                       <div className="space-y-3">
@@ -356,7 +352,7 @@ export const QuidaxMasterWalletCashout = ({ open, onOpenChange }: Props) => {
                         </div>
                         <BrandButton className="w-full" onClick={() => executeCashout(transactionPin)}
                           disabled={transactionPin.length !== 4 || pinStatus === 'loading' || pinStatus === 'missing'}>
-                          Confirm and send USDT
+                          Confirm cash-out
                         </BrandButton>
                         <BrandButton className="w-full" variant="outline"
                           onClick={() => toast.info('Your prepared cash-out remains available for 15 minutes.')}>
