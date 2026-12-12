@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { ethers } from "https://esm.sh/ethers@6.13.4";
 import CryptoJS from "https://esm.sh/crypto-js@4.1.1";
 import { assertWithdrawalEligible } from "./withdrawal-eligibility.ts";
-import { reserveWithdrawal, refundWithdrawal, commitWithdrawal } from "./withdrawal-security.ts";
+import { reserveWithdrawal, refundWithdrawal } from "./withdrawal-security.ts";
 import { fetchQuidaxSellLimits, fetchQuidaxSellQuote, quoteQuidaxSellForNgn } from "../_shared/quidax-sell-quote.ts";
 import { validateQuidaxBankAccount } from "./bank-account-validation.ts";
 import { ngnToNc } from "./cashout-accounting.ts";
@@ -447,21 +447,24 @@ serve(async (req) => {
         throw new Error("Celo transfer reverted. Your reserved NC has been restored.");
       }
 
-      await commitWithdrawal(db, reservationRef);
-      reserved = false;
+      // Keep NC reserved while Quidax completes the bank payout. The signed
+      // Quidax success webhook commits this reservation only after payout success.
+      // A provider failure after broadcast must remain held for manual reconciliation.
       const confirmed = { ...sentData, transfer_state: "confirmed", transfer_confirmed: true,
         transfer_confirmed_at: new Date().toISOString() };
       const [txUpdate, ledgerUpdate] = await Promise.all([
         db.from("quidax_transactions").update({ status: "processing", quidax_data: confirmed,
-          tx_hash: transferHash, updated_at: new Date().toISOString() }).eq("id", row.id),
+          tx_hash: transferHash, updated_at: new Date().toISOString() })
+          .eq("id", row.id).eq("status", "processing"),
         db.from("wallet_transactions").update({ status: "pending",
           metadata: { ...metadata, tx_hash: transferHash, transfer_state: "confirmed", transfer_confirmed: true },
-        }).eq("user_id", user.id).eq("reference", ref).eq("kind", "quidax_sell_pending"),
+        }).eq("user_id", user.id).eq("reference", ref).eq("kind", "quidax_sell_pending")
+          .eq("status", "processing"),
       ]);
       if (txUpdate.error || ledgerUpdate.error) return reply({ reconciliation_required: true, tx_hash: transferHash }, 202);
       return reply({ success: true, tx_hash: transferHash, usdt_sent: amount,
-        nc_deducted: nc, payout_ngn: payout,
-        message: "USDT sent from the NaijaLancers master wallet. Waiting for Quidax bank payout confirmation." });
+        nc_reserved: nc, payout_ngn: payout,
+        message: "Your cash-out transfer is confirmed. Your NC remains reserved until Quidax confirms the bank payout." });
     }
 
     if (action === "status") {

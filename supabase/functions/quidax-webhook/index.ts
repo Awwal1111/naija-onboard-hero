@@ -340,6 +340,27 @@ serve(async (req) => {
             });
           }
 
+          // Only a verified Quidax payout success may consume the reserved NC.
+          // The RPC is idempotent, so webhook retries are safe after partial finalization.
+          const reservationReference = priorQuidaxData?.reservation_reference;
+          if (typeof reservationReference !== 'string' || !reservationReference.startsWith('QXNC_')) {
+            console.error('[QUIDAX_WEBHOOK] Missing master-wallet NC reservation reference:', localReference);
+            await supabase.from('quidax_transactions').update({ status: 'processing' }).eq('reference', localReference);
+            return new Response(JSON.stringify({ error: 'NC reservation reconciliation required' }), {
+              status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" }
+            });
+          }
+          const { data: reservationCommitted, error: reservationError } = await supabase.rpc(
+            'commit_withdrawable_balance', { p_reference: reservationReference }
+          );
+          if (reservationError || reservationCommitted !== true) {
+            console.error('[QUIDAX_WEBHOOK] Could not commit NC reservation after verified payout:', reservationError?.message || reservationCommitted);
+            await supabase.from('quidax_transactions').update({ status: 'processing' }).eq('reference', localReference);
+            return new Response(JSON.stringify({ error: 'NC balance finalization requires reconciliation' }), {
+              status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" }
+            });
+          }
+
           const { data: completedLedger, error: ledgerError } = await supabase.from('wallet_transactions').update({
             status: 'completed',
             metadata: {
@@ -348,8 +369,11 @@ serve(async (req) => {
               tx_hash: txHash,
               transfer_confirmed: true,
               payout_status: status,
+              reservation_reference: reservationReference,
+              nc_committed: true,
             },
           }).eq('user_id', transaction.user_id).eq('reference', localReference).eq('kind', 'quidax_sell_pending')
+            .in('status', ['processing', 'pending'])
             .select('id').maybeSingle();
 
           if (ledgerError || !completedLedger) {
@@ -372,7 +396,7 @@ serve(async (req) => {
               webhook_received_at: new Date().toISOString(),
             },
             updated_at: new Date().toISOString(),
-          }).eq('reference', localReference);
+          }).eq('reference', localReference).eq('status', 'completed');
 
           if (finalizationError) {
             console.error('[QUIDAX_WEBHOOK] Quidax transaction finalization failed:', finalizationError.message);
