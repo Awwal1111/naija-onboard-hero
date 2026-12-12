@@ -137,6 +137,7 @@ serve(async (req) => {
   let reserved = false;
   let ledgerCreated = false;
   let transferAttempted = false;
+  let refundFailed = false;
   let transferHash = "";
 
   try {
@@ -483,16 +484,49 @@ serve(async (req) => {
       return reply({ error: "Transfer submission needs reconciliation. Your NC is held safely.", reconciliation_required: true }, 202);
     }
     if (reserved && !transferHash && reservationRef) {
-      try { await refund(reservationRef); reserved = false; } catch { /* hold for manual reconciliation */ }
+      try {
+        await refund(reservationRef);
+        reserved = false;
+      } catch {
+        // A failed refund must never make this withdrawal retryable.
+        refundFailed = true;
+      }
     }
     if (ledgerCreated && !transferHash && userId && localRef) {
       await db.from("wallet_transactions").update({
-        status: "failed", metadata: { provider: "quidax", stage: "pre_broadcast_failure", nc_refunded: !reserved },
+        status: refundFailed ? "needs_attention" : "failed",
+        metadata: {
+          provider: "quidax",
+          stage: "pre_broadcast_failure",
+          nc_refunded: !reserved,
+          reconciliation_required: refundFailed,
+          ...(refundFailed ? { reservation_reference: reservationRef } : {}),
+        },
       }).eq("user_id", userId).eq("reference", localRef).eq("kind", "quidax_sell_pending");
     }
     if (action === "execute" && localRef && !transferHash && !transferAttempted) {
-      await db.from("quidax_transactions").update({ status: "awaiting_confirmation", updated_at: new Date().toISOString() })
-        .eq("reference", localRef).eq("user_id", userId).eq("status", "processing");
+      const { data: current } = await db.from("quidax_transactions").select("quidax_data")
+        .eq("reference", localRef).eq("user_id", userId).maybeSingle();
+      const currentData = current?.quidax_data || {};
+      await db.from("quidax_transactions").update({
+        status: refundFailed ? "needs_attention" : "awaiting_confirmation",
+        quidax_data: refundFailed ? {
+          ...currentData,
+          reservation_reference: reservationRef,
+          nc_reserved: currentData.nc_reserved ?? null,
+          reconciliation_required: true,
+          reconciliation_reason: "nc_refund_failed_before_transfer",
+          transfer_state: "not_broadcast",
+        } : currentData,
+        updated_at: new Date().toISOString(),
+      }).eq("reference", localRef).eq("user_id", userId).eq("status", "processing");
+    }
+    if (refundFailed) {
+      return reply({
+        error: "Your withdrawal needs balance reconciliation. Do not retry it; contact support.",
+        reconciliation_required: true,
+        status: "needs_attention",
+      }, 202);
     }
     const fallbackStatus = action === "get_banks" || action === "get_limits" ? 502
       : action === "get_pin_status" ? 500 : 400;
