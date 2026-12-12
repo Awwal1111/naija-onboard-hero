@@ -45,20 +45,6 @@ export async function assertWithdrawalEligible(
     throw new Error("Withdrawals are unavailable while your account is restricted. Contact support.");
   }
 
-  const { data: faceCheck, error: faceError } = await admin
-    .from("withdrawal_face_verifications")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("status", "verified")
-    .eq("liveness_passed", true)
-    .eq("face_match_passed", true)
-    .not("verified_at", "is", null)
-    .order("verified_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (faceError) throw new Error("Unable to verify face verification status. Please try again.");
-  if (!faceCheck) throw new Error("Complete trusted face liveness verification before your first withdrawal.");
-
   const risk = Number(profile.risk_score ?? 0);
   const band = risk >= 70 ? "critical" : risk >= 50 ? "high" : risk >= 30 ? "elevated" : "normal";
   if (risk >= 30) {
