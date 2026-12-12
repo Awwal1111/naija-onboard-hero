@@ -340,7 +340,7 @@ serve(async (req) => {
             });
           }
 
-          const { error: ledgerError } = await supabase.from('wallet_transactions').update({
+          const { data: completedLedger, error: ledgerError } = await supabase.from('wallet_transactions').update({
             status: 'completed',
             metadata: {
               provider: 'quidax',
@@ -349,17 +349,18 @@ serve(async (req) => {
               transfer_confirmed: true,
               payout_status: status,
             },
-          }).eq('user_id', transaction.user_id).eq('reference', localReference).eq('kind', 'quidax_sell_pending');
+          }).eq('user_id', transaction.user_id).eq('reference', localReference).eq('kind', 'quidax_sell_pending')
+            .select('id').maybeSingle();
 
-          if (ledgerError) {
-            console.error('[QUIDAX_WEBHOOK] Master-wallet ledger completion failed:', ledgerError.message);
+          if (ledgerError || !completedLedger) {
+            console.error('[QUIDAX_WEBHOOK] Master-wallet ledger completion failed or pending ledger was missing:', ledgerError?.message || 'No matching pending ledger row');
             await supabase.from('quidax_transactions').update({ status: 'processing' }).eq('reference', localReference);
             return new Response(JSON.stringify({ error: 'Ledger reconciliation required' }), {
               status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" }
             });
           }
 
-          await supabase.from('quidax_transactions').update({
+          const { error: finalizationError } = await supabase.from('quidax_transactions').update({
             status: 'completed',
             quidax_data: {
               ...priorQuidaxData,
@@ -372,6 +373,14 @@ serve(async (req) => {
             },
             updated_at: new Date().toISOString(),
           }).eq('reference', localReference);
+
+          if (finalizationError) {
+            console.error('[QUIDAX_WEBHOOK] Quidax transaction finalization failed:', finalizationError.message);
+            await supabase.from('quidax_transactions').update({ status: 'processing' }).eq('reference', localReference);
+            return new Response(JSON.stringify({ error: 'Withdrawal finalization requires reconciliation' }), {
+              status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" }
+            });
+          }
         }
 
         // Send success notification only after the internal transfer is verified
@@ -458,7 +467,7 @@ serve(async (req) => {
             user_id: transaction.user_id,
             type: 'transaction',
             title: 'Quidax cash-out needs review',
-            message: 'Quidax has paused this cash-out for additional review. Your NaijaLancers NC balance was not used. Check your Quidax transaction status and contact support if you need help.',
+            message: 'Quidax has paused this cash-out for additional review. Your withdrawal is on hold while NaijaLancers verifies the payout and any crypto transfer. Please do not submit another withdrawal; contact support if you need help.',
             metadata: { reference: localReference, status, provider: 'quidax', review_required: true },
           });
         }
