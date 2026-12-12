@@ -28,7 +28,7 @@ declare global {
   }
 }
 
-const loadQuidaxRamp = async () => {
+export const loadQuidaxRamp = async () => {
   if (window.ramp?.initialize) return
   const existing = document.querySelector<HTMLScriptElement>('script[data-quidax-ramp="true"]')
   if (existing) {
