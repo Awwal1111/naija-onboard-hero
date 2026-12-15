@@ -1,6 +1,14 @@
 -- Extend the existing PIN-protected institutional partner portal with 3MTT-ready
 -- outcome reporting. Uses existing application, completed-work and settlement records.
 -- No new tables, scheduled jobs, storage buckets or paid Supabase features.
+-- The live release_gig_milestone() RPC writes this deal_type, but the current
+-- CHECK constraint omits it. Allow the already-implemented settlement type.
+
+ALTER TABLE public.partner_payout_logs
+  DROP CONSTRAINT IF EXISTS partner_payout_logs_deal_type_check;
+ALTER TABLE public.partner_payout_logs
+  ADD CONSTRAINT partner_payout_logs_deal_type_check
+  CHECK (deal_type = ANY (ARRAY['gig_order'::text, 'gig_milestone'::text, 'hire_contract'::text, 'payout'::text]));
 
 CREATE OR REPLACE FUNCTION public.verify_partner_portal(p_slug text, p_pin text)
 RETURNS jsonb
@@ -80,7 +88,7 @@ BEGIN
 
   SELECT COALESCE(SUM(gross_amount), 0) INTO v_gross_volume
   FROM public.partner_payout_logs
-  WHERE partner_id = v_partner.id AND deal_type IN ('gig_order', 'hire_contract');
+  WHERE partner_id = v_partner.id AND deal_type IN ('gig_order', 'gig_milestone', 'hire_contract');
 
   SELECT COUNT(*) INTO v_applications
   FROM public.job_post_applications ja
@@ -115,6 +123,11 @@ BEGIN
         SELECT 1 FROM public.gig_orders go
         JOIN public.profiles pr ON pr.user_id = go.seller_id
         WHERE go.id = pl.gig_id AND go.status = 'completed' AND pr.partner_id = v_partner.id
+      )) OR (pl.deal_type = 'gig_milestone' AND EXISTS (
+        SELECT 1 FROM public.project_milestones pm
+        JOIN public.gig_orders go ON go.id = pm.order_id
+        JOIN public.profiles pr ON pr.user_id = go.seller_id
+        WHERE pm.id = pl.reference_id AND go.status = 'completed' AND pr.partner_id = v_partner.id
       )))
       OR
       (pl.deal_type = 'hire_contract' AND EXISTS (
@@ -156,6 +169,10 @@ BEGIN
             ((pl.deal_type = 'gig_order' AND EXISTS (
               SELECT 1 FROM public.gig_orders go
               WHERE go.id = pl.gig_id AND go.seller_id = pr.user_id AND go.status = 'completed'
+            )) OR (pl.deal_type = 'gig_milestone' AND EXISTS (
+              SELECT 1 FROM public.project_milestones pm
+              JOIN public.gig_orders go ON go.id = pm.order_id
+              WHERE pm.id = pl.reference_id AND go.seller_id = pr.user_id AND go.status = 'completed'
             )))
             OR
             (pl.deal_type = 'hire_contract' AND EXISTS (
@@ -177,7 +194,7 @@ BEGIN
   FROM (
     SELECT id, deal_type, gross_amount, commission_amount, created_at
     FROM public.partner_payout_logs
-    WHERE partner_id = v_partner.id AND deal_type IN ('gig_order', 'hire_contract')
+    WHERE partner_id = v_partner.id AND deal_type IN ('gig_order', 'gig_milestone', 'hire_contract')
     ORDER BY created_at DESC LIMIT 10
   ) d;
 
