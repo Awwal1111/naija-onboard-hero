@@ -186,7 +186,7 @@ BEGIN
   FROM (
     SELECT id, deal_type, gross_amount, commission_amount, created_at
     FROM public.partner_payout_logs
-    WHERE partner_id = v_partner.id AND deal_type IN ('gig_order', 'hire_contract')
+    WHERE partner_id = v_partner.id AND deal_type IN ('gig_order', 'gig_milestone', 'hire_contract')
     ORDER BY created_at DESC LIMIT 10
   ) d;
 
