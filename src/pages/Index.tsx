@@ -102,6 +102,19 @@ const Index = () => {
         </div>
       </nav>
 
+      {/* Public security notice: visible to visitors before they browse the marketplace */}
+      <section aria-label="Important Google Play security notice" className="border-b border-amber-500/30 bg-amber-500/10">
+        <div className="container mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <p className="text-sm text-foreground">
+            <span className="font-semibold">Important security notice:</span>{' '}
+            TapStrike is not an official NaijaLancers product. Please read our clarification.
+          </p>
+          <Link to="/security/google-play-notice" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline shrink-0">
+            Read the notice <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </section>
+
       {/* Hero Section */}
       <section className="relative overflow-hidden py-12 sm:py-20 lg:py-28 bg-gradient-to-br from-primary/5 via-background to-background">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent opacity-60" />
