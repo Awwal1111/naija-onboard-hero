@@ -3225,6 +3225,80 @@ export const BLOG_POSTS: BlogPost[] = [
       </Section>
     </>),
   },
+
+  {
+    slug: 'yadda-za-ka-nemi-aiki-naijalancers-kontagora',
+    title: 'Yadda Mutanen Kontagora Za Su Iya Neman Aiki da Ma’aikata a NaijaLancers',
+    description: 'Jagora cikin Hausa kan yadda ake bincika guraben aiki, amfani da matatun wurin aiki, wallafa sabon gurbin aiki da tallata sabis ta Gigs a NaijaLancers.',
+    keywords: 'aiki Kontagora, neman aiki Jihar Neja, NaijaLancers Hausa, wallafa gurbin aiki, neman ma’aikata, freelance Nigeria',
+    datePublished: '2026-12-17',
+    dateModified: '2026-12-17',
+    readTime: '4 min read',
+    author: 'NaijaLancers Team',
+    category: 'Aiki & Sana’o’i',
+    body: (<>
+      <p className="text-lg text-text-secondary leading-relaxed">
+        Kana zaune a Kontagora, Jihar Neja, kuma kana neman aiki? Ko kana da kasuwanci kuma kana neman ma’aikaci? NaijaLancers na da shafin da mutane za su iya bincika guraben aiki, yayin da masu ɗaukar ma’aikata za su iya wallafa bayanan aikin da suke son a yi.
+      </p>
+
+      <Section title="Yadda za ka bincika guraben aiki">
+        <p>
+          Ka ziyarci <a href="/p/jobs" className="text-primary underline">shafin Job Opportunities na NaijaLancers</a>.
+          A nan za ka iya duba ayyukan da aka wallafa. Akwai matatun bincike na ƙasa, jiha da ƙaramar hukuma (LGA/town) idan an saka bayanan wurin a tallan aikin.
+        </p>
+        <p>
+          Za ka iya buɗe tallan aikin domin karanta cikakken bayani. Ana buƙatar ka shiga asusunka ko ka ƙirƙiri sabon asusu domin neman aiki.
+        </p>
+      </Section>
+
+      <Section title="Yadda mai kasuwanci zai wallafa gurbin aiki">
+        <p>
+          Idan kana neman ma’aikaci, shiga asusunka na NaijaLancers, ka je Marketplace, sannan ka zaɓi Post a Job.
+          Cikin bayanan da fom ɗin ke karɓa akwai:
+        </p>
+        <List items={[
+          'Sunan aikin da cikakken bayani game da shi.',
+          'Sunan kamfani ko mai ɗaukar aikin.',
+          'Wurin da za a yi aikin.',
+          'Nau’in aikin: full-time, part-time, contract, freelance ko one-time.',
+          'Matsayin ƙwarewar da ake buƙata.',
+          'Ƙaramin da babban kasafin kuɗin aikin, idan akwai.',
+          'Ƙwarewar da ake buƙata da ranar ƙarshe ta neman aikin.',
+          'Zaɓin nuna ko aikin na remote ne.',
+        ]} />
+        <p>
+          Ana duba tallan aiki kafin ya bayyana ga jama’a. Saboda haka, wallafa aiki ba ya nufin cewa zai bayyana nan take.
+        </p>
+      </Section>
+
+      <Section title="Kana son tallata sana’arka ne, ba neman ma’aikaci ba?">
+        <p>
+          Idan kai ne mai bayar da sabis kuma kana son mutane su ɗauke ka aiki, ka yi amfani da zaɓin Create Gig.
+          A NaijaLancers, ana amfani da Job wajen neman wanda zai yi maka aiki, yayin da Gig yake tallata sabis ɗin da kai kake bayarwa.
+        </p>
+      </Section>
+
+      <Section title="Me ya sa muka fara da Kontagora?">
+        <p>
+          Muna son ƙarin mutane a Kontagora su san yadda za su yi amfani da damar da NaijaLancers ke bayarwa wajen bincika guraben aiki da kuma wallafa ayyukan da suke buƙatar ma’aikata.
+          Wannan jagora ba jerin guraben aikin Kontagora ba ne; ayyukan da za a gani sun danganta da tallace-tallacen da masu ɗaukar ma’aikata suka wallafa.
+        </p>
+      </Section>
+
+      <Section title="Fara amfani da NaijaLancers">
+        <List items={[
+          <><a href="/p/jobs" className="text-primary underline">Duba guraben aiki</a> da aka wallafa a NaijaLancers.</>,
+          <><a href="/signup" className="text-primary underline">Ƙirƙiri asusu</a> domin shiga da neman aiki.</>,
+          <>Idan kana neman ma’aikaci, shiga asusunka ka zaɓi Post a Job.</>,
+          <>Idan kana tallata sabis ɗinka, zaɓi Create Gig.</>,
+        ]} />
+        <p>
+          NaijaLancers — dandali na haɗa masu neman aiki, masu ɗaukar ma’aikata da masu bayar da sabis.
+        </p>
+      </Section>
+    </>),
+  },
+
 ];
 
 export function getPostBySlug(slug: string): BlogPost | undefined {
