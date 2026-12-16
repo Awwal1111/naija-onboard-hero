@@ -2849,6 +2849,47 @@ export type Database = {
         }
         Relationships: []
       }
+      geocode_cache: {
+        Row: {
+          cache_key: string
+          created_at: string
+          expires_at: string
+          payload: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          cache_key: string
+          created_at?: string
+          expires_at: string
+          payload: NonNullable<Json>
+        }
+        Update: {
+          cache_key?: string
+          created_at?: string
+          expires_at?: string
+          payload?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      geocode_usage: {
+        Row: {
+          bucket_key: string
+          bucket_start: string
+          request_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          bucket_key: string
+          bucket_start: string
+          request_count?: number
+        }
+        Update: {
+          bucket_key?: string
+          bucket_start?: string
+          request_count?: number
+        }
+        Relationships: []
+      }
       gig_faqs: {
         Row: {
           answer: string
@@ -3566,6 +3607,8 @@ export type Database = {
           expert_signed_at: string | null
           hourly_rate: number | null
           id: string
+          in_person_client_confirmed_at: string | null
+          in_person_expert_confirmed_at: string | null
           job_application_id: string | null
           job_post_id: string | null
           pdf_url: string | null
@@ -3595,6 +3638,8 @@ export type Database = {
           expert_signed_at?: string | null
           hourly_rate?: number | null
           id?: string
+          in_person_client_confirmed_at?: string | null
+          in_person_expert_confirmed_at?: string | null
           job_application_id?: string | null
           job_post_id?: string | null
           pdf_url?: string | null
@@ -3623,6 +3668,8 @@ export type Database = {
           expert_signed_at?: string | null
           hourly_rate?: number | null
           id?: string
+          in_person_client_confirmed_at?: string | null
+          in_person_expert_confirmed_at?: string | null
           job_application_id?: string | null
           job_post_id?: string | null
           pdf_url?: string | null
@@ -4025,15 +4072,15 @@ export type Database = {
           is_remote: boolean | null
           job_type: string | null
           location: string | null
-          location_country_code: string | null
-          location_country: string | null
-          location_region: string | null
-          location_city: string | null
-          location_locality: string | null
-          location_latitude: number | null
-          location_longitude: number | null
-          location_source: string | null
           location_attribution: Json | null
+          location_city: string | null
+          location_country: string | null
+          location_country_code: string | null
+          location_latitude: number | null
+          location_locality: string | null
+          location_longitude: number | null
+          location_region: string | null
+          location_source: string | null
           moderated_at: string | null
           moderated_by: string | null
           moderation_note: string | null
@@ -4079,15 +4126,15 @@ export type Database = {
           is_remote?: boolean | null
           job_type?: string | null
           location?: string | null
-          location_country_code?: string | null
-          location_country?: string | null
-          location_region?: string | null
-          location_city?: string | null
-          location_locality?: string | null
-          location_latitude?: number | null
-          location_longitude?: number | null
-          location_source?: string | null
           location_attribution?: Json | null
+          location_city?: string | null
+          location_country?: string | null
+          location_country_code?: string | null
+          location_latitude?: number | null
+          location_locality?: string | null
+          location_longitude?: number | null
+          location_region?: string | null
+          location_source?: string | null
           moderated_at?: string | null
           moderated_by?: string | null
           moderation_note?: string | null
@@ -4132,13 +4179,14 @@ export type Database = {
           is_remote?: boolean | null
           job_type?: string | null
           location?: string | null
-          location_country_code?: string | null
-          location_country?: string | null
-          location_region?: string | null
+          location_attribution?: Json | null
           location_city?: string | null
-          location_locality?: string | null
+          location_country?: string | null
+          location_country_code?: string | null
           location_latitude?: number | null
+          location_locality?: string | null
           location_longitude?: number | null
+          location_region?: string | null
           location_source?: string | null
           moderated_at?: string | null
           moderated_by?: string | null
@@ -4233,16 +4281,6 @@ export type Database = {
       }
       jobs_services: {
         Row: {
-          location: string | null
-          location_country_code: string | null
-          location_country: string | null
-          location_region: string | null
-          location_city: string | null
-          location_locality: string | null
-          location_latitude: number | null
-          location_longitude: number | null
-          location_source: string | null
-          location_attribution: Json | null
           applications_count: number | null
           average_rating: number | null
           boost_amount: number | null
@@ -4252,6 +4290,16 @@ export type Database = {
           delivery_days: number | null
           description: string
           id: string
+          location: string | null
+          location_attribution: Json | null
+          location_city: string | null
+          location_country: string | null
+          location_country_code: string | null
+          location_latitude: number | null
+          location_locality: string | null
+          location_longitude: number | null
+          location_region: string | null
+          location_source: string | null
           order_queue: number | null
           packages: Json | null
           photo_urls: string[] | null
@@ -4262,19 +4310,10 @@ export type Database = {
           title: string
           updated_at: string
           user_id: string
+          work_mode: string
         }
         ComputedFields: never
         Insert: {
-          location?: string | null
-          location_country_code?: string | null
-          location_country?: string | null
-          location_region?: string | null
-          location_city?: string | null
-          location_locality?: string | null
-          location_latitude?: number | null
-          location_longitude?: number | null
-          location_source?: string | null
-          location_attribution?: Json | null
           applications_count?: number | null
           average_rating?: number | null
           boost_amount?: number | null
@@ -4284,6 +4323,16 @@ export type Database = {
           delivery_days?: number | null
           description: string
           id?: string
+          location?: string | null
+          location_attribution?: Json | null
+          location_city?: string | null
+          location_country?: string | null
+          location_country_code?: string | null
+          location_latitude?: number | null
+          location_locality?: string | null
+          location_longitude?: number | null
+          location_region?: string | null
+          location_source?: string | null
           order_queue?: number | null
           packages?: Json | null
           photo_urls?: string[] | null
@@ -4294,17 +4343,9 @@ export type Database = {
           title: string
           updated_at?: string
           user_id: string
+          work_mode?: string
         }
         Update: {
-          location?: string | null
-          location_country_code?: string | null
-          location_country?: string | null
-          location_region?: string | null
-          location_city?: string | null
-          location_locality?: string | null
-          location_latitude?: number | null
-          location_longitude?: number | null
-          location_source?: string | null
           applications_count?: number | null
           average_rating?: number | null
           boost_amount?: number | null
@@ -4314,6 +4355,16 @@ export type Database = {
           delivery_days?: number | null
           description?: string
           id?: string
+          location?: string | null
+          location_attribution?: Json | null
+          location_city?: string | null
+          location_country?: string | null
+          location_country_code?: string | null
+          location_latitude?: number | null
+          location_locality?: string | null
+          location_longitude?: number | null
+          location_region?: string | null
+          location_source?: string | null
           order_queue?: number | null
           packages?: Json | null
           photo_urls?: string[] | null
@@ -4324,6 +4375,7 @@ export type Database = {
           title?: string
           updated_at?: string
           user_id?: string
+          work_mode?: string
         }
         Relationships: []
       }
@@ -4390,6 +4442,7 @@ export type Database = {
           city: string | null
           country: string | null
           created_at: string
+          device_fingerprint: string | null
           device_type: string | null
           id: string
           ip_address: string | null
@@ -4405,6 +4458,7 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string
+          device_fingerprint?: string | null
           device_type?: string | null
           id?: string
           ip_address?: string | null
@@ -4419,6 +4473,7 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string
+          device_fingerprint?: string | null
           device_type?: string | null
           id?: string
           ip_address?: string | null
@@ -4572,6 +4627,47 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      mfa_recovery_attempts: {
+        Row: {
+          attempts: number
+          user_id: string
+          window_started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          user_id: string
+          window_started_at?: string
+        }
+        Update: {
+          attempts?: number
+          user_id?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
+      mfa_recovery_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       mini_app_consents: {
         Row: {
@@ -5163,6 +5259,143 @@ export type Database = {
           phone_number?: string
           user_id?: string
           verified?: boolean
+        }
+        Relationships: []
+      }
+      physical_work_safety_sessions: {
+        Row: {
+          artisan_confirmed_at: string | null
+          artisan_id: string
+          artisan_last_checkin_at: string | null
+          artisan_lat: number | null
+          artisan_lng: number | null
+          artisan_location_accuracy_m: number | null
+          artisan_location_captured_at: string | null
+          artisan_location_updated_at: string | null
+          artisan_next_checkin_at: string | null
+          artisan_sharing_enabled: boolean
+          artisan_work_completed_at: string | null
+          client_confirmed_at: string | null
+          client_id: string
+          client_last_checkin_at: string | null
+          client_lat: number | null
+          client_lng: number | null
+          client_location_accuracy_m: number | null
+          client_location_captured_at: string | null
+          client_location_updated_at: string | null
+          client_next_checkin_at: string | null
+          client_sharing_enabled: boolean
+          client_work_completed_at: string | null
+          created_at: string
+          id: string
+          meeting_lat: number | null
+          meeting_lng: number | null
+          meeting_point: string | null
+          meeting_set_by: string | null
+          source_id: string
+          source_type: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          artisan_confirmed_at?: string | null
+          artisan_id: string
+          artisan_last_checkin_at?: string | null
+          artisan_lat?: number | null
+          artisan_lng?: number | null
+          artisan_location_accuracy_m?: number | null
+          artisan_location_captured_at?: string | null
+          artisan_location_updated_at?: string | null
+          artisan_next_checkin_at?: string | null
+          artisan_sharing_enabled?: boolean
+          artisan_work_completed_at?: string | null
+          client_confirmed_at?: string | null
+          client_id: string
+          client_last_checkin_at?: string | null
+          client_lat?: number | null
+          client_lng?: number | null
+          client_location_accuracy_m?: number | null
+          client_location_captured_at?: string | null
+          client_location_updated_at?: string | null
+          client_next_checkin_at?: string | null
+          client_sharing_enabled?: boolean
+          client_work_completed_at?: string | null
+          created_at?: string
+          id?: string
+          meeting_lat?: number | null
+          meeting_lng?: number | null
+          meeting_point?: string | null
+          meeting_set_by?: string | null
+          source_id: string
+          source_type: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          artisan_confirmed_at?: string | null
+          artisan_id?: string
+          artisan_last_checkin_at?: string | null
+          artisan_lat?: number | null
+          artisan_lng?: number | null
+          artisan_location_accuracy_m?: number | null
+          artisan_location_captured_at?: string | null
+          artisan_location_updated_at?: string | null
+          artisan_next_checkin_at?: string | null
+          artisan_sharing_enabled?: boolean
+          artisan_work_completed_at?: string | null
+          client_confirmed_at?: string | null
+          client_id?: string
+          client_last_checkin_at?: string | null
+          client_lat?: number | null
+          client_lng?: number | null
+          client_location_accuracy_m?: number | null
+          client_location_captured_at?: string | null
+          client_location_updated_at?: string | null
+          client_next_checkin_at?: string | null
+          client_sharing_enabled?: boolean
+          client_work_completed_at?: string | null
+          created_at?: string
+          id?: string
+          meeting_lat?: number | null
+          meeting_lng?: number | null
+          meeting_point?: string | null
+          meeting_set_by?: string | null
+          source_id?: string
+          source_type?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      physical_work_trusted_contacts: {
+        Row: {
+          contact_name: string
+          contact_phone: string
+          created_at: string
+          id: string
+          relationship: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact_name: string
+          contact_phone: string
+          created_at?: string
+          id?: string
+          relationship?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          contact_name?: string
+          contact_phone?: string
+          created_at?: string
+          id?: string
+          relationship?: string | null
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -9255,6 +9488,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      clear_mfa_recovery_codes: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
       commit_withdrawable_balance: {
         Args: { p_reference: string }
         Returns: boolean
@@ -9262,6 +9499,14 @@ export type Database = {
       complete_gig_order: { Args: { p_order_id: string }; Returns: Json }
       complete_hire_contract: { Args: { p_contract_id: string }; Returns: Json }
       compute_expert_level: { Args: { _user_id: string }; Returns: string }
+      confirm_contract_in_person: {
+        Args: { p_contract_id: string }
+        Returns: Json
+      }
+      confirm_physical_work_meeting: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
       confirm_project_completion: {
         Args: { p_completion_id: string }
         Returns: {
@@ -9289,6 +9534,18 @@ export type Database = {
         }
       }
       consume_ai_request: { Args: Record<PropertyKey, never>; Returns: Json }
+      consume_geocode_quota: {
+        Args: {
+          p_bucket_key: string
+          p_limit: number
+          p_window_seconds: number
+        }
+        Returns: number
+      }
+      consume_mfa_recovery_code: {
+        Args: { p_code_hash: string; p_user_id: string }
+        Returns: boolean
+      }
       contribute_to_fundraising: {
         Args: {
           p_amount: number
@@ -9381,6 +9638,10 @@ export type Database = {
       file_dispute_safepay: {
         Args: { p_reason: string; p_safepay_id: string }
         Returns: undefined
+      }
+      finish_physical_work_safety: {
+        Args: { p_cancel?: boolean; p_session_id: string }
+        Returns: Json
       }
       fund_developer_escrow: {
         Args: { p_developer_id: string; p_escrow_id: string }
@@ -9564,7 +9825,13 @@ export type Database = {
         }[]
       }
       get_personalized_gigs: {
-        Args: { p_limit?: number; p_offset?: number; p_user_id: string }
+        Args: {
+          p_community?: string
+          p_limit?: number
+          p_offset?: number
+          p_state?: string
+          p_user_id: string
+        }
         Returns: {
           average_rating: number
           boost_amount: number
@@ -9576,9 +9843,11 @@ export type Database = {
           price: number
           relevance_score: number
           review_count: number
+          seller_area: string
           seller_id: string
           seller_is_expert: boolean
           seller_is_premium: boolean
+          seller_lga: string
           seller_name: string
           seller_picture: string
           seller_rating: number
@@ -10070,6 +10339,18 @@ export type Database = {
         Args: { p_details?: string; p_reason: string; p_safepay_id: string }
         Returns: string
       }
+      record_contract_safety_checkin: {
+        Args: { p_checkin_type: string; p_contract_id: string }
+        Returns: Json
+      }
+      record_physical_work_checkin: {
+        Args: {
+          p_next_checkin_at?: string
+          p_session_id: string
+          p_work_completed?: boolean
+        }
+        Returns: Json
+      }
       refresh_admin_stats: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -10107,6 +10388,10 @@ export type Database = {
         Args: { p_safepay_id: string }
         Returns: undefined
       }
+      replace_mfa_recovery_codes: {
+        Args: { p_code_hashes: string[] }
+        Returns: number
+      }
       request_fundraising_release: {
         Args: { p_fundraising_id: string; p_user_id: string }
         Returns: Json
@@ -10125,6 +10410,10 @@ export type Database = {
         Args: { p_accept: boolean; p_request_id: string }
         Returns: Json
       }
+      restore_mfa_recovery_code: {
+        Args: { p_code_hash: string; p_user_id: string }
+        Returns: undefined
+      }
       revoke_admin_role: {
         Args: {
           target_role: Database["public"]["Enums"]["user_role"]
@@ -10134,6 +10423,15 @@ export type Database = {
       }
       send_connection_request: {
         Args: { p_target_user_id: string }
+        Returns: Json
+      }
+      set_physical_work_meeting_point: {
+        Args: {
+          p_lat?: number
+          p_lng?: number
+          p_meeting_point: string
+          p_session_id: string
+        }
         Returns: Json
       }
       settle_pretium_onramp_release_once: {
@@ -10159,6 +10457,10 @@ export type Database = {
           challenge_order: string[]
           id: string
         }[]
+      }
+      start_physical_work_safety: {
+        Args: { p_source_id: string; p_source_type: string }
+        Returns: Json
       }
       submit_identity_submission: {
         Args: {
@@ -10201,6 +10503,17 @@ export type Database = {
       }
       transition_gig_order: {
         Args: { p_order_id: string; p_seller_notes?: string; p_status: string }
+        Returns: Json
+      }
+      update_physical_work_location: {
+        Args: {
+          p_accuracy_m?: number
+          p_captured_at?: string
+          p_enabled: boolean
+          p_lat?: number
+          p_lng?: number
+          p_session_id: string
+        }
         Returns: Json
       }
       users_are_connected: {
