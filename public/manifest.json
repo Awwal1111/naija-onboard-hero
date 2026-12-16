@@ -5,7 +5,6 @@
   "start_url": "/main-feed",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "tabbed", "standalone", "minimal-ui"],
-  "iarc_rating_id": "e84b072d-71b3-4d3e-86ae-31a8ce4e53b7",
   "background_color": "#ffffff",
   "theme_color": "#10b981",
   "orientation": "any",
@@ -13,14 +12,6 @@
   "lang": "en",
   "id": "/main-feed",
   "scope": "/",
-  "prefer_related_applications": true,
-  "related_applications": [
-    {
-      "platform": "play",
-      "url": "https://play.google.com/store/apps/details?id=co.median.android.mbbeeqr",
-      "id": "co.median.android.mbbeeqr"
-    }
-  ],
   "icons": [
     {
       "src": "/icon-192.png",
@@ -72,10 +63,6 @@
       "url": "/main-feed?ref=%s"
     }
   ],
-  "scope_extensions": [
-    { "origin": "https://naijalancers.name.ng" },
-    { "origin": "https://naijalancers.lovable.app" }
-  ],
   "edge_side_panel": {
     "preferred_width": 400
   },
@@ -89,7 +76,6 @@
       }
     }
   ],
-  "handle_links": "preferred",
   "note_taking": {
     "new_note_url": "/main-feed"
   },

@@ -4,7 +4,7 @@ import { Logo } from '@/components/ui/logo'
 import { BrandButton } from '@/components/ui/brand-button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Facebook, Youtube, Linkedin, MessageSquare, Phone, Users, Shield, ArrowRight, Briefcase, DollarSign, Clock, Award, Wallet, UserCheck, CheckCircle2, Building2, Download, Code2, BookOpen } from 'lucide-react'
+import { Facebook, Youtube, Linkedin, MessageSquare, Phone, Users, Shield, ArrowRight, Briefcase, DollarSign, Clock, Award, Wallet, UserCheck, CheckCircle2, Building2, Code2, BookOpen } from 'lucide-react'
 import heroImage from '@/assets/hero-image.jpg'
 
 import { SocialProofSection } from '@/components/SocialProofSection'
@@ -19,12 +19,10 @@ import { useAuthContext as useAuth } from '@/contexts/AuthContext'
 // SYNC detection at module load - NO context hooks
 const isMiniPayEnv = detectMiniPaySync().isMiniPay
 
-// Installed app (Play Store wrapper / installed PWA) should never see the marketing page
+// An installed PWA should never see the marketing page
 const isInstalledApp = (() => {
   if (typeof window === 'undefined') return false
-  const ua = navigator.userAgent.toLowerCase()
-  return /median|gonative/.test(ua) ||
-    window.matchMedia?.('(display-mode: standalone)').matches ||
+  return window.matchMedia?.('(display-mode: standalone)').matches ||
     (navigator as any).standalone === true
 })()
 
@@ -165,35 +163,6 @@ const Index = () => {
                   </BrandButton>
                 </div>
 
-                {/* App Store Badges */}
-                <div className="flex items-center gap-2 pt-2 flex-wrap">
-                  <a
-                    href="https://play.google.com/store/apps/details?id=co.median.android.mbbeeqr"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <img
-                      src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png"
-                      alt="Get it on Google Play"
-                      className="h-14 sm:h-16"
-                      loading="lazy"
-                    />
-                  </a>
-                  <a
-                    href="https://m.apkpure.com/naijalancers-freelance-app/co.median.android.mbbeeqr"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-foreground text-background rounded-lg px-4 py-2.5 flex items-center gap-2 hover:opacity-90 transition-opacity"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
-                      <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" strokeWidth="2" fill="none" />
-                    </svg>
-                    <div className="text-left leading-tight">
-                      <div className="text-[10px] opacity-80">Download on</div>
-                      <div className="text-sm font-semibold">APKPure</div>
-                    </div>
-                  </a>
-                </div>
               </div>
 
               <div className="relative hidden lg:block">
@@ -241,10 +210,6 @@ const Index = () => {
             <a href="https://www.instagram.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-foreground/70 hover:text-foreground transition-colors">
               <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="5"/><circle cx="17.5" cy="6.5" r="1.5" fill="currentColor" stroke="none"/></svg>
               <span className="text-lg sm:text-xl font-bold tracking-tight">Instagram</span>
-            </a>
-            <a href="https://m.apkpure.com/naijalancers-freelance-app/co.median.android.mbbeeqr" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-foreground/70 hover:text-foreground transition-colors">
-              <Download className="w-5 h-5" />
-              <span className="text-lg sm:text-xl font-bold tracking-tight">APKPure</span>
             </a>
           </div>
         </div>
@@ -420,19 +385,6 @@ const Index = () => {
               </Link>
             </BrandButton>
           </div>
-          {/* Download badges in CTA */}
-          <div className="flex items-center gap-3 justify-center mt-8 flex-wrap">
-            <a href="https://play.google.com/store/apps/details?id=co.median.android.mbbeeqr" target="_blank" rel="noopener noreferrer">
-              <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" className="h-12" loading="lazy" />
-            </a>
-            <a href="https://m.apkpure.com/naijalancers-freelance-app/co.median.android.mbbeeqr" target="_blank" rel="noopener noreferrer" className="bg-primary-foreground/20 text-primary-foreground rounded-lg px-3 py-1.5 flex items-center gap-2 hover:bg-primary-foreground/30 transition-colors border border-primary-foreground/30">
-              <Download className="w-4 h-4" />
-              <div className="text-left leading-tight">
-                <div className="text-[9px] opacity-80">Download on</div>
-                <div className="text-xs font-semibold">APKPure</div>
-              </div>
-            </a>
-          </div>
         </div>
       </section>
 
@@ -446,15 +398,6 @@ const Index = () => {
                 <p className="text-sm text-muted-foreground mt-4">
                   Global freelance marketplace trusted by thousands worldwide.
                 </p>
-                <div className="flex items-center gap-2 mt-4">
-                  <a href="https://play.google.com/store/apps/details?id=co.median.android.mbbeeqr" target="_blank" rel="noopener noreferrer">
-                    <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" className="h-10" loading="lazy" />
-                  </a>
-                  <a href="https://m.apkpure.com/naijalancers-freelance-app/co.median.android.mbbeeqr" target="_blank" rel="noopener noreferrer" className="text-xs text-muted-foreground hover:text-primary transition-colors flex items-center gap-1">
-                    <Download className="w-3 h-3" />
-                    APKPure
-                  </a>
-                </div>
               </div>
 
               <div>
