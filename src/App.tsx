@@ -112,6 +112,7 @@ const Me = lazy(lazyWithRetry(() => import("./pages/Me")));
 const Bookmarks = lazy(lazyWithRetry(() => import("./pages/Bookmarks")));
 const BlogIndex = lazy(lazyWithRetry(() => import("./pages/BlogIndex")));
 const BlogPost = lazy(lazyWithRetry(() => import("./pages/BlogPost")));
+const MultilingualBlog = lazy(lazyWithRetry(() => import("./pages/MultilingualBlog")));
 const GooglePlaySecurityNotice = lazy(lazyWithRetry(() => import("./pages/GooglePlaySecurityNotice")));
 
 // Jobs & Gigs
@@ -274,6 +275,8 @@ const App = () => (
                 <Route path="/p/profile/:userId" element={<PublicProfile />} />
                 <Route path="/profile/:userId" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                 <Route path="/blog" element={<BlogIndex />} />
+                <Route path="/blog/languages" element={<MultilingualBlog />} />
+                <Route path="/blog/languages/:language/:slug" element={<MultilingualBlog />} />
                 <Route path="/blog/:slug" element={<BlogPost />} />
                 <Route path="/security/google-play-notice" element={<GooglePlaySecurityNotice />} />
                 

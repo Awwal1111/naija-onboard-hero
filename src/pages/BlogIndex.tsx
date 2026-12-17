@@ -60,6 +60,10 @@ export default function BlogIndex() {
       </header>
 
       <main className="container mx-auto max-w-4xl px-4 py-8">
+        <div className="mb-6 rounded-xl border border-border p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div><h2 className="font-semibold text-text-primary">Read NaijaLancers in your language</h2><p className="text-sm text-text-secondary">Hausa, Yoruba, Igbo and Nigerian Pidgin editions are available.</p></div>
+          <Link to="/blog/languages" className="inline-flex items-center gap-2 text-primary font-medium">Choose a language <ArrowRight className="h-4 w-4" /></Link>
+        </div>
         <div className="grid gap-5 md:grid-cols-2">
           {BLOG_POSTS.map((post) => (
             <Link key={post.slug} to={`/blog/${post.slug}`} className="group">
