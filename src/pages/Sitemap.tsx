@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Helmet } from 'react-helmet-async';
+import { BLOG_POSTS } from '@/content/blogPosts';
+import { BLOG_LANGUAGES, TRANSLATED_ARTICLES } from '@/content/blogTranslations';
 
 export default function Sitemap() {
   const baseUrl = 'https://naijalancers.name.ng';
@@ -79,7 +81,32 @@ export default function Sitemap() {
         });
       });
 
-      return allUrls;
+      // Blog index, original English posts and separate language editions
+      allUrls.push({
+        loc: '/blog/languages',
+        lastmod: new Date().toISOString().split('T')[0],
+        priority: '0.7'
+      });
+
+      BLOG_POSTS.forEach(post => {
+        allUrls.push({
+          loc: `/blog/${post.slug}`,
+          lastmod: post.dateModified,
+          priority: '0.7'
+        });
+      });
+
+      BLOG_LANGUAGES.forEach(language => {
+        TRANSLATED_ARTICLES[language.code].forEach(article => {
+          allUrls.push({
+            loc: `/blog/languages/${language.code}/${article.slug}`,
+            lastmod: new Date().toISOString().split('T')[0],
+            priority: '0.6'
+          });
+        });
+      });
+
+            return allUrls;
     },
   });
 
