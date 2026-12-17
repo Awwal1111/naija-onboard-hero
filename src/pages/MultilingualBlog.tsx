@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { ArrowLeft, ArrowRight, BookOpen, Clock, Languages } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { BLOG_LANGUAGES, TRANSLATED_ARTICLES, getTranslatedArticle, type BlogLanguage } from '@/content/blogTranslations';
+import { BLOG_LANGUAGES, TRANSLATED_ARTICLES, getTranslatedArticle } from '@/content/blogTranslations';
 
 const SITE = 'https://www.naijalancers.name.ng';
 
@@ -116,7 +116,7 @@ export default function MultilingualBlog() {
         <p className="text-text-secondary text-lg leading-relaxed mb-5">{article.description}</p>
         <div className="flex items-center gap-3 text-sm text-text-secondary border-b border-border pb-6 mb-8"><Clock className="h-4 w-4" /> {article.readTime}<span>NaijaLancers Team</span></div>
         <div className="prose prose-lg max-w-none">
-          {article.sections.map((section, index) => (
+          {article.sections.map((section) => (
             <section key={section.heading} className="mt-8">
               <h2 className="text-2xl font-bold text-text-primary mb-3">{section.heading}</h2>
               <div className="text-text-secondary leading-relaxed space-y-4">
@@ -128,7 +128,7 @@ export default function MultilingualBlog() {
         </div>
         <div className="mt-12 border-t border-border pt-6 space-y-3">
           <p className="text-sm text-text-secondary">Read the original English article:</p>
-          <Link to={`/blog/${article.sourceSlug}`} className="inline-flex items-center gap-2 text-primary underline">{article.sourceSlug.replaceAll('-', ' ')} <ArrowRight className="h-4 w-4" /></Link>
+          <Link to={`/blog/${article.sourceSlug}`} className="inline-flex items-center gap-2 text-primary underline">Open the English version of this guide <ArrowRight className="h-4 w-4" /></Link>
           <p className="text-xs text-text-secondary">This is a localized language edition of the English guide. Platform features, fees and payment availability can change; always check the current information shown in your NaijaLancers account.</p>
           <Link to="/blog/languages" className="inline-flex items-center gap-2 text-sm text-primary"><ArrowLeft className="h-4 w-4" /> Browse other languages</Link>
         </div>
