@@ -100,7 +100,7 @@ const Settings = lazy(lazyWithRetry(() => import("./pages/Settings")));
 const PhysicalWorkSafetyDashboard = lazy(lazyWithRetry(() => import("./pages/PhysicalWorkSafetyDashboard")));
 const SetupPin = lazy(lazyWithRetry(() => import("./pages/SetupPin")));
 const ActivityLog = lazy(lazyWithRetry(() => import("./pages/ActivityLog")));
-const Dashboard = lazy(lazyWithRetry(() => import("./pages/Dashboard")));
+const Dashboard = lazy(lazyWithRetry(() => import("./pages/Dashboard")));\nconst PromoteServices = lazy(lazyWithRetry(() => import("./pages/PromoteServices")));
 const ClientDashboard = lazy(lazyWithRetry(() => import("./pages/ClientDashboard")));
 const Analytics = lazy(lazyWithRetry(() => import("./pages/Analytics")));
 const Notifications = lazy(lazyWithRetry(() => import("./pages/Notifications")));
@@ -384,7 +384,7 @@ const App = () => (
                 <Route path="/connections" element={<ProtectedRoute><Connections /></ProtectedRoute>} />
                 <Route path="/main-feed" element={<ProtectedRoute><MainFeed /></ProtectedRoute>} />
                 <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
-                <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />\n                <Route path="/promote" element={<ProtectedRoute><PromoteServices /></ProtectedRoute>} />
                 <Route path="/client-dashboard" element={<ProtectedRoute><ClientDashboard /></ProtectedRoute>} />
                 <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
                 <Route path="/safety" element={<ProtectedRoute><PhysicalWorkSafetyDashboard /></ProtectedRoute>} />
