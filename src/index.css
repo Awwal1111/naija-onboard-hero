@@ -332,3 +332,8 @@ html {
     display: none;
   }
 }
+
+/* Hide the Lovable branding badge. */
+#lovable-badge {
+  display: none !important;
+}
