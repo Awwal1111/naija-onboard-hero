@@ -155,8 +155,10 @@ export default function JobDetail() {
         expected_salary: applicationData.expected_salary ? parseFloat(applicationData.expected_salary) : null,
         availability_date: applicationData.availability_date || null,
         portfolio_urls: applicationData.portfolio_urls.filter((url) => url.trim() !== ""),
-        proposed_contract_type: applicationData.proposed_contract_type,
-        proposed_rate: applicationData.proposed_rate ? parseFloat(applicationData.proposed_rate) : null,
+        proposed_contract_type: (job as any).contract_type || "fixed",
+        proposed_rate: (job as any).is_negotiable
+          ? (applicationData.proposed_rate ? parseFloat(applicationData.proposed_rate) : null)
+          : (job.budget_max ?? job.budget_min ?? null),
         proposed_duration_days: applicationData.proposed_duration_days ? parseInt(applicationData.proposed_duration_days) : null,
       } as any);
       if (error) throw error;
@@ -534,34 +536,17 @@ export default function JobDetail() {
             <DialogTitle>Apply for {job.title}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-2">
-              {(["fixed", "hourly", "milestone"] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setApplicationData({ ...applicationData, proposed_contract_type: t })}
-                  className={`text-xs rounded-md border px-2 py-2 capitalize transition ${
-                    applicationData.proposed_contract_type === t
-                      ? "border-primary bg-primary/10 font-semibold"
-                      : "border-border hover:bg-muted"
-                  }`}
-                >
-                  {t === "fixed" ? "Fixed price" : t === "hourly" ? "Hourly rate" : "Milestones"}
-                </button>
-              ))}
+            <div className="rounded-md border bg-muted/40 p-3 space-y-1">
+              <p className="text-sm font-medium">Client's payment arrangement</p>
+              <Badge variant="outline" className="capitalize">{(job as any).contract_type || "fixed"}</Badge>
+              {job.budget_min != null || job.budget_max != null ? <p className="text-sm text-muted-foreground">Client budget: ₦{Number(job.budget_min ?? job.budget_max).toLocaleString()}{job.budget_min != null && job.budget_max != null && job.budget_min !== job.budget_max ? ` – ₦${Number(job.budget_max).toLocaleString()}` : ""}{(job as any).contract_type === "hourly" ? " per hour" : ""}</p> : <p className="text-sm text-muted-foreground">The client has not specified a budget.</p>}
+              <p className="text-xs text-muted-foreground">{(job as any).is_negotiable ? "The client allows budget negotiation." : "The client has set a non-negotiable budget."}</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>
-                  Proposed {applicationData.proposed_contract_type === "hourly" ? "hourly rate (₦NC/hr)" : "rate (₦NC)"}
-                </Label>
-                <Input
-                  type="number"
-                  value={applicationData.proposed_rate}
-                  onChange={(e) => setApplicationData({ ...applicationData, proposed_rate: e.target.value })}
-                  placeholder={applicationData.proposed_contract_type === "hourly" ? "e.g. 5000" : "e.g. 250000"}
-                />
-              </div>
+              {(job as any).is_negotiable && <div>
+                <Label>Proposed {(job as any).contract_type === "hourly" ? "hourly rate (₦/hr)" : "rate (₦)"}</Label>
+                <Input type="number" min="0" value={applicationData.proposed_rate} onChange={(e) => setApplicationData({ ...applicationData, proposed_rate: e.target.value })} placeholder="Enter your proposed amount" />
+              </div>}
               <div>
                 <Label>Duration (days)</Label>
                 <Input
