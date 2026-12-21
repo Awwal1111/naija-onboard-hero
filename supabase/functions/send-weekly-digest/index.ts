@@ -42,6 +42,9 @@ Deno.serve(async (req) => {
 
     console.log('Starting weekly digest email send...')
 
+    // Bound each campaign run and stop when Resend reports a daily quota limit.
+    const MAX_EMAILS_PER_RUN = 40
+
     // Get week date range
     const now = new Date()
     const weekStart = new Date(now)
@@ -56,6 +59,17 @@ Deno.serve(async (req) => {
       .eq('email_notifications', true)
 
     if (usersError) throw usersError
+
+    // Respect explicit notification_preferences opt-outs as well as the legacy profile setting.
+    const { data: optedOut, error: preferenceError } = await supabaseClient
+      .from('notification_preferences')
+      .select('user_id')
+      .eq('email_enabled', false)
+    if (preferenceError) throw preferenceError
+    const optedOutIds = new Set((optedOut || []).map((row: any) => row.user_id))
+    const eligibleUsers = (users || []).filter((user: any) => !optedOutIds.has(user.user_id))
+    const campaignUsers = eligibleUsers.slice(0, MAX_EMAILS_PER_RUN)
+    console.log(`Weekly digest eligible: ${eligibleUsers.length}; this run capped at ${campaignUsers.length}`)
 
     console.log(`Found ${users?.length || 0} users to send digest to`)
 
@@ -96,7 +110,7 @@ Deno.serve(async (req) => {
     let sentCount = 0
     let errorCount = 0
 
-    for (const user of users || []) {
+    for (const user of campaignUsers) {
       try {
         // Get user's email
         const { data: authUser } = await supabaseClient.auth.admin.getUserById(user.user_id)
@@ -254,14 +268,18 @@ Deno.serve(async (req) => {
         })
 
         if (emailError) {
-          console.error(`Error sending to ${userEmail}:`, emailError)
+          console.error(`Error sending to ${userEmail}:`, { name: emailError.name, message: emailError.message, statusCode: (emailError as any).statusCode })
           errorCount++
+          if ((emailError as any).statusCode === 429 || (emailError as any).name === 'daily_quota_exceeded') {
+            console.error('Resend quota reached; stopping this campaign immediately to avoid repeated failures.')
+            break
+          }
         } else {
           sentCount++
         }
 
-        // Rate limiting - small delay between emails
-        await new Promise(resolve => setTimeout(resolve, 100))
+        // Conservative pacing between provider requests.
+        await new Promise(resolve => setTimeout(resolve, 500))
 
       } catch (userError) {
         console.error(`Error processing user ${user.user_id}:`, userError)
@@ -276,7 +294,9 @@ Deno.serve(async (req) => {
         success: true, 
         sent: sentCount, 
         errors: errorCount,
-        totalUsers: users?.length || 0 
+        totalUsers: eligibleUsers.length,
+        attemptedThisRun: sentCount + errorCount,
+        remainingForLaterRuns: Math.max(0, eligibleUsers.length - (sentCount + errorCount)) 
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )

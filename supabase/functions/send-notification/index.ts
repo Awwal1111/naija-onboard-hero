@@ -125,6 +125,18 @@ Deno.serve(async (req) => {
     const { data: authUser } = await supabaseClient.auth.admin.getUserById(userId)
     const userEmail = authUser?.user?.email
 
+    // Respect the user's explicit email preference before sending any email.
+    const { data: emailPreference, error: preferenceError } = await supabaseClient
+      .from('notification_preferences')
+      .select('email_enabled')
+      .eq('user_id', userId)
+      .maybeSingle()
+
+    if (preferenceError) {
+      console.error('Could not verify email preference; suppressing email for safety:', preferenceError)
+    }
+    const emailAllowed = !preferenceError && emailPreference?.email_enabled !== false
+
     // Insert notification in database
     const { data, error } = await supabaseClient
       .from('notifications')
@@ -146,7 +158,14 @@ Deno.serve(async (req) => {
     console.log('Notification created successfully:', data.id)
 
     // Send email if requested and user has email
-    if (sendEmail && userEmail) {
+    let emailStatus: 'not_requested' | 'sent' | 'skipped_preference' | 'skipped_no_address' | 'failed' = 'not_requested'
+    if (sendEmail && !emailAllowed) {
+      emailStatus = 'skipped_preference'
+      console.log('Email skipped: user preference is disabled or could not be verified')
+    } else if (sendEmail && !userEmail) {
+      emailStatus = 'skipped_no_address'
+    } else if (sendEmail && userEmail) {
+      emailStatus = 'failed'
       try {
         console.log('Sending email notification to:', userEmail)
         
@@ -259,12 +278,13 @@ Deno.serve(async (req) => {
           emailData.attachments = [pdfAttachment]
         }
 
-        const { error: emailError } = await resend.emails.send(emailData)
+        const { data: emailResult, error: emailError } = await resend.emails.send(emailData)
 
         if (emailError) {
-          console.error('Error sending email:', emailError)
+          console.error('Error sending email:', { name: emailError.name, message: emailError.message, statusCode: (emailError as any).statusCode })
         } else {
-          console.log('Email sent successfully to:', userEmail)
+          emailStatus = 'sent'
+          console.log('Email accepted by Resend:', { to: userEmail, messageId: emailResult?.id })
         }
       } catch (emailError) {
         console.error('Error in email sending process:', emailError)
@@ -273,7 +293,7 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ success: true, notification: data }),
+      JSON.stringify({ success: true, notification: data, email: { requested: sendEmail, status: emailStatus } }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   } catch (error) {
