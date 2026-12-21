@@ -4067,6 +4067,7 @@ export type Database = {
           external_url: string | null
           featured: boolean | null
           id: string
+          contract_type: string | null
           industry: string | null
           is_negotiable: boolean | null
           is_remote: boolean | null
@@ -4121,6 +4122,7 @@ export type Database = {
           external_url?: string | null
           featured?: boolean | null
           id?: string
+          contract_type?: string | null
           industry?: string | null
           is_negotiable?: boolean | null
           is_remote?: boolean | null

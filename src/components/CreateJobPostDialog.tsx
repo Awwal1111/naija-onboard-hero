@@ -48,6 +48,8 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
     location_lga: '',
     location_area: '',
     job_type: 'contract',
+    contract_type: 'fixed' as 'fixed' | 'hourly' | 'milestone',
+    is_negotiable: false,
     experience_level: 'any',
     budget_min: '',
     budget_max: '',
@@ -133,6 +135,8 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
           license: listingLocation.dataLicense ?? null,
         } : null,
         job_type: formData.job_type,
+        contract_type: formData.contract_type,
+        is_negotiable: formData.is_negotiable,
         experience_level: formData.experience_level,
         budget_min: formData.budget_min ? parseFloat(formData.budget_min) : null,
         budget_max: formData.budget_max ? parseFloat(formData.budget_max) : null,
@@ -169,6 +173,8 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
         location_lga: '',
         location_area: '',
         job_type: 'contract',
+        contract_type: 'fixed',
+        is_negotiable: false,
         experience_level: 'any',
         budget_min: '',
         budget_max: '',
@@ -333,6 +339,19 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+          </div>
+
+          {/* Client-selected contract terms */}
+          <div className="space-y-2 rounded-lg border p-3">
+            <label className="text-sm font-medium">Payment arrangement *</label>
+            <Select value={formData.contract_type} onValueChange={(v) => handleInputChange('contract_type', v as 'fixed' | 'hourly' | 'milestone')}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="fixed">Fixed price</SelectItem><SelectItem value="hourly">Hourly rate</SelectItem><SelectItem value="milestone">Milestone payments</SelectItem></SelectContent>
+            </Select>
+            <div className="flex items-center justify-between gap-3">
+              <label className="text-sm">Allow applicants to negotiate the budget</label>
+              <Switch checked={formData.is_negotiable} onCheckedChange={(v) => handleInputChange('is_negotiable', v)} />
             </div>
           </div>
 
