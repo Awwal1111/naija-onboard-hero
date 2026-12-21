@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 
-const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
-export const isTurnstileConfigured = Boolean(siteKey?.trim())
+// Public Cloudflare Turnstile site key. It is safe to expose in the browser.
+// A deployment environment variable can override this default when needed.
+const siteKey = (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() || '0x4AAAAAAG7UVBx8FdYZfsnf'
+export const isTurnstileConfigured = Boolean(siteKey)
 
 declare global {
   interface Window {
