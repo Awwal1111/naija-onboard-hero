@@ -228,12 +228,13 @@ export const useAuth = () => {
   const signInWithGoogle = useCallback(async (redirectTo?: string) => {
     const hostname = window.location.hostname.toLowerCase()
     const isProductionDomain = hostname === 'naijalancers.name.ng' || hostname === 'www.naijalancers.name.ng'
-    const primaryOrigin = 'https://www.naijalancers.name.ng'
+    const primaryOrigin = 'https://naijalancers.name.ng'
 
     // OAuth's PKCE verifier is stored against the origin that starts sign-in.
-    // Move apex-domain visitors to the canonical host BEFORE creating that verifier,
-    // then automatically resume the Google flow there (see Login).
-    if (isProductionDomain && hostname !== 'www.naijalancers.name.ng') {
+    // Keep the apex domain canonical so the verifier and callback share one origin.
+    // Move www visitors to the apex domain before creating that verifier, then
+    // automatically resume the Google flow there (see Login).
+    if (isProductionDomain && hostname !== 'naijalancers.name.ng') {
       window.location.replace(primaryOrigin + '/login?startGoogle=1')
       return { error: null, redirectingToCanonicalDomain: true }
     }
