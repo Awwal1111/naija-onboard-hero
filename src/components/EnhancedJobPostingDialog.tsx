@@ -376,7 +376,7 @@ export default function EnhancedJobPostingDialog({ trigger, onJobCreated }: Enha
             
             <div className="space-y-2">
               <Label>Payment arrangement *</Label>
-              <Select value={formData.contract_type} onValueChange={(v: "fixed" | "hourly" | "milestone") => setFormData({ ...formData, contract_type: v })}>
+              <Select value={formData.contract_type} onValueChange={(v) => setFormData({ ...formData, contract_type: v as "fixed" | "hourly" | "milestone" })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="fixed">Fixed price</SelectItem><SelectItem value="hourly">Hourly rate</SelectItem><SelectItem value="milestone">Milestone payments</SelectItem></SelectContent>
               </Select>
