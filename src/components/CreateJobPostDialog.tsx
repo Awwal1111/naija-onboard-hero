@@ -345,7 +345,7 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
           {/* Client-selected contract terms */}
           <div className="space-y-2 rounded-lg border p-3">
             <label className="text-sm font-medium">Payment arrangement *</label>
-            <Select value={formData.contract_type} onValueChange={(v: 'fixed' | 'hourly' | 'milestone') => handleInputChange('contract_type', v)}>
+            <Select value={formData.contract_type} onValueChange={(v) => handleInputChange('contract_type', v as 'fixed' | 'hourly' | 'milestone')}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="fixed">Fixed price</SelectItem><SelectItem value="hourly">Hourly rate</SelectItem><SelectItem value="milestone">Milestone payments</SelectItem></SelectContent>
             </Select>
