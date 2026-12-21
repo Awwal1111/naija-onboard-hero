@@ -44,6 +44,7 @@ export default function EnhancedJobPostingDialog({ trigger, onJobCreated }: Enha
     company_size: "11-50" as "1-10" | "11-50" | "51-200" | "201-500" | "501-1000" | "1000+",
     budget_min: "",
     budget_max: "",
+    contract_type: "fixed" as "fixed" | "hourly" | "milestone",
     salary_period: "monthly" as "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "project",
     is_negotiable: false,
     work_schedule: "",
@@ -90,6 +91,7 @@ export default function EnhancedJobPostingDialog({ trigger, onJobCreated }: Enha
         company_size: data.company_size || null,
         budget_min: data.budget_min ? parseFloat(data.budget_min) : null,
         budget_max: data.budget_max ? parseFloat(data.budget_max) : null,
+        contract_type: data.contract_type,
         salary_period: data.salary_period,
         is_negotiable: data.is_negotiable,
         work_schedule: data.work_schedule || null,
@@ -128,6 +130,7 @@ export default function EnhancedJobPostingDialog({ trigger, onJobCreated }: Enha
         company_size: "11-50",
         budget_min: "",
         budget_max: "",
+        contract_type: "fixed",
         salary_period: "monthly",
         is_negotiable: false,
         work_schedule: "",
@@ -371,6 +374,13 @@ export default function EnhancedJobPostingDialog({ trigger, onJobCreated }: Enha
           <div className="space-y-4 border-b pb-4">
             <h3 className="font-semibold">Compensation</h3>
             
+            <div className="space-y-2">
+              <Label>Payment arrangement *</Label>
+              <Select value={formData.contract_type} onValueChange={(v: "fixed" | "hourly" | "milestone") => setFormData({ ...formData, contract_type: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="fixed">Fixed price</SelectItem><SelectItem value="hourly">Hourly rate</SelectItem><SelectItem value="milestone">Milestone payments</SelectItem></SelectContent>
+              </Select>
+            </div>
             <div className="grid grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label>Minimum Salary (₦)</Label>
