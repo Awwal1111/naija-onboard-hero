@@ -143,7 +143,7 @@ export default function PublicGig() {
     
     setPlacingOrder(true);
     try {
-      let opts: any = undefined;
+      let opts: any = { tier: selectedTier === 'base' ? undefined : selectedTier };
       if (useMilestones) {
         const ms = milestones.filter(m => m.title.trim() && Number(m.amount) > 0);
         const sum = ms.reduce((a, b) => a + Number(b.amount || 0), 0);
