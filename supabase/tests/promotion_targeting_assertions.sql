@@ -154,6 +154,22 @@ BEGIN
   END IF;
 END $$;
 
+-- Remove the deliberately conflicting fixture row before RLS visibility checks.
+DELETE FROM public.promotion_targeting
+WHERE content_type='post' AND content_id='10000000-0000-0000-0000-000000000002';
+
+-- A mismatched viewer geography must not receive the custom post.
+UPDATE public.profiles SET state_name='Lagos' WHERE user_id='00000000-0000-0000-0000-000000000002';
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', false);
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.get_personalized_feed('00000000-0000-0000-0000-000000000002', 100, 0)
+    WHERE id='10000000-0000-0000-0000-000000000001'
+  ) THEN RAISE EXCEPTION 'Viewer outside the campaign state received the post'; END IF;
+END $;
+UPDATE public.profiles SET state_name='Kano' WHERE user_id='00000000-0000-0000-0000-000000000002';
+
 -- RLS: an authenticated owner sees only their own campaign preferences.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
@@ -169,7 +185,11 @@ BEGIN
   IF (SELECT count(*) FROM public.promotion_targeting) <> 0 THEN
     RAISE EXCEPTION 'Another user can read private targeting rows';
   END IF;
-END $$;
+  IF has_table_privilege('authenticated', 'public.promotion_targeting', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.promotion_targeting', 'UPDATE') THEN
+    RAISE EXCEPTION 'Authenticated clients have direct write access to targeting';
+  END IF;
+END $;
 RESET ROLE;
 
 SELECT 'promotion targeting SQL tests passed' AS result;
