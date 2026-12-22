@@ -2,54 +2,60 @@
 
 ## Scope
 
-This change is intended to make NaijaLancers promotions target the right people and to make delivery measurable. It must preserve the existing Home, Work, Inbox, Wallet and Me navigation.
+Make NaijaLancers internal promotions reach the intended audience and make delivery measurable. Preserve the existing Home, Work, Inbox, Wallet and Me navigation.
 
-## Current production behaviour (inspected read-only)
+## Verified live implementation (read-only audit, 2026-12-22)
 
-- Post boosts call `boost_post(p_post_id, p_amount)`.
-- Gig boosts call `boost_gig(p_gig_id, p_amount)`.
-- Both existing database functions validate authentication, ownership, wallet balance, deduct the wallet and record a wallet transaction. Do not bypass or duplicate this accounting.
-- The post feed ranks only the newest 500 eligible posts. Its score includes `boost_amount`, but no campaign audience is checked.
-- Gig discovery ranks active gigs by premium status, boost amount, relevance and recency. It currently has no promotion audience filter.
-- The profile table has `account_type`, `user_mode`, `state_name`, `lga_name` and `area` fields that can support audience matching.
-- Existing post impression records are in `post_views`; audit their semantics and uniqueness before adding another counter.
+- Post boost UI: `src/components/PostBoostDialog.tsx`; calls `boost_post(p_post_id, p_amount)`.
+- Gig boost UI: `src/components/GigBoostDialog.tsx`; calls `boost_gig(p_gig_id, p_amount)`.
+- Both live boost RPCs validate the owner and wallet, deduct withdrawable balance first and non-withdrawable balance second, update the boosted content, and insert a wallet transaction. These RPCs are the accounting source of truth and must not be bypassed.
+- The post feed RPC is `get_personalized_feed(p_user_id, p_limit, p_offset)`. It checks that the caller requests their own feed, but its candidate CTE is limited to the newest 500 posts. It scores `boost_amount`; it does not filter by campaign audience or placement.
+- Gig discovery RPC is `get_personalized_gigs(p_user_id, p_limit, p_offset, p_state, p_community)`. It filters active gigs and excludes the viewer's own gigs; it ranks by premium, boost amount, relevance and recency. It does not filter by promotion audience or placement.
+- Audience roles must be based on `profiles.user_mode`, not `profiles.account_type`. Live values observed: `user_mode` = `client`, `freelancer`, `both`; `account_type` is mostly `personal` and also includes `developer` and `business`. Do not treat account_type as the client/freelancer audience.
+- `profiles` contains `state_name` and `lga_name` for geography matching.
+- `post_views` exists with indexes on `post_id` and `(post_id,user_id)`, but no unique constraint on that pair. It cannot be assumed to provide deduplicated unique reach.
+- The active Supabase project is healthy. No database writes or deployments were performed during this audit.
 
 ## Required user experience
 
-1. Every internal promotion form (post, gig, and later job/expert/business) should ask who the advertiser wants to reach:
-   - Smart audience (default when no custom targeting is selected)
+1. Internal post and gig promotion forms should ask who the advertiser wants to reach:
+   - Smart audience (default; empty settings must never mean zero delivery)
    - Clients
    - Freelancers / professionals
    - Both / everyone
    - Optional state and LGA
-2. Placement choices should be explicit and supported by real inventory, initially Home feed for posts and relevant Work/gig discovery for gigs.
-3. Show a clear preview and estimated targeting summary before payment.
-4. Keep Google/Meta external advertising separate from internal NaijaLancers promotion. Saving an external draft must never imply that an external campaign is live.
-5. Preserve the current app navigation and wallet accounting.
+2. Placement choices must match actual inventory: Home feed for posts and Work/gig discovery for gigs. Do not show unsupported placements as selectable.
+3. Show a preview and a plain-language targeting summary before payment.
+4. The audience UI must remain disabled/hidden until the server RPCs persist and enforce the settings. Do not ship visual-only controls.
+5. Keep Google/Meta external campaigns separate from internal NaijaLancers promotion. Saving an external draft must never imply external publishing or delivery.
+6. Preserve current navigation and wallet behaviour.
 
 ## Backend design to implement and validate
 
-- Add a normalized promotion campaign/targeting record linked to the promoted content and its owner. Store audience mode, target account types, optional state/LGA, placements, status and timestamps.
-- Keep the existing wallet RPCs as the only source of truth for deductions. Extend them transactionally so a failed targeting write rolls back the wallet debit and boost update. Do not call a debit RPC and then save targeting in a separate client request.
-- Validate campaign ownership and content ownership server-side. Apply RLS to all exposed tables; never allow a viewer to read private campaign settings.
-- Update feed/discovery RPCs to enforce targeting and eligible placement. Ensure recently boosted older content can re-enter candidate selection without making private, inactive or own content visible to the wrong viewer.
-- Avoid hard ranking guarantees. Use a bounded relevance boost and per-author/per-advertiser frequency caps so one payer cannot flood feeds.
-- Use a deduplicated impression event for reach reporting. Separate impressions, unique viewers, clicks and downstream enquiries/orders/applications. Do not label raw event totals as unique reach.
+- Add a normalized targeting record linked to content and owner, with audience mode, selected user modes, optional state/LGA, supported placements, and timestamps. Enforce one targeting record per content item.
+- Treat `user_mode='both'` as eligible for either a client-targeted or freelancer-targeted campaign; a campaign targeting everyone can reach all eligible account modes. Smart audience must resolve deterministically from the promoted content and viewer mode.
+- Extend `boost_post` and `boost_gig` so validation, existing wallet deduction, content boost update, wallet transaction and targeting upsert occur in one database transaction. A targeting validation/write failure must roll back all payment effects.
+- Keep campaign settings owner-private. Validate both content ownership and targeting ownership inside the RPC; RLS is defense in depth, not a substitute for server-side checks.
+- Update `get_personalized_feed` and `get_personalized_gigs` to enforce audience, geography and placement. For posts, candidate selection must allow eligible older boosted posts to re-enter; do not simply apply the old newest-500 cap before promotion selection. Preserve public/active visibility and exclude the viewer's own content.
+- Use bounded promotion ranking and frequency caps; a large wallet spend must not guarantee first position or flood the feed.
+- Audit existing `post_views` semantics before reporting. Add a deduplicated impression event/constraint only after confirming the intended counting window. Report impressions, unique viewers, clicks and downstream outcomes separately; never label raw event totals as unique reach.
+- Add equivalent audience handling for jobs, expert profiles and business promotions only after their own inventory and boost RPCs are audited. Do not claim those surfaces are supported merely because the targeting schema has content-type values for them.
 
 ## Acceptance tests
 
-- Owner can configure smart targeting or custom audience before payment.
-- Empty targeting always resolves to smart audience, not an empty/no-delivery campaign.
-- A client account sees eligible freelancer promotions; a freelancer account sees eligible client promotions only when the campaign requests that audience.
-- State/LGA filters work and do not expose campaigns outside their selected geography.
-- A boosted post older than the newest 500 posts can still enter the eligible Home feed candidate set.
-- Inactive/private content and the owner's own content are excluded from other users' feeds.
+- Owner can choose smart audience or a valid custom audience before paying.
+- Empty targeting resolves to smart audience and never creates a no-delivery campaign.
+- Client, freelancer and both-mode viewers receive only eligible promotions; both-mode viewers qualify for either role-specific audience.
+- State/LGA filters work, including normalized case/spacing, without leaking campaigns outside the selected geography.
+- A boosted post older than the newest 500 posts can enter an eligible Home feed candidate set.
+- Inactive/private content and the owner's own content remain excluded from other users' feeds.
 - Insufficient funds, ownership failures and invalid targeting leave wallet balance, boost totals and wallet transactions unchanged.
-- Failed campaign persistence rolls back the wallet debit.
+- Failed targeting persistence rolls back the wallet debit and boost update.
+- RLS prevents another user from reading or changing targeting settings.
 - Impression deduplication and owner-only analytics are verified with two distinct test accounts.
 - Navigation remains Home, Work, Inbox, Wallet and Me.
-- Existing Google Ads draft/connection flow remains separate and is not presented as live publishing.
+- Google Ads draft/connection flow remains separate and is not presented as live publishing.
 
 ## Safety / rollout
 
-This repository-only planning change does not modify the production database or charge the Supabase account. Before enabling the feature, implement the database migration and feed RPC changes in an isolated test environment, run the acceptance tests, then deploy through the normal reviewed migration process. Do not ship audience controls that are merely visual or imply targeting is active before the backend is ready.
+This PR is repository-only. The targeting SQL remains staged under `supabase/pending`; it has not been applied to Supabase. No paid Supabase branch has been created. Do not deploy a standalone targeting table or enable audience controls until the boost RPCs, feed/discovery RPCs, security policies, and two-account acceptance tests are implemented and reviewed together.
