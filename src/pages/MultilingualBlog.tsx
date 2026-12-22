@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { BLOG_LANGUAGES, TRANSLATED_ARTICLES, getTranslatedArticle } from '@/content/blogTranslations';
 
-const SITE = 'https://www.naijalancers.name.ng';
+const SITE = 'https://naijalancers.name.ng';
 
 export default function MultilingualBlog() {
   const { language, slug } = useParams<{ language?: string; slug?: string }>();

@@ -250,9 +250,9 @@ Disallow: /
 # ===========================================
 # SITEMAP LOCATIONS
 # ===========================================
-Sitemap: https://www.naijalancers.name.ng/sitemap.xml
+Sitemap: https://naijalancers.name.ng/sitemap.xml
 
 # ===========================================
 # HOST DIRECTIVE
 # ===========================================
-Host: https://www.naijalancers.name.ng
+Host: https://naijalancers.name.ng

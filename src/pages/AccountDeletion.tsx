@@ -54,7 +54,7 @@ const AccountDeletion = () => {
       <Helmet>
         <title>Account Deletion Policy | NaijaLancers</title>
         <meta name="description" content="How to request deletion of your NaijaLancers account and personal data, what is removed, what is retained, and how long it takes." />
-        <link rel="canonical" href="https://www.naijalancers.name.ng/account-deletion" />
+        <link rel="canonical" href="https://naijalancers.name.ng/account-deletion" />
       </Helmet>
 
       <header className="bg-background border-b border-border px-6 py-4 sticky top-0 z-10">
