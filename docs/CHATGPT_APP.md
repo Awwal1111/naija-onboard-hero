@@ -18,7 +18,7 @@ The MCP server runs as a Supabase Edge Function in the active NaijaLancers Supab
 
 The public custom-domain endpoint is proxied through the existing Vercel project:
 
-`https://www.naijalancers.name.ng/api/mcp`
+`https://naijalancers.name.ng/api/mcp`
 
 The Vercel proxy forwards Streamable HTTP requests to the Supabase function. This keeps the public MCP hostname under NaijaLancers' control for OpenAI domain verification.
 
@@ -47,7 +47,7 @@ The Vercel route `/.well-known/openai-apps-challenge` is wired to `api/openai-ap
 ## Next phase
 
 1. Deploy the Vercel proxy and challenge route.
-2. Run MCP Inspector against `https://www.naijalancers.name.ng/api/mcp` and test initialization, tool discovery, and each search tool.
+2. Run MCP Inspector against `https://naijalancers.name.ng/api/mcp` and test initialization, tool discovery, and each search tool.
 3. Obtain the OpenAI domain-verification challenge and set `OPENAI_APPS_CHALLENGE_TOKEN` in Vercel.
 4. Prepare privacy policy, terms, support contact, app metadata, starter prompts, and submission test cases for the ChatGPT app directory.
 5. Implement OAuth before job posting, applications, order management, messaging, or any account-specific actions.
