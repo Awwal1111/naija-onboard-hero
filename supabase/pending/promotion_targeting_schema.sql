@@ -3,8 +3,6 @@
 -- Keep under supabase/pending until the boost RPCs and feed RPCs are updated
 -- together in a reviewed migration and tested with separate owner/viewer accounts.
 
-BEGIN;
-
 CREATE TABLE IF NOT EXISTS public.promotion_targeting (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -69,4 +67,3 @@ REVOKE ALL ON public.promotion_targeting FROM anon;
 -- IMPORTANT: do not deploy this table alone. The wallet RPCs must persist
 -- targeting in the same transaction as the debit, and feed/discovery RPCs
 -- must enforce audience + placement before the feature is enabled.
-ROLLBACK;
