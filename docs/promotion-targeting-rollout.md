@@ -69,6 +69,9 @@ This PR is repository-only. The targeting SQL remains staged under `supabase/pen
 - Promotion ranking is bounded so increasing the boost amount cannot increase the boost component without limit.
 - The earlier `promotion_targeting_schema.sql` has been marked superseded to avoid applying two incompatible definitions.
 
+
+- Added disposable PostgreSQL fixtures and assertions under `supabase/tests/`. The existing CI workflow now starts a temporary PostgreSQL 16 service and applies the staged SQL there; it does not connect to the production Supabase project. Coverage includes atomic wallet/targeting writes, insufficient-funds handling, client/freelancer/both delivery, viewer geography, and owner-only RLS.
+
 ## Verification still required
 
 - The SQL is staged only. It has not been run against production or an isolated PostgreSQL test database. Do not deploy this PR yet.
