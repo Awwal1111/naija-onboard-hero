@@ -74,7 +74,7 @@ begin
   );
 
   perform net.http_post(
-    url := 'https://www.naijalancers.name.ng/api/indexnow',
+    url := 'https://naijalancers.name.ng/api/indexnow',
     body := event_payload,
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
