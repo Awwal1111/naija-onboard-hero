@@ -59,3 +59,20 @@ Make NaijaLancers internal promotions reach the intended audience and make deliv
 ## Safety / rollout
 
 This PR is repository-only. The targeting SQL remains staged under `supabase/pending`; it has not been applied to Supabase. No paid Supabase branch has been created. Do not deploy a standalone targeting table or enable audience controls until the boost RPCs, feed/discovery RPCs, security policies, and two-account acceptance tests are implemented and reviewed together.
+
+
+## Implementation staged in this PR (not deployed)
+
+- Added `supabase/pending/20261222_promotion_targeting_atomic_delivery.sql`, the authoritative staged SQL implementation. It creates an owner-readable targeting table with no direct client write grants; extends the post/gig boost RPCs so wallet debit, boost update, wallet transaction and targeting upsert run in one PostgreSQL transaction; and keeps the legacy two-argument RPC signatures as smart-audience wrappers.
+- Updated `PostBoostDialog.tsx` and `GigBoostDialog.tsx` with Smart, Clients, Freelancers and Everyone choices plus optional state/LGA. The dialogs now pass the audience arguments to the extended RPCs.
+- Updated feed and gig-discovery SQL to filter custom campaigns against the viewer's `profiles.user_mode` and viewer geography. A viewer with `user_mode='both'` qualifies for either role-specific audience. Older boosted public posts are unioned into the feed candidate set rather than being excluded by the newest-500 candidate limit.
+- Promotion ranking is bounded so increasing the boost amount cannot increase the boost component without limit.
+- The earlier `promotion_targeting_schema.sql` has been marked superseded to avoid applying two incompatible definitions.
+
+## Verification still required
+
+- The SQL is staged only. It has not been run against production or an isolated PostgreSQL test database. Do not deploy this PR yet.
+- Validate that dropping/recreating the existing RPC signatures has no database dependencies in the target environment and that all return types/grants match the deployed schema.
+- Run SQL lint/compile and test wallet rollback, invalid targeting, insufficient funds, ownership checks, RLS, client/freelancer/both audience matrix, state/LGA matching, and older boosted-post delivery using two test accounts.
+- Add deduplicated impression/click reporting only after the existing `post_views` event semantics are fully audited; analytics are not included in this staged implementation.
+- Run the repository CI build and review any failures before merging. No production schema change, wallet charge, or Supabase branch has been created by this PR work.
