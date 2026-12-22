@@ -152,7 +152,7 @@ export default function PublicGig() {
           toast.error(`Milestones must total ₦${orderPrice.toLocaleString()} (currently ₦${sum.toLocaleString()})`);
           setPlacingOrder(false); return;
         }
-        opts = { milestones: ms.map(m => ({ title: m.title, amount: Number(m.amount) })) };
+        opts = { tier: selectedTier === 'base' ? undefined : selectedTier, milestones: ms.map(m => ({ title: m.title, amount: Number(m.amount) })) };
       }
       const result = await createOrder(
         gig.id,
