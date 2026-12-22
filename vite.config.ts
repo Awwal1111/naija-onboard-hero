@@ -73,9 +73,9 @@ export default defineConfig(({ mode }) => {
         orientation: 'any',
         dir: 'ltr',
         lang: 'en',
-        scope: '/',
-        start_url: '/main-feed',
-        id: '/main-feed',
+        scope: 'https://naijalancers.name.ng/',
+        start_url: 'https://naijalancers.name.ng/main-feed',
+        id: 'https://naijalancers.name.ng/main-feed',
         launch_handler: {
           client_mode: 'focus-existing'
         } as any,
