@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Edit, Trash2, Pause, Play, Zap, Star, Eye, MoreVertical, Package, TrendingUp, DollarSign } from 'lucide-react';
+import { ArrowLeft, Plus, Edit, Trash2, Pause, Play, Zap, Star, Eye, MoreVertical, Package, TrendingUp, DollarSign, Megaphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +9,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMyGigs, MyGig } from '@/hooks/useMyGigs';
-import { GigBoostDialog } from '@/components/GigBoostDialog';
 import { useAuth } from '@/hooks/useAuth';
 
 export default function MyGigs() {
@@ -18,7 +17,6 @@ export default function MyGigs() {
   const { gigs, loading, stats, toggleGigStatus, deleteGig, refetch } = useMyGigs();
   const [selectedGig, setSelectedGig] = useState<MyGig | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [showBoostDialog, setShowBoostDialog] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = async () => {
@@ -127,7 +125,7 @@ export default function MyGigs() {
                     onView={() => navigate(`/gig/${gig.id}`)}
                     onEdit={() => navigate(`/edit-gig/${gig.id}`)}
                     onToggleStatus={() => handleToggleStatus(gig)}
-                    onBoost={() => { setSelectedGig(gig); setShowBoostDialog(true); }}
+                    onBoost={() => navigate(`/promote?gigId=${gig.id}`)}
                     onDelete={() => { setSelectedGig(gig); setShowDeleteDialog(true); }}
                   />
                 ))
@@ -147,7 +145,7 @@ export default function MyGigs() {
                     onView={() => navigate(`/gig/${gig.id}`)}
                     onEdit={() => navigate(`/edit-gig/${gig.id}`)}
                     onToggleStatus={() => handleToggleStatus(gig)}
-                    onBoost={() => { setSelectedGig(gig); setShowBoostDialog(true); }}
+                    onBoost={() => navigate(`/promote?gigId=${gig.id}`)}
                     onDelete={() => { setSelectedGig(gig); setShowDeleteDialog(true); }}
                   />
                 ))
@@ -177,17 +175,6 @@ export default function MyGigs() {
         </DialogContent>
       </Dialog>
 
-      {/* Boost Dialog */}
-      {selectedGig && (
-        <GigBoostDialog
-          open={showBoostDialog}
-          onOpenChange={setShowBoostDialog}
-          gigId={selectedGig.id}
-          gigTitle={selectedGig.title}
-          currentBoost={selectedGig.boost_amount || 0}
-          onSuccess={refetch}
-        />
-      )}
     </div>
   );
 }
@@ -253,8 +240,8 @@ const GigManagementCard: React.FC<GigManagementCardProps> = ({
                     Edit
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={onBoost}>
-                    <Zap className="h-4 w-4 mr-2 text-yellow-500" />
-                    Boost
+                    <Megaphone className="h-4 w-4 mr-2 text-primary" />
+                    Promote Gig
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={onToggleStatus}>
                     {isPaused ? (
@@ -298,7 +285,7 @@ const GigManagementCard: React.FC<GigManagementCardProps> = ({
                   onClick={(e) => { e.stopPropagation(); onBoost(); }}
                 >
                   <Zap className="h-3 w-3 mr-0.5" />
-                  Boost to get clients
+                  Promote Gig
                 </Button>
               )}
             </div>
