@@ -24,12 +24,11 @@ Deno.serve(async (req) => {
   const callbackUrl = `${supabaseUrl}/functions/v1/ads-oauth`;
 
   if (req.method === "GET") {
-    const provider = url.searchParams.get("provider");
     const code = url.searchParams.get("code");
     const state = url.searchParams.get("state");
     const providerError = url.searchParams.get("error");
     const fail = (reason: string) => Response.redirect(`${Deno.env.get("APP_ORIGIN") || "https://naijalancers.name.ng"}/promote?ads_error=${encodeURIComponent(reason)}`, 302);
-    if (!provider || !state || !["google", "meta"].includes(provider)) return fail("Invalid OAuth response");
+    if (!state) return fail("Invalid OAuth response");
 
     // Consume the state in one atomic DELETE ... RETURNING operation. A separate
     // SELECT followed by DELETE permits two concurrent callbacks to reuse it.
@@ -39,10 +38,10 @@ Deno.serve(async (req) => {
       .delete()
       .select("user_id,provider")
       .eq("state_hash", stateHash)
-      .eq("provider", provider)
       .gt("expires_at", new Date().toISOString())
       .maybeSingle();
     if (stateError || !stateRow) return fail("The connection request expired or was already used. Please try again.");
+    const provider = stateRow.provider as "google" | "meta";
     if (providerError) return fail("You cancelled or denied the advertising account connection.");
     if (!code) return fail("The advertising provider did not return an authorization code.");
 
