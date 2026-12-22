@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   BarChart3, TrendingUp, Eye, DollarSign, Users, Briefcase, Award, 
-  Heart, MessageCircle, ShoppingBag, GraduationCap, Video, Star,
+  Heart, MessageCircle, ShoppingBag, GraduationCap, Video, Star, Megaphone,
   ArrowUpRight, ArrowDownRight, Wallet, Shield, ChevronRight, ArrowLeft
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -219,7 +219,8 @@ const Dashboard = () => {
     { label: 'My Courses', path: '/courses', icon: GraduationCap, count: stats.coursesCreated, color: 'bg-orange-500/10 text-orange-500' },
     { label: 'My Products', path: '/digital-products', icon: ShoppingBag, count: stats.productsCreated, color: 'bg-green-500/10 text-green-500' },
     { label: 'My Classes', path: '/expert-class', icon: Video, count: stats.classesCreated, color: 'bg-purple-500/10 text-purple-500' },
-    { label: 'Wallet', path: '/wallet', icon: Wallet, count: stats.walletBalance, color: 'bg-emerald-500/10 text-emerald-500' }
+    { label: 'Wallet', path: '/wallet', icon: Wallet, count: stats.walletBalance, color: 'bg-emerald-500/10 text-emerald-500' },
+    { label: 'Promote Services', path: '/promote', icon: Megaphone, count: 0, color: 'bg-primary/10 text-primary' }
   ];
 
   return (
