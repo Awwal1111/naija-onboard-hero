@@ -27,12 +27,24 @@ Deno.serve(async (req) => {
     const provider = url.searchParams.get("provider");
     const code = url.searchParams.get("code");
     const state = url.searchParams.get("state");
+    const providerError = url.searchParams.get("error");
     const fail = (reason: string) => Response.redirect(`${Deno.env.get("APP_ORIGIN") || "https://naijalancers.name.ng"}/promote?ads_error=${encodeURIComponent(reason)}`, 302);
-    if (!provider || !code || !state || !["google", "meta"].includes(provider)) return fail("Invalid OAuth response");
+    if (!provider || !state || !["google", "meta"].includes(provider)) return fail("Invalid OAuth response");
+
+    // Consume the state in one atomic DELETE ... RETURNING operation. A separate
+    // SELECT followed by DELETE permits two concurrent callbacks to reuse it.
     const stateHash = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(state))));
-    const { data: stateRow } = await admin.from("ads_oauth_states").select("user_id,provider").eq("state_hash", stateHash).eq("provider", provider).gt("expires_at", new Date().toISOString()).maybeSingle();
-    if (!stateRow) return fail("The connection request expired. Please try again.");
-    await admin.from("ads_oauth_states").delete().eq("state_hash", stateHash);
+    const { data: stateRow, error: stateError } = await admin
+      .from("ads_oauth_states")
+      .delete()
+      .select("user_id,provider")
+      .eq("state_hash", stateHash)
+      .eq("provider", provider)
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle();
+    if (stateError || !stateRow) return fail("The connection request expired or was already used. Please try again.");
+    if (providerError) return fail("You cancelled or denied the advertising account connection.");
+    if (!code) return fail("The advertising provider did not return an authorization code.");
 
     const isGoogle = provider === "google";
     const clientId = Deno.env.get(isGoogle ? "GOOGLE_ADS_CLIENT_ID" : "META_APP_ID");
