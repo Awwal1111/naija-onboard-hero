@@ -259,7 +259,7 @@ async function searchPlatformJobs(supabase: any, query: string, location: string
       industry: job.industry,
       source: job.source || "NaijaLancers",
       origin: isExternalSource ? `External listing (${job.source || "third-party"}) indexed on NaijaLancers` : "NaijaLancers",
-      url: externalUrl || `https://www.naijalancers.name.ng/p/job/${job.id}`,
+      url: externalUrl || `https://naijalancers.name.ng/p/job/${job.id}`,
       createdAt: job.created_at,
     };
   });
