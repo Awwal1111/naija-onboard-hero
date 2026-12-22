@@ -3,7 +3,7 @@
 NaijaLancers notifies IndexNow when public content changes in Supabase.
 
 ## Domain and key
-- Canonical host: https://www.naijalancers.name.ng
+- Canonical host: https://naijalancers.name.ng
 - Public key file: /4d5861522fec4aa69c8c6e6eeb325050.txt
 - The key file contains only the IndexNow key.
 - The key is public by protocol design; the webhook secret is not.
