@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 type TestStatus = "pending" | "running" | "success" | "error";
 type TestResult = { id: string; label: string; status: TestStatus; detail: string };
 
-const MCP_URL = "https://www.naijalancers.name.ng/api/mcp";
+const MCP_URL = "https://naijalancers.name.ng/api/mcp";
 const initialTests: TestResult[] = [
   { id: "connect", label: "Reach MCP endpoint", status: "pending", detail: "Waiting to run" },
   { id: "initialize", label: "Initialize MCP session", status: "pending", detail: "Waiting to run" },
