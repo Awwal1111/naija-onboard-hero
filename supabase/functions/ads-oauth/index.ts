@@ -77,10 +77,18 @@ Deno.serve(async (req) => {
   if (payload.action === "status") {
     const { data, error } = await admin.from("ads_provider_connections").select("provider,account_name,provider_account_id,connected_at").eq("user_id", user.id);
     if (error) return json({ error: "Could not load advertising accounts" }, 500);
-    return json({ connections: ["google", "meta"].map((provider) => {
-      const item = data?.find((row) => row.provider === provider);
-      return { provider, connected: !!item, accountName: item?.account_name || null };
-    }) });
+    return json({
+      connections: ["google", "meta"].map((provider) => {
+        const item = data?.find((row) => row.provider === provider);
+        return { provider, connected: !!item, accountName: item?.account_name || null };
+      }),
+      // Expose readiness booleans only. Never return secret values to the browser.
+      configuration: {
+        googleOAuth: !!Deno.env.get("GOOGLE_ADS_CLIENT_ID") && !!Deno.env.get("GOOGLE_ADS_CLIENT_SECRET"),
+        tokenEncryption: !!Deno.env.get("ADS_TOKEN_ENCRYPTION_KEY"),
+        googleDeveloperToken: !!Deno.env.get("GOOGLE_ADS_DEVELOPER_TOKEN"),
+      },
+    });
   }
 
   if (payload.action !== "start" || !["google", "meta"].includes(payload.provider)) return json({ error: "Unsupported action" }, 400);
