@@ -87,10 +87,7 @@ export const MtPelerinCard = ({ mode, defaultCrypto = 'USDT' }: MtPelerinCardPro
           <Alert>
             <Info className="h-4 w-4" />
             <AlertDescription className="text-xs">
-              This integration key is registered for www.naijalancers.name.ng. Open NaijaLancers on that exact domain to use the partner widget.
-              <div className="mt-2">
-                <a className="underline font-medium" href="https://naijalancers.name.ng">Open the registered NaijaLancers domain</a>
-              </div>
+              This partner key is currently registered for www.naijalancers.name.ng. The widget may remain unavailable on the non-www primary domain until Mt Pelerin updates its hostname allowlist.
             </AlertDescription>
           </Alert>
         ) : (
