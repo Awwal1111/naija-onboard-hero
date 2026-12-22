@@ -423,10 +423,10 @@ BEGIN
       AND (cardinality(t.target_user_modes) = 0 OR v_user_mode = 'both'
            OR v_user_mode = ANY(t.target_user_modes))
       AND (t.target_state_name IS NULL OR
-        lower(regexp_replace(COALESCE(p.state_name, ''), '[^a-z0-9]', '', 'g')) =
+        lower(regexp_replace(COALESCE(v_user_state, ''), '[^a-z0-9]', '', 'g')) =
         lower(regexp_replace(t.target_state_name, '[^a-z0-9]', '', 'g')))
       AND (t.target_lga_name IS NULL OR
-        lower(regexp_replace(COALESCE(p.lga_name, ''), '[^a-z0-9]', '', 'g')) =
+        lower(regexp_replace(COALESCE(v_user_lga, ''), '[^a-z0-9]', '', 'g')) =
         lower(regexp_replace(t.target_lga_name, '[^a-z0-9]', '', 'g')))
     ))
   ORDER BY
