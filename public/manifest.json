@@ -2,7 +2,7 @@
   "name": "NaijaLancers - Connect, Earn & Grow",
   "short_name": "NaijaLancers",
   "description": "Nigeria's trusted freelance marketplace connecting verified experts with clients. Hire skilled freelancers or earn online with secure payments.",
-  "start_url": "/main-feed",
+  "start_url": "https://naijalancers.name.ng/main-feed",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "tabbed", "standalone", "minimal-ui"],
   "background_color": "#ffffff",
@@ -10,8 +10,8 @@
   "orientation": "any",
   "dir": "ltr",
   "lang": "en",
-  "id": "/main-feed",
-  "scope": "/",
+  "id": "https://naijalancers.name.ng/main-feed",
+  "scope": "https://naijalancers.name.ng/",
   "icons": [
     {
       "src": "/icon-192.png",
