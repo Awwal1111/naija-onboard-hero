@@ -7,11 +7,11 @@
 - **Long description:** NaijaLancers helps people discover professional talent across Africa. Search public freelancer profiles, compare skills and ratings, browse active service listings, and find open, approved job opportunities. When a suitable match is found, continue to the NaijaLancers website to review the full listing and complete any hiring workflow.
 - **Audience:** ChatGPT users worldwide.
 - **Marketplace focus:** African talent and opportunities, with international clients welcome.
-- **Website:** https://www.naijalancers.name.ng
-- **Privacy policy:** https://www.naijalancers.name.ng/privacy-policy
-- **Terms:** https://www.naijalancers.name.ng/terms-conditions
+- **Website:** https://naijalancers.name.ng
+- **Privacy policy:** https://naijalancers.name.ng/privacy-policy
+- **Terms:** https://naijalancers.name.ng/terms-conditions
 - **Support contact:** support@naijalancers.name.ng
-- **MCP endpoint:** https://www.naijalancers.name.ng/api/mcp
+- **MCP endpoint:** https://naijalancers.name.ng/api/mcp
 - **Authentication:** None for public search in v1.
 - **Initial capability:** Read-only discovery.
 
@@ -47,7 +47,7 @@
 - Add a privacy-policy disclosure explaining that ChatGPT can receive public expert profile fields, active gig listing details, and open approved job details when users search NaijaLancers through the app. Clarify that private contact and financial details are not returned.
 - Review the terms to explain that the ChatGPT app is a discovery channel; hiring, applications, payments, and disputes remain governed by NaijaLancers' normal website terms.
 - Confirm the support contact and publisher identity are consistent across the website and OpenAI Platform.
-- Use the OpenAI submission portal's domain challenge token at https://www.naijalancers.name.ng/.well-known/openai-apps-challenge by setting Vercel's OPENAI_APPS_CHALLENGE_TOKEN environment variable.
+- Use the OpenAI submission portal's domain challenge token at https://naijalancers.name.ng/.well-known/openai-apps-challenge by setting Vercel's OPENAI_APPS_CHALLENGE_TOKEN environment variable.
 - Complete developer or business identity verification and obtain Apps Management write access in the OpenAI Platform organization.
 - Select worldwide availability only where the marketplace, publisher, support, and legal terms are ready to serve users.
 
