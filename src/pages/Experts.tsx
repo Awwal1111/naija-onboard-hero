@@ -261,8 +261,9 @@ const Experts = () => {
       {/* Header */}
       
       {/* Header */}
-      <header className="bg-background border-b border-border px-3 sm:px-5 md:px-6 lg:px-8 py-4 sticky top-0 z-10">
+      <header className="bg-background border-b border-border px-3 sm:px-5 md:px-6 lg:px-8 py-4 sticky top-0 z-10 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-primary">Experts</h1>
+        {user && <Button variant="outline" size="sm" onClick={() => navigate("/my-promotions")}>My Promotions</Button>}
       </header>
 
       <div className="nl-page">

@@ -42,6 +42,7 @@ export const MoreMenuDrawer = ({ open, onOpenChange }: MoreMenuDrawerProps) => {
   const primaryItems = [
     { icon: Crown, label: "Go Premium", path: "/premium", color: "text-amber-500", description: "Unlock all features", forRoles: ['freelancer', 'client', 'both'] },
     { icon: BarChart3, label: "Dashboard", path: "/dashboard", color: "text-primary", description: "Analytics & insights", forRoles: ['freelancer', 'both'] },
+    { icon: Target, label: "My Promotions", path: "/my-promotions", color: "text-primary", description: "Manage boosts and ad drafts", forRoles: ['freelancer', 'client', 'both'] },
     { icon: Target, label: "Hiring Hub", path: "/client-dashboard", color: "text-blue-500", description: "Manage your hires", forRoles: ['client', 'both'] },
     { icon: Bell, label: "Notifications", path: "/notifications", color: "text-rose-500", description: "All your alerts", forRoles: ['freelancer', 'client', 'both'] },
     { icon: User, label: "Profile", path: "/profile", color: "text-blue-500", description: "Your profile", forRoles: ['freelancer', 'client', 'both'] },

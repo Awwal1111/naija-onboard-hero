@@ -102,6 +102,7 @@ const SetupPin = lazy(lazyWithRetry(() => import("./pages/SetupPin")));
 const ActivityLog = lazy(lazyWithRetry(() => import("./pages/ActivityLog")));
 const Dashboard = lazy(lazyWithRetry(() => import("./pages/Dashboard")));
 const PromoteServices = lazy(lazyWithRetry(() => import("./pages/PromoteServices")));
+const MyPromotions = lazy(lazyWithRetry(() => import("./pages/MyPromotions")));
 const ClientDashboard = lazy(lazyWithRetry(() => import("./pages/ClientDashboard")));
 const Analytics = lazy(lazyWithRetry(() => import("./pages/Analytics")));
 const Notifications = lazy(lazyWithRetry(() => import("./pages/Notifications")));
@@ -387,6 +388,7 @@ const App = () => (
                 <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
                 <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
                 <Route path="/promote" element={<ProtectedRoute><PromoteServices /></ProtectedRoute>} />
+                <Route path="/my-promotions" element={<ProtectedRoute><MyPromotions /></ProtectedRoute>} />
                 <Route path="/client-dashboard" element={<ProtectedRoute><ClientDashboard /></ProtectedRoute>} />
                 <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
                 <Route path="/safety" element={<ProtectedRoute><PhysicalWorkSafetyDashboard /></ProtectedRoute>} />
