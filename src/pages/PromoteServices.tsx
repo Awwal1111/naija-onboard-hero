@@ -24,6 +24,7 @@ type Gig = {
 };
 type Provider = "google" | "meta";
 type Connection = { provider: Provider; connected: boolean; accountName?: string | null };
+type GoogleConfiguration = { googleOAuth: boolean; tokenEncryption: boolean; googleDeveloperToken: boolean };
 type Destination = "choose" | "marketplace" | "google";
 
 const PromoteServices = () => {
@@ -43,6 +44,7 @@ const PromoteServices = () => {
     { provider: "meta", connected: false },
   ]);
   const [drafts, setDrafts] = useState<any[]>([]);
+  const [googleConfiguration, setGoogleConfiguration] = useState<GoogleConfiguration>({ googleOAuth: false, tokenEncryption: false, googleDeveloperToken: false });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [connecting, setConnecting] = useState<Provider | null>(null);
@@ -88,6 +90,7 @@ const PromoteServices = () => {
     }
     if (!draftResult.error) setDrafts(draftResult.data || []);
     if (!statusResult.error && statusResult.data?.connections) setConnections(statusResult.data.connections);
+    if (!statusResult.error && statusResult.data?.configuration) setGoogleConfiguration(statusResult.data.configuration);
     setLoading(false);
   };
 
@@ -233,7 +236,8 @@ const PromoteServices = () => {
                 <div className="flex items-center gap-3"><div className="rounded-xl bg-blue-500/10 p-3"><Chrome className="h-6 w-6 text-blue-500" /></div><div><h2 className="text-xl font-bold">Promote on Google</h2><p className="text-sm text-muted-foreground">Prepare an advert that sends interested people to your gig.</p></div></div>
                 <Card><CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><p className="font-semibold">Google Ads account</p>{googleConnected ? <Badge><ShieldCheck className="mr-1 h-3 w-3" />Connected</Badge> : <Badge variant="secondary">Not connected</Badge>}</div><p className="mt-1 text-xs text-muted-foreground">Google bills your own advertising account. NaijaLancers does not collect this advertising budget.</p></div>
-                  {!googleConnected && <Button onClick={connectGoogle} disabled={!!connecting}>{connecting === "google" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Chrome className="mr-2 h-4 w-4" />}Connect Google Ads</Button>}
+                  {!googleConnected && <Button onClick={connectGoogle} disabled={!!connecting || !googleConfiguration.googleOAuth || !googleConfiguration.tokenEncryption}>{connecting === "google" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Chrome className="mr-2 h-4 w-4" />}Connect Google Ads</Button>}
+                  {!googleConfiguration.googleOAuth || !googleConfiguration.tokenEncryption ? <div className="w-full rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">Google connection setup is incomplete. The site administrator must configure the Google OAuth client ID, client secret and 32-byte token encryption key in Supabase Edge Function secrets. Secret values are never shown here.</div> : !googleConfiguration.googleDeveloperToken ? <div className="w-full rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">Account linking can be tested, but publishing through the Google Ads API remains unavailable until the administrator configures an approved Google Ads developer token.</div> : null}
                 </CardContent></Card>
                 <div className="grid gap-4 lg:grid-cols-2">
                   <Card><CardHeader><CardTitle className="text-base">Your advert preview</CardTitle><CardDescription>This is a draft preview, not a live Google placement.</CardDescription></CardHeader><CardContent><div className="rounded-lg border p-4"><p className="text-xs text-emerald-700 dark:text-emerald-400">Sponsored · naijalancers.name.ng</p><h3 className="mt-1 text-lg font-medium text-blue-700 dark:text-blue-300">{campaignName || gig.title}</h3><p className="mt-2 text-sm text-muted-foreground">{adText || gig.description}</p><a className="mt-2 inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400" href={publicUrl} target="_blank" rel="noreferrer">naijalancers.name.ng <ExternalLink className="h-3 w-3" /></a></div><div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">{gig.photo_urls?.[0] ? <img src={gig.photo_urls[0]} alt="" className="h-12 w-14 rounded object-cover" /> : <ImageIcon className="h-6 w-6" />}Your gig image may be used where supported by the campaign format.</div></CardContent></Card>
