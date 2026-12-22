@@ -38,7 +38,7 @@ const PromoteServices = () => {
   const [connecting, setConnecting] = useState<Provider | null>(null);
 
   const gig = useMemo(() => gigs.find((item) => item.id === selectedGig), [gigs, selectedGig]);
-  const publicUrl = gig ? `${window.location.origin}/p/gig/${gig.id}` : `${window.location.origin}/profile`;
+  const publicUrl = gig ? `https://naijalancers.name.ng/p/gig/${gig.id}` : "https://naijalancers.name.ng/profile";
 
   useEffect(() => {
     if (!user) return;
@@ -60,7 +60,7 @@ const PromoteServices = () => {
   const loadData = async () => {
     setLoading(true);
     const [gigResult, draftResult, statusResult] = await Promise.all([
-      supabase.from("jobs_services").select("id,title,description,price,status").eq("user_id", user!.id).order("created_at", { ascending: false }),
+      supabase.from("jobs_services").select("id,title,description,price,status").eq("user_id", user!.id).eq("status", "active").order("created_at", { ascending: false }),
       supabase.from("ads_campaign_drafts").select("*").eq("user_id", user!.id).order("created_at", { ascending: false }),
       supabase.functions.invoke("ads-oauth", { body: { action: "status" } }),
     ]);
