@@ -45,6 +45,7 @@ export default function PublicGig() {
   const [submittingReview, setSubmittingReview] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [useMilestones, setUseMilestones] = useState(false);
+  const [selectedTier, setSelectedTier] = useState<'base' | 'basic' | 'standard' | 'premium'>('base');
   const [milestones, setMilestones] = useState<{ title: string; amount: number }[]>([
     { title: 'Milestone 1', amount: 0 },
     { title: 'Milestone 2', amount: 0 },
@@ -57,7 +58,7 @@ export default function PublicGig() {
       // First get the gig
       const { data: gigData, error: gigError } = await supabase
         .from('jobs_services')
-        .select('id, user_id, title, description, price, category, status, photo_urls, delivery_days, response_time, order_queue, boost_amount, created_at')
+        .select('id, user_id, title, description, price, category, status, photo_urls, delivery_days, response_time, order_queue, boost_amount, created_at, packages')
         .eq('id', gigId)
         .eq('status', 'active')
         .maybeSingle();
@@ -142,24 +143,24 @@ export default function PublicGig() {
     
     setPlacingOrder(true);
     try {
-      let opts: any = undefined;
+      let opts: any = { tier: selectedTier === 'base' ? undefined : selectedTier };
       if (useMilestones) {
         const ms = milestones.filter(m => m.title.trim() && Number(m.amount) > 0);
         const sum = ms.reduce((a, b) => a + Number(b.amount || 0), 0);
         if (ms.length < 2) { toast.error('Add at least 2 milestones'); setPlacingOrder(false); return; }
-        if (Math.round(sum) !== Math.round(gig.price)) {
-          toast.error(`Milestones must total ₦${gig.price.toLocaleString()} (currently ₦${sum.toLocaleString()})`);
+        if (Math.round(sum) !== Math.round(orderPrice)) {
+          toast.error(`Milestones must total ₦${orderPrice.toLocaleString()} (currently ₦${sum.toLocaleString()})`);
           setPlacingOrder(false); return;
         }
-        opts = { milestones: ms.map(m => ({ title: m.title, amount: Number(m.amount) })) };
+        opts = { tier: selectedTier === 'base' ? undefined : selectedTier, milestones: ms.map(m => ({ title: m.title, amount: Number(m.amount) })) };
       }
       const result = await createOrder(
         gig.id,
         gig.user_id,
-        gig.title,
-        orderNotes || gig.description || '',
-        gig.price,
-        gig.delivery_days || 7,
+        selectedTier === 'base' ? gig.title : `${gig.title} — ${tierLabel} Package`,
+        [orderNotes || gig.description || '', chosenPackage ? `\n\nSelected package: ${tierLabel}${chosenPackage.title ? ` (${chosenPackage.title})` : ''}. Revisions: ${chosenPackage.revisions ?? 'As agreed'}. Included: ${(chosenPackage.features || []).join('; ') || 'As described in the package.'}` : ''].join(''),
+        orderPrice,
+        orderDeliveryDays,
         opts
       );
 
@@ -172,7 +173,7 @@ export default function PublicGig() {
         if (/insufficient/i.test(String(result.error))) {
           // Don't dead-end the buyer: open checkout right here, keep their order details.
           setShowFundDialog(true);
-          toast.info(`Add ${formatNCDisplay(Number(gig.price))} to finish this order — your details are kept.`);
+          toast.info(`Add ${formatNCDisplay(orderPrice)} to finish this order — your details are kept.`);
         } else {
           toast.error(result.error || 'Failed to place order');
         }
@@ -249,6 +250,12 @@ export default function PublicGig() {
       </div>
     );
   }
+
+  const packages = (gig.packages && typeof gig.packages === 'object' ? gig.packages : {}) as Record<string, { price?: number; delivery_days?: number; revisions?: number; features?: string[]; title?: string }>;
+  const chosenPackage = selectedTier === 'base' ? undefined : packages[selectedTier];
+  const orderPrice = Number(chosenPackage?.price ?? gig.price);
+  const orderDeliveryDays = Number(chosenPackage?.delivery_days ?? gig.delivery_days ?? 7);
+  const tierLabel = selectedTier === 'base' ? 'Base service' : selectedTier.charAt(0).toUpperCase() + selectedTier.slice(1); 
 
   const rating = stats.average || seller?.average_rating || 5.0;
   const isVerifiedExpert = seller?.verification_status === 'verified';
@@ -813,14 +820,37 @@ export default function PublicGig() {
           <div className="space-y-4 py-4">
             <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
               <span className="text-sm text-muted-foreground">Service Price</span>
-              <span className="font-bold text-primary">₦{gig.price?.toLocaleString()}</span>
+              <span className="font-bold text-primary">₦{orderPrice.toLocaleString()}</span>
             </div>
             
             <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
               <span className="text-sm text-muted-foreground">Delivery Time</span>
-              <span className="font-medium">{gig.delivery_days || 7} days</span>
+              <span className="font-medium">{orderDeliveryDays} days</span>
             </div>
             
+            {Object.entries(packages).some(([key, pkg]) => ['basic', 'standard', 'premium'].includes(key) && Number(pkg?.price) > 0) && (
+              <div className="space-y-2">
+                <Label>Choose a package</Label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {(['basic', 'standard', 'premium'] as const).filter(tier => Number(packages[tier]?.price) > 0).map(tier => {
+                    const pkg = packages[tier]!;
+                    const active = selectedTier === tier;
+                    return (
+                      <button key={tier} type="button" onClick={() => { setSelectedTier(tier); setUseMilestones(false); }} className={`rounded-lg border p-3 text-left transition-colors ${active ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:border-primary/50'}`}>
+                        <span className="block text-sm font-semibold capitalize">{tier}</span>
+                        {pkg.title && <span className="block text-xs text-muted-foreground mt-1">{pkg.title}</span>}
+                        <span className="block text-lg font-bold text-primary mt-2">₦{Number(pkg.price).toLocaleString()}</span>
+                        <span className="block text-xs text-muted-foreground">{pkg.delivery_days || 7} days · {pkg.revisions ?? 1} revisions</span>
+                        {(pkg.features || []).slice(0, 3).map((feature, index) => <span key={index} className="block text-xs mt-1">• {feature}</span>)}
+                        {active && <span className="block text-xs font-medium text-primary mt-2">Selected</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button type="button" onClick={() => setSelectedTier('base')} className={`text-xs underline ${selectedTier === 'base' ? 'font-semibold text-primary' : 'text-muted-foreground'}`}>Use base service price (₦{Number(gig.price).toLocaleString()})</button>
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="order-notes">Requirements / Notes (Optional)</Label>
               <Textarea
@@ -873,7 +903,7 @@ export default function PublicGig() {
                       + Add milestone
                     </Button>
                     <span className="text-muted-foreground">
-                      Total: ₦{milestones.reduce((s, m) => s + Number(m.amount || 0), 0).toLocaleString()} / ₦{gig.price?.toLocaleString()}
+                      Total: ₦{milestones.reduce((s, m) => s + Number(m.amount || 0), 0).toLocaleString()} / ₦{orderPrice.toLocaleString()}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">
@@ -892,7 +922,7 @@ export default function PublicGig() {
               Cancel
             </Button>
             <Button onClick={handlePlaceOrder} disabled={placingOrder}>
-              {placingOrder ? 'Placing Order...' : `Pay ₦${gig.price?.toLocaleString()}`}
+              {placingOrder ? 'Placing Order...' : `Pay ₦${orderPrice.toLocaleString()}`}
             </Button>
           </DialogFooter>
         </DialogContent>
