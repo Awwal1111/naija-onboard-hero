@@ -12,8 +12,8 @@ Persist support and platform-health cases across the scheduled morning, afternoo
 
 ## Returning users and follow-up messages
 
-1. Replies in the same Gmail conversation are matched by the exact `gmail_thread_id` and appended as `user_message` events to the existing case.
-2. Record each Gmail message ID as an event-level deduplication key (or a deterministic external event ID) so the same reply is not processed twice.
+1. Replies in the same Gmail conversation are matched by the exact `gmail_thread_id` and appended as `user_message` events to the existing case. The `private.operations_case_threads` mapping supports multiple Gmail conversations attached to one issue.
+2. Record each Gmail message ID as an event-level deduplication key (or a deterministic external event ID) so the same reply is not processed twice. The same case can retain several Gmail thread IDs when a user starts a new email conversation about the same active issue.
 3. A case remains open while the user is asking questions or while work/verification remains outstanding. A sent email is not a resolution.
 4. If a user sends a new Gmail thread, match it to a known support ticket/user only when the identity and issue relationship are clear. If ambiguous, create a new unlinked case or flag for owner review; never merge cases based only on a display name.
 5. If a closed case receives a new message about the same unresolved issue, reopen it and add an event. If it is a different issue, create a separate case and optionally link it in event metadata.
@@ -38,6 +38,10 @@ Persist support and platform-health cases across the scheduled morning, afternoo
 - Store concise summaries, case IDs and Gmail message/thread IDs, not full mailbox contents or unrelated private messages.
 - Do not store passwords, secrets, payment credentials, full identity documents, or unnecessary financial details.
 - Financial, account deletion, security/permission, identity-verification and other high-impact cases are metadata-only escalations requiring owner approval.
+
+## Connector API
+
+The proposed `operations-cases` Edge Function accepts only POST requests authenticated with the existing Vault-backed `x-internal-function-token`. Supported actions are `list_open_cases`, `create_or_get_case`, `append_event` and `update_status`. The SQL RPCs are SECURITY INVOKER and EXECUTE is restricted to `service_role`; the Edge Function validates the internal token before using its service-role client. Message bodies are not persisted. Duplicate event IDs are ignored. A user reply event reopens a closed/verified/awaiting-user case for investigation.
 
 ## Deployment and integration
 
