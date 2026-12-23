@@ -3,7 +3,7 @@
 -- Full cross-thread issue matching requires a real test auth.users fixture.
 begin;
 
-do $$
+do $test$
 declare
   v_case_id uuid;
   v_same_case_id uuid;
@@ -105,6 +105,6 @@ begin
   ) then
     raise exception 'Status change was not recorded in case history';
   end if;
-end $;
+end $test$;
 
 rollback;
