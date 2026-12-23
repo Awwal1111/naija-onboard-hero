@@ -71,6 +71,40 @@ begin
   if (select status from private.operations_cases where id = v_case_id) <> 'investigating' then
     raise exception 'New user reply did not reopen/advance the case';
   end if;
-end $$;
+
+  -- A case cannot be marked verified without a verification event.
+  begin
+    perform public.operations_case_update_status(v_case_id, 'fixed_verified', null, null);
+    raise exception using errcode = 'P0001', message = 'Missing verification event was incorrectly accepted';
+  exception
+    when sqlstate '22023' then
+      null;
+  end;
+
+  if public.operations_case_append_event(
+    v_case_id, 'verification', 'operations', 'Verified the test issue is resolved',
+    null, 'test-verification-001', '{}'::jsonb
+  ) is not true then
+    raise exception 'Verification event was not inserted';
+  end if;
+
+  if public.operations_case_update_status(
+    v_case_id, 'fixed_verified', null, null
+  ) is not true then
+    raise exception 'Verified case status was not applied';
+  end if;
+
+  if (select status from private.operations_cases where id = v_case_id) <> 'fixed_verified' then
+    raise exception 'Verified case did not reach fixed_verified';
+  end if;
+
+  if not exists (
+    select 1 from private.operations_case_events
+    where case_id = v_case_id and event_type = 'status_changed'
+      and metadata->>'to' = 'fixed_verified'
+  ) then
+    raise exception 'Status change was not recorded in case history';
+  end if;
+end $;
 
 rollback;
