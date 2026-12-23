@@ -81,6 +81,12 @@ create unique index if not exists operations_case_events_external_uidx
   on private.operations_case_events (external_event_id)
   where external_event_id is not null;
 
+-- Gmail message IDs are independently unique so retries cannot duplicate a
+-- user reply even when an upstream caller omits external_event_id.
+create unique index if not exists operations_case_events_gmail_message_uidx
+  on private.operations_case_events (gmail_message_id)
+  where gmail_message_id is not null;
+
 create index if not exists operations_case_events_case_time_idx
   on private.operations_case_events (case_id, occurred_at asc);
 
@@ -194,6 +200,7 @@ begin
   update private.operations_cases
   set last_activity_at = now(),
       updated_at = now(),
+      last_gmail_message_id = coalesce(p_gmail_message_id, last_gmail_message_id),
       status = case
         when p_event_type = 'user_message' and status in ('closed','fixed_verified','awaiting_user')
           then 'investigating'
@@ -221,11 +228,24 @@ create or replace function public.operations_case_update_status(
 language plpgsql
 security invoker
 set search_path = public, private, pg_temp
-as $$
+as $
+declare
+  v_previous_status text;
 begin
-  if p_status not in ('new','investigating','awaiting_user','in_progress',
-      'fixed_pending_verification','fixed_verified','escalated_owner','closed') then
+  if p_status is null or p_status not in (
+      'new','investigating','awaiting_user','in_progress',
+      'fixed_pending_verification','fixed_verified','escalated_owner','closed'
+  ) then
     raise exception 'Invalid operations case status' using errcode = '22023';
+  end if;
+
+  select status into v_previous_status
+  from private.operations_cases
+  where id = p_case_id
+  for update;
+
+  if not found then
+    return false;
   end if;
 
   update private.operations_cases
@@ -237,9 +257,21 @@ begin
       last_activity_at = now()
   where id = p_case_id;
 
-  return found;
+  if v_previous_status is distinct from p_status then
+    insert into private.operations_case_events
+      (case_id, event_type, actor_type, summary, metadata)
+    values (
+      p_case_id,
+      'status_changed',
+      'operations',
+      format('Case status changed from %s to %s', v_previous_status, p_status),
+      jsonb_build_object('from', v_previous_status, 'to', p_status)
+    );
+  end if;
+
+  return true;
 end;
-$$;
+$;
 
 create or replace function public.operations_case_list_open(p_limit integer default 100)
 returns setof private.operations_cases
