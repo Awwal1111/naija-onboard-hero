@@ -228,7 +228,7 @@ create or replace function public.operations_case_update_status(
 language plpgsql
 security invoker
 set search_path = public, private, pg_temp
-as $;
+as $ops$
 declare
   v_previous_status text;
 begin
@@ -281,7 +281,7 @@ begin
 
   return true;
 end;
-$;
+$ops$;
 
 create or replace function public.operations_case_list_open(p_limit integer default 100)
 returns setof private.operations_cases
