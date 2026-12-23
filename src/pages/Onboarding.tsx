@@ -66,11 +66,11 @@ const Onboarding = () => {
 
   // Keep unfinished onboarding progress per signed-in user on this device.
   // Skipping or leaving the page must never clear information the user entered.
-  const draftHydrated = React.useRef(false)
+  const [draftReady, setDraftReady] = useState(false)
   const draftStorageKey = profile?.user_id ? `naijalancers:onboarding-draft:${profile.user_id}` : null
 
   useEffect(() => {
-    if (!profile?.user_id || draftHydrated.current) return
+    if (!profile?.user_id || draftReady) return
 
     try {
       const rawDraft = window.localStorage.getItem(`naijalancers:onboarding-draft:${profile.user_id}`)
@@ -90,12 +90,12 @@ const Onboarding = () => {
     } catch (error) {
       console.warn('Could not restore onboarding draft:', error)
     } finally {
-      draftHydrated.current = true
+      setDraftReady(true)
     }
-  }, [profile?.user_id, profile?.updated_at])
+  }, [profile?.user_id, profile?.updated_at, draftReady])
 
   useEffect(() => {
-    if (!draftStorageKey || !draftHydrated.current) return
+    if (!draftStorageKey || !draftReady) return
 
     try {
       window.localStorage.setItem(draftStorageKey, JSON.stringify({
@@ -107,7 +107,7 @@ const Onboarding = () => {
       // Storage may be unavailable (private browsing/quota); do not block onboarding.
       console.warn('Could not save onboarding draft:', error)
     }
-  }, [draftStorageKey, formData, currentStep])
+  }, [draftStorageKey, draftReady, formData, currentStep])
 
   const totalSteps = 2
   const progress = (currentStep / totalSteps) * 100
