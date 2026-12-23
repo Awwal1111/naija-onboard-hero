@@ -7,7 +7,8 @@ Persist support and platform-health cases across the scheduled morning, afternoo
 ## Data model
 
 - `private.operations_cases`: one record per distinct issue.
-- `private.operations_case_events`: append-only timeline of investigation, user replies, email actions, fixes, verification and escalation.
+- `private.operations_case_events`: append-only timeline of investigation, user replies, email actions, fixes, verification and escalation. Gmail message IDs and upstream event IDs are independently unique to make retries idempotent.
+- `private.operations_case_threads`: maps multiple Gmail conversations to one confirmed issue without merging unrelated issues.
 - Existing `public.support_tickets` rows can be linked through `support_ticket_id`; do not duplicate their full descriptions into the internal register.
 
 ## Returning users and follow-up messages
@@ -33,7 +34,7 @@ Persist support and platform-health cases across the scheduled morning, afternoo
 ## Privacy and authorization
 
 - Keep both tables in the non-exposed `private` schema.
-- No grants to `anon` or `authenticated`; service-role access is for a trusted server-side operations interface only.
+- No grants to `anon` or `authenticated`; service-role access is for a trusted server-side operations interface only. The event log is insert/read-only to the service role; case and thread records receive only the write privileges their RPCs need.
 - Never place service-role keys or internal tokens in browser code, repository files, email, or logs.
 - Store concise summaries, case IDs and Gmail message/thread IDs, not full mailbox contents or unrelated private messages.
 - Do not store passwords, secrets, payment credentials, full identity documents, or unnecessary financial details.
@@ -41,7 +42,7 @@ Persist support and platform-health cases across the scheduled morning, afternoo
 
 ## Connector API
 
-The proposed `operations-cases` Edge Function accepts only POST requests authenticated with the existing Vault-backed `x-internal-function-token`. Supported actions are `list_open_cases`, `create_or_get_case`, `append_event` and `update_status`. The SQL RPCs are SECURITY INVOKER and EXECUTE is restricted to `service_role`; the Edge Function validates the internal token before using its service-role client. Message bodies are not persisted. Duplicate event IDs are ignored. A user reply event reopens a closed/verified/awaiting-user case for investigation.
+The proposed `operations-cases` Edge Function accepts only POST requests authenticated with the existing Vault-backed `x-internal-function-token`. Supported actions are `list_open_cases`, `create_or_get_case`, `append_event` and `update_status`. The SQL RPCs are SECURITY INVOKER and EXECUTE is restricted to `service_role`; the Edge Function validates the internal token before using its service-role client. Message bodies are not persisted. Duplicate upstream event IDs and Gmail message IDs are ignored. Status changes are written into the event history. A user reply event reopens a closed/verified/awaiting-user case for investigation.
 
 ## Deployment and integration
 
