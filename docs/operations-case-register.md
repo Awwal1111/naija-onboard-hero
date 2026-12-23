@@ -27,7 +27,7 @@ Persist support and platform-health cases across the scheduled morning, afternoo
 - `awaiting_user`: a specific answer or action is required from the user.
 - `in_progress`: an approved action/fix is underway.
 - `fixed_pending_verification`: change made, but not yet proven.
-- `fixed_verified`: evidence confirms the issue is fixed.
+- `fixed_verified`: evidence confirms the issue is fixed; a `verification` event is required before this status is accepted.
 - `escalated_owner`: owner decision/approval required.
 - `closed`: no further action currently required; reopen on relevant new contact.
 
@@ -42,7 +42,7 @@ Persist support and platform-health cases across the scheduled morning, afternoo
 
 ## Connector API
 
-The proposed `operations-cases` Edge Function accepts only POST requests authenticated with the existing Vault-backed `x-internal-function-token`. Supported actions are `list_open_cases`, `create_or_get_case`, `append_event` and `update_status`. The SQL RPCs are SECURITY INVOKER and EXECUTE is restricted to `service_role`; the Edge Function validates the internal token before using its service-role client. Message bodies are not persisted. Duplicate upstream event IDs and Gmail message IDs are ignored. Status changes are written into the event history. A user reply event reopens a closed/verified/awaiting-user case for investigation.
+The proposed `operations-cases` Edge Function accepts only POST requests authenticated with the existing Vault-backed `x-internal-function-token`. Supported actions are `list_open_cases`, `create_or_get_case`, `append_event` and `update_status`. The SQL RPCs are SECURITY INVOKER and EXECUTE is restricted to `service_role`; the Edge Function validates the internal token before using its service-role client. Message bodies are not persisted. Duplicate upstream event IDs and Gmail message IDs are ignored. Status changes are written into the event history, and a case cannot be marked `fixed_verified` without a verification event. The endpoint caps request bodies and list limits. A user reply event reopens a closed/verified/awaiting-user case for investigation.
 
 ## Deployment and integration
 
