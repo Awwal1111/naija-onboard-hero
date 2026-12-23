@@ -228,7 +228,7 @@ create or replace function public.operations_case_update_status(
 language plpgsql
 security invoker
 set search_path = public, private, pg_temp
-as $
+as $;
 declare
   v_previous_status text;
 begin
