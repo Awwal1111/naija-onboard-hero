@@ -5,10 +5,20 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const hex = (bytes: Uint8Array) => Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
 
+function readEncryptionKeyBytes(): Uint8Array | null {
+  try {
+    const raw = Deno.env.get("ADS_TOKEN_ENCRYPTION_KEY") || "";
+    if (!raw) return null;
+    const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+    return bytes.length === 32 ? bytes : null;
+  } catch {
+    return null;
+  }
+}
+
 async function encryptToken(token: string) {
-  const raw = Deno.env.get("ADS_TOKEN_ENCRYPTION_KEY") || "";
-  const keyBytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
-  if (keyBytes.length !== 32) throw new Error("ADS_TOKEN_ENCRYPTION_KEY must be a base64-encoded 32-byte key");
+  const keyBytes = readEncryptionKeyBytes();
+  if (!keyBytes) throw new Error("ADS_TOKEN_ENCRYPTION_KEY must be a valid base64-encoded 32-byte key");
   const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(token));
@@ -85,7 +95,7 @@ Deno.serve(async (req) => {
       // Expose readiness booleans only. Never return secret values to the browser.
       configuration: {
         googleOAuth: !!Deno.env.get("GOOGLE_ADS_CLIENT_ID") && !!Deno.env.get("GOOGLE_ADS_CLIENT_SECRET"),
-        tokenEncryption: !!Deno.env.get("ADS_TOKEN_ENCRYPTION_KEY"),
+        tokenEncryption: !!readEncryptionKeyBytes(),
         googleDeveloperToken: !!Deno.env.get("GOOGLE_ADS_DEVELOPER_TOKEN"),
       },
     });

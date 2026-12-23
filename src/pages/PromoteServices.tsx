@@ -173,7 +173,7 @@ const PromoteServices = () => {
             {destination === "choose" && (
               <section className="space-y-4">
                 <div className="space-y-1"><h2 className="text-xl font-bold">Where should people see your gig?</h2><p className="text-sm text-muted-foreground">Choose a promotion channel. You will see a preview and the cost before confirming anything.</p></div>
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   <button type="button" onClick={() => setDestination("marketplace")} className="group text-left rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <Card className="h-full overflow-hidden transition-all group-hover:border-primary group-hover:shadow-md">
                       <div className="relative flex h-44 items-center justify-center overflow-hidden bg-gradient-to-br from-emerald-100 via-teal-50 to-background p-4 dark:from-emerald-950 dark:via-teal-950">
@@ -214,6 +214,21 @@ const PromoteServices = () => {
                       </CardContent>
                     </Card>
                   </button>
+                  <Card className="h-full overflow-hidden border-dashed">
+                    <div className="flex h-44 items-center justify-center bg-muted/40 p-4">
+                      <div className="w-full max-w-xs rounded-xl border bg-card p-4 text-center shadow-sm">
+                        <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-muted"><Megaphone className="h-5 w-5 text-muted-foreground" /></div>
+                        <p className="font-semibold">Facebook & Instagram</p>
+                        <Badge variant="outline" className="mt-2">Coming soon</Badge>
+                        <p className="mt-2 text-xs text-muted-foreground">Meta advertising will be added after the Google-first flow is ready.</p>
+                      </div>
+                    </div>
+                    <CardHeader className="space-y-2">
+                      <div className="flex items-center justify-between"><CardTitle className="text-lg">On Facebook & Instagram</CardTitle><Badge variant="outline">Coming soon</Badge></div>
+                      <CardDescription>Meta campaign creation and publishing are not available yet.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="pt-0"><Button className="w-full" variant="outline" disabled>Coming soon</Button></CardContent>
+                  </Card>
                 </div>
                 <p className="text-center text-xs text-muted-foreground">Previews are illustrative. Actual placement and reach depend on relevance, availability and the advertising platform.</p>
               </section>
@@ -235,7 +250,7 @@ const PromoteServices = () => {
               <section className="space-y-4">
                 <div className="flex items-center gap-3"><div className="rounded-xl bg-blue-500/10 p-3"><Chrome className="h-6 w-6 text-blue-500" /></div><div><h2 className="text-xl font-bold">Promote on Google</h2><p className="text-sm text-muted-foreground">Prepare an advert that sends interested people to your gig.</p></div></div>
                 <Card><CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                  <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><p className="font-semibold">Google Ads account</p>{googleConnected ? <Badge><ShieldCheck className="mr-1 h-3 w-3" />Connected</Badge> : <Badge variant="secondary">Not connected</Badge>}</div><p className="mt-1 text-xs text-muted-foreground">Google bills your own advertising account. NaijaLancers does not collect this advertising budget.</p></div>
+                  <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><p className="font-semibold">Google Ads access</p>{googleConnected ? <Badge><ShieldCheck className="mr-1 h-3 w-3" />Linked</Badge> : <Badge variant="secondary">Not linked</Badge>}</div><p className="mt-1 text-xs text-muted-foreground">This links Google Ads API access. Campaign creation, account selection and publishing are not enabled yet; no advertising budget is charged here.</p></div>
                   {!googleConnected && <Button onClick={connectGoogle} disabled={!!connecting || !googleConfiguration.googleOAuth || !googleConfiguration.tokenEncryption}>{connecting === "google" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Chrome className="mr-2 h-4 w-4" />}Connect Google Ads</Button>}
                   {!googleConfiguration.googleOAuth || !googleConfiguration.tokenEncryption ? <div className="w-full rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">Google connection setup is incomplete. The site administrator must configure the Google OAuth client ID, client secret and 32-byte token encryption key in Supabase Edge Function secrets. Secret values are never shown here.</div> : !googleConfiguration.googleDeveloperToken ? <div className="w-full rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">Account linking can be tested, but publishing through the Google Ads API remains unavailable until the administrator configures an approved Google Ads developer token.</div> : null}
                 </CardContent></Card>
