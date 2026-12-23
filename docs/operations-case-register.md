@@ -33,7 +33,7 @@ Persist support and platform-health cases across the scheduled morning, afternoo
 
 ## Privacy and authorization
 
-- Keep both tables in the non-exposed `private` schema.
+- Keep all operations register tables in the non-exposed `private` schema.
 - No grants to `anon` or `authenticated`; service-role access is for a trusted server-side operations interface only. The event log is insert/read-only to the service role; case and thread records receive only the write privileges their RPCs need.
 - Never place service-role keys or internal tokens in browser code, repository files, email, or logs.
 - Store concise summaries, case IDs and Gmail message/thread IDs, not full mailbox contents or unrelated private messages.
