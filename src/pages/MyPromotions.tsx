@@ -18,7 +18,7 @@ const MyPromotions = () => {
   const [gigs,setGigs] = useState<Gig[]>([]);
   const [posts,setPosts] = useState<Post[]>([]);
   const [jobs,setJobs] = useState<JobPost[]>([]);
-  const [drafts,setDrafts = useState<Draft[]>([]);
+  const [drafts,setDrafts] = useState<Draft[]>([]);
   const [expert,setExpert] = useState<{is_boosted:boolean;boost_expires_at:string|null;is_expert:boolean;verification_status:string}|null>(null);
   const [loading,setLoading] = useState(true);
   const [errors,setErrors] = useState<string[]>([]);
