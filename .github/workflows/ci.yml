@@ -46,4 +46,4 @@ jobs:
       env:
         DATABASE_URL: postgresql://postgres:postgres@localhost:5432/naija_test
       run: |
-        psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/promotion_targeting_setup.sql -f supabase/pending/20261222_promotion_targeting_atomic_delivery.sql -f supabase/migrations/20261222090000_add_job_post_boost.sql -f supabase/tests/promotion_targeting_assertions.sql -f supabase/tests/job_post_boost_assertions.sql
+        psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/promotion_targeting_setup.sql -f supabase/pending/20261222_promotion_targeting_atomic_delivery.sql -f supabase/migrations/20261223010715_add_job_post_boost.sql -f supabase/tests/promotion_targeting_assertions.sql -f supabase/tests/job_post_boost_assertions.sql
