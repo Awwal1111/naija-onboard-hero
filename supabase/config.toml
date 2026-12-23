@@ -253,3 +253,7 @@ verify_jwt = true
 # authenticated POST requests itself before starting or checking a connection.
 [functions.ads-oauth]
 verify_jwt = false
+
+# Internal-only operations API; handler validates the Vault-backed internal token.
+[functions.operations-cases]
+verify_jwt = false
