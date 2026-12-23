@@ -1,0 +1,44 @@
+# NaijaLancers Operations Case Register
+
+## Purpose
+
+Persist support and platform-health cases across the scheduled morning, afternoon and evening operations checks. This is internal-only support infrastructure; it is not a replacement for the existing user-facing `public.support_tickets` workflow.
+
+## Data model
+
+- `private.operations_cases`: one record per distinct issue.
+- `private.operations_case_events`: append-only timeline of investigation, user replies, email actions, fixes, verification and escalation.
+- Existing `public.support_tickets` rows can be linked through `support_ticket_id`; do not duplicate their full descriptions into the internal register.
+
+## Returning users and follow-up messages
+
+1. Replies in the same Gmail conversation are matched by the exact `gmail_thread_id` and appended as `user_message` events to the existing case.
+2. Record each Gmail message ID as an event-level deduplication key (or a deterministic external event ID) so the same reply is not processed twice.
+3. A case remains open while the user is asking questions or while work/verification remains outstanding. A sent email is not a resolution.
+4. If a user sends a new Gmail thread, match it to a known support ticket/user only when the identity and issue relationship are clear. If ambiguous, create a new unlinked case or flag for owner review; never merge cases based only on a display name.
+5. If a closed case receives a new message about the same unresolved issue, reopen it and add an event. If it is a different issue, create a separate case and optionally link it in event metadata.
+6. A user message that describes a different feature/problem must not be forced into an existing case merely because the sender is the same.
+
+## Status rules
+
+- `new`: discovered, not yet investigated.
+- `investigating`: evidence is being gathered.
+- `awaiting_user`: a specific answer or action is required from the user.
+- `in_progress`: an approved action/fix is underway.
+- `fixed_pending_verification`: change made, but not yet proven.
+- `fixed_verified`: evidence confirms the issue is fixed.
+- `escalated_owner`: owner decision/approval required.
+- `closed`: no further action currently required; reopen on relevant new contact.
+
+## Privacy and authorization
+
+- Keep both tables in the non-exposed `private` schema.
+- No grants to `anon` or `authenticated`; service-role access is for a trusted server-side operations interface only.
+- Never place service-role keys or internal tokens in browser code, repository files, email, or logs.
+- Store concise summaries, case IDs and Gmail message/thread IDs, not full mailbox contents or unrelated private messages.
+- Do not store passwords, secrets, payment credentials, full identity documents, or unnecessary financial details.
+- Financial, account deletion, security/permission, identity-verification and other high-impact cases are metadata-only escalations requiring owner approval.
+
+## Deployment and integration
+
+This PR is a schema-and-contract proposal only. Do not apply the migration to production or deploy an Edge Function until the owner reviews the integration and its authentication model. The next implementation step is a server-side operations endpoint that validates the existing Vault-backed internal token, reads/writes only these private tables, and exposes narrowly scoped actions (find/create case, append event, list open cases, update status). The scheduled checks must call that endpoint and persist Gmail thread/message IDs. The schedules are not considered integrated until a test case survives separate invocations and a duplicate Gmail message is ignored.
