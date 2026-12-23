@@ -58,6 +58,7 @@ CREATE TABLE public.jobs_services (
   status text,
   created_at timestamptz DEFAULT now(),
   boost_amount numeric DEFAULT 0,
+  boosted_at timestamptz,
   average_rating numeric,
   review_count integer
 );
