@@ -19,6 +19,7 @@ CREATE TABLE public.profiles (
   user_mode text,
   state_name text,
   lga_name text,
+  area text,
   full_name text,
   profile_picture_url text,
   average_rating numeric,
