@@ -239,6 +239,16 @@ begin
     raise exception 'Invalid operations case status' using errcode = '22023';
   end if;
 
+  if p_status = 'fixed_verified' and not exists (
+    select 1
+    from private.operations_case_events
+    where case_id = p_case_id
+      and event_type = 'verification'
+  ) then
+    raise exception 'A verification event is required before marking a case fixed_verified'
+      using errcode = '22023';
+  end if;
+
   select status into v_previous_status
   from private.operations_cases
   where id = p_case_id
