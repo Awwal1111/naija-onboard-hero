@@ -33,6 +33,9 @@ export const GigBoostDialog: React.FC<GigBoostDialogProps> = ({
   const { toast } = useToast();
   const [amount, setAmount] = useState('500');
   const [loading, setLoading] = useState(false);
+  const [audience, setAudience] = useState('smart');
+  const [targetState, setTargetState] = useState('');
+  const [targetLga, setTargetLga] = useState('');
 
   const parsedAmount = parseFloat(amount) || 0;
   const isValidAmount = parsedAmount >= MIN_BOOST && parsedAmount <= MAX_BOOST;
@@ -48,6 +51,10 @@ export const GigBoostDialog: React.FC<GigBoostDialogProps> = ({
       const { data, error } = await supabase.rpc('boost_gig' as any, {
         p_gig_id: gigId,
         p_amount: parsedAmount,
+        p_audience_mode: audience === 'smart' && !targetState.trim() && !targetLga.trim() ? 'smart' : 'custom',
+        p_target_user_modes: audience === 'clients' ? ['client'] : audience === 'freelancers' ? ['freelancer'] : audience === 'everyone' ? ['client', 'freelancer'] : [],
+        p_state: targetState.trim() || null,
+        p_lga: targetLga.trim() || null,
       });
 
       if (error) throw error;
@@ -133,6 +140,42 @@ export const GigBoostDialog: React.FC<GigBoostDialogProps> = ({
               Minimum ₦{MIN_BOOST.toLocaleString()} — No expiration
             </p>
           </div>
+
+          {/* Audience targeting */}
+          <Card className="space-y-3 p-3">
+            <div>
+              <label className="text-sm font-medium">Who should see this gig?</label>
+              <p className="text-xs text-muted-foreground mt-1">Smart audience is recommended if you are unsure.</p>
+            </div>
+            <select
+              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+              value={audience}
+              onChange={(e) => setAudience(e.target.value)}
+              disabled={loading}
+            >
+              <option value="smart">Smart audience (recommended)</option>
+              <option value="clients">Clients</option>
+              <option value="freelancers">Freelancers / professionals</option>
+              <option value="everyone">Everyone (clients and freelancers)</option>
+            </select>
+            <div className="grid grid-cols-2 gap-2">
+              <Input
+                value={targetState}
+                onChange={(e) => setTargetState(e.target.value)}
+                placeholder="State (optional)"
+                disabled={loading}
+              />
+              <Input
+                value={targetLga}
+                onChange={(e) => setTargetLga(e.target.value)}
+                placeholder="LGA (optional)"
+                disabled={loading}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Placement: Work / gig discovery. State and LGA narrow the audience.
+            </p>
+          </Card>
 
           {/* How it works */}
           <Card className="p-4 bg-primary/5 border-primary/20">

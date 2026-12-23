@@ -9,6 +9,20 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: naija_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d naija_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
 
     steps:
     - uses: actions/checkout@v4
@@ -26,3 +40,10 @@ jobs:
       continue-on-error: true
     - name: Build
       run: npm run build
+    - name: Install PostgreSQL client
+      run: sudo apt-get update && sudo apt-get install -y postgresql-client
+    - name: Test promotion targeting SQL in disposable PostgreSQL
+      env:
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/naija_test
+      run: |
+        psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/promotion_targeting_setup.sql -f supabase/pending/20261222_promotion_targeting_atomic_delivery.sql -f supabase/tests/promotion_targeting_assertions.sql

@@ -1,0 +1,8 @@
+-- SUPERSEDED — DO NOT APPLY.
+-- The authoritative staged implementation is:
+-- supabase/pending/20261222_promotion_targeting_atomic_delivery.sql
+--
+-- This placeholder remains only so earlier PR references do not point to a
+-- second, incompatible table definition. The authoritative file creates the
+-- owner-private targeting table, extends wallet RPCs atomically, and updates
+-- Home feed / gig discovery delivery in one reviewed SQL change.
