@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, MapPin, Calendar, Briefcase, DollarSign, Clock, Users, ExternalLink, Building2, FileText, Mail, MessageCircle, CheckCircle, XCircle, Download } from "lucide-react";
+import { ArrowLeft, MapPin, Calendar, Briefcase, DollarSign, Clock, Users, ExternalLink, Building2, FileText, Mail, MessageCircle, CheckCircle, XCircle, Download, Rocket } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -25,6 +25,10 @@ export default function JobDetail() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [applyOpen, setApplyOpen] = useState(false);
+  const [jobBoostOpen, setJobBoostOpen] = useState(false);
+  const [jobBoostAmount, setJobBoostAmount] = useState("200");
+  const [jobBoostDuration, setJobBoostDuration] = useState("7");
+  const [jobBoosting, setJobBoosting] = useState(false);
   const [hireApplicant, setHireApplicant] = useState<any>(null);
   const [applicationData, setApplicationData] = useState({
     cover_letter: "",
@@ -91,6 +95,35 @@ export default function JobDetail() {
     isDeadlinePassed ||
     job.moderation_status !== "approved"
   );
+
+  const handleJobBoost = async () => {
+    if (!job || !isOwner) return;
+    const amount = Number(jobBoostAmount);
+    const duration = Number(jobBoostDuration);
+    if (!Number.isFinite(amount) || amount < 200 || amount > 1000000 || Math.round(amount * 100) !== amount * 100) {
+      toast({ title: "Check boost amount", description: "Enter an amount from ₦200 to ₦1,000,000, up to 2 decimal places.", variant: "destructive" });
+      return;
+    }
+    if (![1, 7, 30].includes(duration)) {
+      toast({ title: "Choose a valid duration", description: "Select 1, 7 or 30 days.", variant: "destructive" });
+      return;
+    }
+    setJobBoosting(true);
+    const { data, error } = await (supabase as any).rpc("boost_job_post", {
+      p_job_post_id: job.id,
+      p_amount: amount,
+      p_duration_days: duration,
+    });
+    setJobBoosting(false);
+    if (error || !(data as any)?.success) {
+      toast({ title: "Job boost failed", description: error?.message || (data as any)?.error || "The boost could not be completed.", variant: "destructive" });
+      return;
+    }
+    toast({ title: "Job promotion activated", description: `₦${amount.toLocaleString("en-NG")} was deducted from your NaijaLancers wallet. Your job is promoted for ${duration} day(s).` });
+    setJobBoostOpen(false);
+    await queryClient.invalidateQueries({ queryKey: ["job", id] });
+    await queryClient.invalidateQueries({ queryKey: ["personalized-job-posts"] });
+  };
 
   const { data: applications, refetch: refetchApplications } = useQuery({
     queryKey: ["job-applications", id],
@@ -448,9 +481,20 @@ export default function JobDetail() {
             <Card className="p-6 sticky top-6">
               <div className="space-y-4">
                 {isOwner ? (
-                  <div className="text-center p-4 bg-primary/5 rounded-lg">
-                    <p className="font-semibold mb-1">Your Job Post</p>
-                    <p className="text-xs text-muted-foreground">{applications?.length || 0} application(s) received</p>
+                  <div className="space-y-3">
+                    <div className="text-center p-4 bg-primary/5 rounded-lg">
+                      <p className="font-semibold mb-1">Your Job Post</p>
+                      <p className="text-xs text-muted-foreground">{applications?.length || 0} application(s) received</p>
+                    </div>
+                    {(job as any).boost_expires_at && new Date((job as any).boost_expires_at) > new Date() && (
+                      <Badge variant="secondary" className="w-full justify-center py-2">Promoted until {format(new Date((job as any).boost_expires_at), "PPP")}</Badge>
+                    )}
+                    {job.status === "open" && job.moderation_status === "approved" ? (
+                      <Button className="w-full" onClick={() => setJobBoostOpen(true)}><Rocket className="mr-2 h-4 w-4" />Promote this job</Button>
+                    ) : (
+                      <p className="text-xs text-muted-foreground text-center">Only open, moderation-approved job posts can be promoted.</p>
+                    )}
+                    <p className="text-xs text-muted-foreground text-center">Your wallet is charged only after you confirm the amount and duration.</p>
                   </div>
                 ) : hasApplied ? (
                   <div className="text-center p-4 bg-muted rounded-lg">
@@ -529,6 +573,41 @@ export default function JobDetail() {
           initialTotal={Number(hireApplicant.proposed_rate || job.budget_max || job.budget_min || 0)}
         />
       )}
+
+      <Dialog open={jobBoostOpen} onOpenChange={setJobBoostOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Promote “{job.title}”</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="rounded-lg border bg-muted/40 p-3 space-y-1">
+              <p className="text-sm font-medium">More visibility in job discovery</p>
+              <p className="text-xs text-muted-foreground">Active paid boosts receive ranking priority in the NaijaLancers job list. Priority ends automatically when the selected duration expires.</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="job-boost-amount">Boost amount (NGN)</Label>
+              <Input id="job-boost-amount" type="number" min="200" max="1000000" step="0.01" value={jobBoostAmount} onChange={(event) => setJobBoostAmount(event.target.value)} />
+              <p className="text-xs text-muted-foreground">Minimum ₦200. Maximum ₦1,000,000.</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="job-boost-duration">Promotion duration</Label>
+              <select id="job-boost-duration" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={jobBoostDuration} onChange={(event) => setJobBoostDuration(event.target.value)}>
+                <option value="1">1 day</option>
+                <option value="7">7 days</option>
+                <option value="30">30 days</option>
+              </select>
+            </div>
+            <div className="rounded-lg border p-3 flex items-center justify-between gap-3">
+              <span className="text-sm text-muted-foreground">Total wallet charge</span>
+              <span className="text-lg font-bold">₦{(Number(jobBoostAmount) || 0).toLocaleString("en-NG")}</span>
+            </div>
+            <Button className="w-full" onClick={handleJobBoost} disabled={jobBoosting}>
+              {jobBoosting ? "Processing..." : `Confirm and pay ₦${(Number(jobBoostAmount) || 0).toLocaleString("en-NG")}`}
+            </Button>
+            <p className="text-xs text-muted-foreground text-center">The server checks your wallet balance and job ownership before charging. Rejected requests do not deduct money.</p>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={applyOpen} onOpenChange={setApplyOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
