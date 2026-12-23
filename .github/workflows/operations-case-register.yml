@@ -1,6 +1,13 @@
 name: Operations Case Register SQL Tests
 
 on:
+  push:
+    branches:
+      - "feat/naijalancers-operations-case-register"
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/operations_case_register_assertions.sql"
+      - ".github/workflows/operations-case-register.yml"
   pull_request:
     paths:
       - "supabase/migrations/**"
