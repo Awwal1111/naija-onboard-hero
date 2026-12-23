@@ -59,11 +59,21 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const body = await req.json() as Json;
+    const rawBody = await req.text();
+    if (rawBody.length > 16000) return response({ error: "Request body too large" }, 413);
+    const parsed: unknown = JSON.parse(rawBody);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return response({ error: "Request body must be a JSON object" }, 400);
+    }
+    const body = parsed as Json;
     const action = requiredString(body.action, "action", 40);
 
     if (action === "list_open_cases") {
-      const limit = typeof body.limit === "number" ? body.limit : 100;
+      const requestedLimit = body.limit === undefined ? 100 : body.limit;
+      if (typeof requestedLimit !== "number" || !Number.isInteger(requestedLimit)) {
+        throw new Error("Invalid limit");
+      }
+      const limit = Math.max(1, Math.min(requestedLimit, 250));
       const { data, error } = await client.rpc("operations_case_list_open", { p_limit: limit });
       if (error) throw error;
       return response({ cases: data ?? [] });
