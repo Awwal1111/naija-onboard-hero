@@ -297,9 +297,10 @@ BEGIN
     RAISE EXCEPTION 'Not authorized to request another user feed' USING ERRCODE = '42501';
   END IF;
 
-  SELECT user_mode, state_name, lga_name
+  SELECT viewer_profile.user_mode, viewer_profile.state_name, viewer_profile.lga_name
     INTO v_viewer_mode, v_viewer_state, v_viewer_lga
-  FROM public.profiles WHERE user_id = p_user_id;
+  FROM public.profiles AS viewer_profile
+  WHERE viewer_profile.user_id = p_user_id;
 
   RETURN QUERY
   WITH recent AS (
