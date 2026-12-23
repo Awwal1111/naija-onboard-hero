@@ -40,9 +40,11 @@ begin
     raise exception 'Initial event was not inserted';
   end if;
 
-  update private.operations_cases
-  set status = 'awaiting_user', last_activity_at = now()
-  where id = v_case_id;
+  if public.operations_case_update_status(
+    v_case_id, 'awaiting_user', 'Wait for the user reply', null
+  ) is not true then
+    raise exception 'Status update was not applied';
+  end if;
 
   if public.operations_case_append_event(
     v_case_id, 'user_message', 'user', 'Test user follow-up',
@@ -53,7 +55,7 @@ begin
 
   if public.operations_case_append_event(
     v_case_id, 'user_message', 'user', 'Duplicate user follow-up',
-    'gmail-msg-test-002', 'test-event-002', '{}'::jsonb
+    'gmail-msg-test-002', 'different-upstream-event-id', '{}'::jsonb
   ) is not false then
     raise exception 'Duplicate external event was not ignored';
   end if;
@@ -62,8 +64,8 @@ begin
   from private.operations_case_events e
   where e.case_id = v_case_id;
 
-  if v_event_count <> 2 then
-    raise exception 'Case event history assertion failed: expected 2, got %', v_event_count;
+  if v_event_count <> 3 then
+    raise exception 'Case event history assertion failed: expected 3 (created, status change, reply), got %', v_event_count;
   end if;
 
   if (select status from private.operations_cases where id = v_case_id) <> 'investigating' then
