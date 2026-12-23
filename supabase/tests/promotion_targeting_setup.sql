@@ -22,6 +22,10 @@ CREATE TABLE public.profiles (
   area text,
   full_name text,
   profile_picture_url text,
+  profession text,
+  email_verified boolean DEFAULT false,
+  phone_verified boolean DEFAULT false,
+  face_verified boolean DEFAULT false,
   average_rating numeric,
   is_expert boolean DEFAULT false,
   is_premium boolean DEFAULT false,
@@ -64,13 +68,38 @@ CREATE TABLE public.jobs_services (
   review_count integer
 );
 
+CREATE TABLE public.job_posts (
+  id uuid PRIMARY KEY,
+  user_id uuid NOT NULL,
+  title text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  company_name text,
+  location text,
+  budget_min numeric,
+  budget_max numeric,
+  job_type text,
+  experience_level text,
+  required_skills text[],
+  is_remote boolean DEFAULT false,
+  application_deadline timestamptz,
+  applications_count integer DEFAULT 0,
+  views_count integer DEFAULT 0,
+  status text DEFAULT 'open',
+  moderation_status text NOT NULL DEFAULT 'pending',
+  featured boolean DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE public.wallet_transactions (
   id bigserial PRIMARY KEY,
   user_id uuid NOT NULL,
+  currency text NOT NULL DEFAULT 'NGN',
   kind text,
   amount numeric,
   status text,
-  reference text
+  reference text,
+  metadata jsonb
 );
 
 CREATE TABLE public.connections (user1_id uuid, user2_id uuid);
