@@ -5,34 +5,54 @@ begin;
 do $$
 declare
   v_case_id uuid;
+  v_same_case_id uuid;
   v_event_count integer;
 begin
-  insert into private.operations_cases
-    (feature_key, issue_fingerprint, summary, source, gmail_thread_id)
-  values
-    ('onboarding', 'test-user-onboarding-stuck', 'Test case for persistence', 'test', 'gmail-thread-test-001')
-  returning id into v_case_id;
+  v_case_id := public.operations_case_create_or_get(
+    null, null, 'onboarding', 'test-user-onboarding-stuck',
+    'Test case for persistence', 'test', 'gmail-thread-test-001'
+  );
 
-  insert into private.operations_case_events
-    (case_id, event_type, actor_type, summary, gmail_message_id, external_event_id)
-  values
-    (v_case_id, 'case_created', 'system', 'Created test case', 'gmail-msg-test-001', 'test-event-001');
+  -- A new Gmail conversation about the same active issue should attach to
+  -- the same case while preserving its own thread ID.
+  v_same_case_id := public.operations_case_create_or_get(
+    null, null, 'onboarding', 'test-user-onboarding-stuck',
+    'Follow-up conversation', 'gmail', 'gmail-thread-test-002'
+  );
 
-  if not exists (
-    select 1 from private.operations_cases c
-    where c.id = v_case_id and c.gmail_thread_id = 'gmail-thread-test-001'
-  ) then
-    raise exception 'Case persistence assertion failed';
+  if v_case_id <> v_same_case_id then
+    raise exception 'Different Gmail threads for the same active issue did not link to one case';
+  end if;
+
+  if (select count(*) from private.operations_case_threads where case_id = v_case_id) <> 2 then
+    raise exception 'Both Gmail thread mappings were not persisted';
+  end if;
+
+  if public.operations_case_append_event(
+    v_case_id, 'case_created', 'system', 'Created test case',
+    'gmail-msg-test-001', 'test-event-001', '{}'::jsonb
+  ) is not true then
+    raise exception 'Initial event was not inserted';
   end if;
 
   update private.operations_cases
   set status = 'awaiting_user', last_activity_at = now()
   where id = v_case_id;
 
-  insert into private.operations_case_events
-    (case_id, event_type, actor_type, summary, gmail_message_id, external_event_id)
-  values
-    (v_case_id, 'user_message', 'user', 'Test user follow-up', 'gmail-msg-test-002', 'test-event-002');
+  if public.operations_case_append_event(
+    v_case_id, 'user_message', 'user', 'Test user follow-up',
+    'gmail-msg-test-002', 'test-event-002', '{}'::jsonb
+  ) is not true then
+    raise exception 'User follow-up event was not inserted';
+  end if;
+
+  -- Reprocessing the same Gmail event must be idempotent.
+  if public.operations_case_append_event(
+    v_case_id, 'user_message', 'user', 'Duplicate user follow-up',
+    'gmail-msg-test-002', 'test-event-002', '{}'::jsonb
+  ) is not false then
+    raise exception 'Duplicate external event was not ignored';
+  end if;
 
   select count(*) into v_event_count
   from private.operations_case_events e
@@ -40,6 +60,10 @@ begin
 
   if v_event_count <> 2 then
     raise exception 'Case event history assertion failed: expected 2, got %', v_event_count;
+  end if;
+
+  if (select status from private.operations_cases where id = v_case_id) <> 'investigating' then
+    raise exception 'New user reply did not reopen/advance the case';
   end if;
 end $$;
 
