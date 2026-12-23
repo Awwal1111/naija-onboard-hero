@@ -366,7 +366,9 @@ begin
 end;
 $$;
 
-create or replace function public.operations_case_list_open(p_limit integer default 100)
+drop function public.operations_case_list_open(integer);
+
+create function public.operations_case_list_open(p_limit integer default 100)
 returns setof jsonb
 language sql
 stable
@@ -379,3 +381,6 @@ as $$
   order by c.last_activity_at desc
   limit greatest(1, least(coalesce(p_limit, 100), 250));
 $$;
+
+revoke all on function public.operations_case_list_open(integer) from public, anon, authenticated;
+grant execute on function public.operations_case_list_open(integer) to service_role;
