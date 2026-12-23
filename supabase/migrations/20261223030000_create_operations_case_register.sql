@@ -264,3 +264,118 @@ grant execute on function public.operations_case_create_or_get(uuid,uuid,text,te
 grant execute on function public.operations_case_append_event(uuid,text,text,text,text,text,jsonb) to service_role;
 grant execute on function public.operations_case_update_status(uuid,text,text,timestamptz) to service_role;
 grant execute on function public.operations_case_list_open(integer) to service_role;
+
+
+-- One case may span multiple Gmail conversations. Keep every thread mapping,
+-- rather than losing correlation when a user starts a fresh email thread.
+create table if not exists private.operations_case_threads (
+  gmail_thread_id text primary key,
+  case_id uuid not null references private.operations_cases(id) on delete cascade,
+  last_gmail_message_id text,
+  last_activity_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  constraint operations_case_threads_thread_nonempty check (length(btrim(gmail_thread_id)) > 0)
+);
+
+create index if not exists operations_case_threads_case_idx
+  on private.operations_case_threads (case_id, last_activity_at desc);
+
+alter table private.operations_case_threads enable row level security;
+revoke all on private.operations_case_threads from public, anon, authenticated;
+grant select, insert, update, delete on private.operations_case_threads to service_role;
+
+create or replace function public.operations_case_create_or_get(
+  p_user_id uuid,
+  p_support_ticket_id uuid,
+  p_feature_key text,
+  p_issue_fingerprint text,
+  p_summary text,
+  p_source text,
+  p_gmail_thread_id text
+) returns uuid
+language plpgsql
+security invoker
+set search_path = public, private, pg_temp
+as $$
+declare
+  v_case_id uuid;
+begin
+  if nullif(btrim(p_feature_key), '') is null
+     or nullif(btrim(p_summary), '') is null then
+    raise exception 'feature_key and summary are required' using errcode = '22023';
+  end if;
+
+  if p_gmail_thread_id is not null then
+    select case_id into v_case_id
+    from private.operations_case_threads
+    where gmail_thread_id = p_gmail_thread_id;
+    if v_case_id is null then
+      select id into v_case_id from private.operations_cases
+      where gmail_thread_id = p_gmail_thread_id;
+    end if;
+    if v_case_id is not null then return v_case_id; end if;
+  end if;
+
+  if p_user_id is not null and p_issue_fingerprint is not null then
+    select id into v_case_id
+    from private.operations_cases
+    where user_id = p_user_id
+      and feature_key = p_feature_key
+      and issue_fingerprint = p_issue_fingerprint
+      and status not in ('fixed_verified','closed')
+    order by last_activity_at desc
+    limit 1;
+  end if;
+
+  if v_case_id is null then
+    insert into private.operations_cases
+      (user_id, support_ticket_id, feature_key, issue_fingerprint, summary, source, gmail_thread_id)
+    values
+      (p_user_id, p_support_ticket_id, btrim(p_feature_key), p_issue_fingerprint,
+       btrim(p_summary), coalesce(nullif(btrim(p_source), ''), 'platform_review'), p_gmail_thread_id)
+    on conflict do nothing
+    returning id into v_case_id;
+
+    if v_case_id is null and p_gmail_thread_id is not null then
+      select case_id into v_case_id from private.operations_case_threads
+      where gmail_thread_id = p_gmail_thread_id;
+      if v_case_id is null then
+        select id into v_case_id from private.operations_cases where gmail_thread_id = p_gmail_thread_id;
+      end if;
+    end if;
+    if v_case_id is null and p_user_id is not null and p_issue_fingerprint is not null then
+      select id into v_case_id from private.operations_cases
+      where user_id = p_user_id and feature_key = p_feature_key
+        and issue_fingerprint = p_issue_fingerprint
+        and status not in ('fixed_verified','closed')
+      order by last_activity_at desc limit 1;
+    end if;
+  end if;
+
+  if v_case_id is null then
+    raise exception 'Could not create or locate operations case';
+  end if;
+
+  if p_gmail_thread_id is not null then
+    insert into private.operations_case_threads (gmail_thread_id, case_id)
+    values (p_gmail_thread_id, v_case_id)
+    on conflict (gmail_thread_id) do nothing;
+  end if;
+
+  return v_case_id;
+end;
+$$;
+
+create or replace function public.operations_case_list_open(p_limit integer default 100)
+returns setof jsonb
+language sql
+stable
+security invoker
+set search_path = public, private, pg_temp
+as $$
+  select to_jsonb(c)
+  from private.operations_cases c
+  where c.status not in ('fixed_verified','closed')
+  order by c.last_activity_at desc
+  limit greatest(1, least(coalesce(p_limit, 100), 250));
+$$;
