@@ -40,6 +40,7 @@ BEGIN
   END IF;
 
   IF (SELECT boost_amount FROM public.job_posts WHERE id='30000000-0000-0000-0000-000000000001') <> 200
+     OR (SELECT boost_expires_at FROM public.job_posts WHERE id='30000000-0000-0000-0000-000000000001') IS NULL
      OR (SELECT boost_expires_at FROM public.job_posts WHERE id='30000000-0000-0000-0000-000000000001') < now() + interval '6 days' THEN
     RAISE EXCEPTION 'Job boost amount or expiry was not saved';
   END IF;
