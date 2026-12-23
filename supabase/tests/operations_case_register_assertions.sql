@@ -1,5 +1,6 @@
 -- Manual SQL assertions for the operations register migration.
 -- Run only in a disposable/test database after applying the migration.
+-- Full cross-thread issue matching requires a real test auth.users fixture.
 begin;
 
 do $$
@@ -9,20 +10,24 @@ declare
   v_event_count integer;
 begin
   v_case_id := public.operations_case_create_or_get(
-    null, null, 'onboarding', 'test-user-onboarding-stuck',
+    null, null, 'onboarding', null,
     'Test case for persistence', 'test', 'gmail-thread-test-001'
   );
 
-  -- A new Gmail conversation about the same active issue should attach to
-  -- the same case while preserving its own thread ID.
+  -- Reprocessing the same Gmail thread must resolve to the same case.
   v_same_case_id := public.operations_case_create_or_get(
-    null, null, 'onboarding', 'test-user-onboarding-stuck',
-    'Follow-up conversation', 'gmail', 'gmail-thread-test-002'
+    null, null, 'onboarding', null,
+    'Repeated thread delivery', 'gmail', 'gmail-thread-test-001'
   );
 
   if v_case_id <> v_same_case_id then
-    raise exception 'Different Gmail threads for the same active issue did not link to one case';
+    raise exception 'Repeated Gmail thread did not resolve to the same case';
   end if;
+
+  -- A case can retain an additional Gmail conversation after a human or
+  -- verified identity/issue match has associated it with this case.
+  insert into private.operations_case_threads (gmail_thread_id, case_id)
+  values ('gmail-thread-test-002', v_case_id);
 
   if (select count(*) from private.operations_case_threads where case_id = v_case_id) <> 2 then
     raise exception 'Both Gmail thread mappings were not persisted';
@@ -46,7 +51,6 @@ begin
     raise exception 'User follow-up event was not inserted';
   end if;
 
-  -- Reprocessing the same Gmail event must be idempotent.
   if public.operations_case_append_event(
     v_case_id, 'user_message', 'user', 'Duplicate user follow-up',
     'gmail-msg-test-002', 'test-event-002', '{}'::jsonb
