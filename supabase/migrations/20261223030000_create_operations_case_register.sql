@@ -94,3 +94,173 @@ revoke all on private.operations_case_events from public, anon, authenticated;
 grant usage on schema private to service_role;
 grant select, insert, update, delete on private.operations_cases to service_role;
 grant select, insert, update, delete on private.operations_case_events to service_role;
+
+
+-- Narrow server-side RPC surface for the trusted operations Edge Function.
+-- These functions run as the caller (SECURITY INVOKER); only service_role
+-- receives EXECUTE and private-schema table privileges.
+
+create or replace function public.operations_case_create_or_get(
+  p_user_id uuid,
+  p_support_ticket_id uuid,
+  p_feature_key text,
+  p_issue_fingerprint text,
+  p_summary text,
+  p_source text,
+  p_gmail_thread_id text
+) returns uuid
+language plpgsql
+security invoker
+set search_path = public, private, pg_temp
+as $$
+declare
+  v_case_id uuid;
+begin
+  if nullif(btrim(p_feature_key), '') is null
+     or nullif(btrim(p_summary), '') is null then
+    raise exception 'feature_key and summary are required' using errcode = '22023';
+  end if;
+
+  if p_gmail_thread_id is not null then
+    select id into v_case_id
+    from private.operations_cases
+    where gmail_thread_id = p_gmail_thread_id;
+    if v_case_id is not null then return v_case_id; end if;
+  end if;
+
+  if p_user_id is not null and p_issue_fingerprint is not null then
+    select id into v_case_id
+    from private.operations_cases
+    where user_id = p_user_id
+      and feature_key = p_feature_key
+      and issue_fingerprint = p_issue_fingerprint
+      and status not in ('fixed_verified','closed')
+    order by last_activity_at desc
+    limit 1;
+    if v_case_id is not null then return v_case_id; end if;
+  end if;
+
+  insert into private.operations_cases
+    (user_id, support_ticket_id, feature_key, issue_fingerprint, summary, source, gmail_thread_id)
+  values
+    (p_user_id, p_support_ticket_id, btrim(p_feature_key), p_issue_fingerprint,
+     btrim(p_summary), coalesce(nullif(btrim(p_source), ''), 'platform_review'), p_gmail_thread_id)
+  on conflict do nothing
+  returning id into v_case_id;
+
+  if v_case_id is null and p_gmail_thread_id is not null then
+    select id into v_case_id from private.operations_cases where gmail_thread_id = p_gmail_thread_id;
+  end if;
+  if v_case_id is null and p_user_id is not null and p_issue_fingerprint is not null then
+    select id into v_case_id from private.operations_cases
+    where user_id = p_user_id and feature_key = p_feature_key
+      and issue_fingerprint = p_issue_fingerprint
+      and status not in ('fixed_verified','closed')
+    order by last_activity_at desc limit 1;
+  end if;
+  if v_case_id is null then
+    raise exception 'Could not create or locate operations case';
+  end if;
+  return v_case_id;
+end;
+$$;
+
+create or replace function public.operations_case_append_event(
+  p_case_id uuid,
+  p_event_type text,
+  p_actor_type text,
+  p_summary text,
+  p_gmail_message_id text default null,
+  p_external_event_id text default null,
+  p_metadata jsonb default '{}'::jsonb
+) returns boolean
+language plpgsql
+security invoker
+set search_path = public, private, pg_temp
+as $$
+declare
+  v_inserted integer;
+begin
+  insert into private.operations_case_events
+    (case_id, event_type, actor_type, summary, gmail_message_id, external_event_id, metadata)
+  values
+    (p_case_id, p_event_type, p_actor_type, btrim(p_summary),
+     p_gmail_message_id, p_external_event_id, coalesce(p_metadata, '{}'::jsonb))
+  on conflict do nothing;
+
+  get diagnostics v_inserted = row_count;
+  if v_inserted = 0 then return false; end if;
+
+  update private.operations_cases
+  set last_activity_at = now(),
+      updated_at = now(),
+      status = case
+        when p_event_type = 'user_message' and status in ('closed','fixed_verified','awaiting_user')
+          then 'investigating'
+        else status
+      end,
+      resolved_at = case
+        when p_event_type = 'user_message' then null
+        else resolved_at
+      end
+  where id = p_case_id;
+
+  if not found then
+    raise exception 'Operations case not found' using errcode = 'P0002';
+  end if;
+  return true;
+end;
+$$;
+
+create or replace function public.operations_case_update_status(
+  p_case_id uuid,
+  p_status text,
+  p_next_action text default null,
+  p_next_action_at timestamptz default null
+) returns boolean
+language plpgsql
+security invoker
+set search_path = public, private, pg_temp
+as $$
+begin
+  if p_status not in ('new','investigating','awaiting_user','in_progress',
+      'fixed_pending_verification','fixed_verified','escalated_owner','closed') then
+    raise exception 'Invalid operations case status' using errcode = '22023';
+  end if;
+
+  update private.operations_cases
+  set status = p_status,
+      next_action = p_next_action,
+      next_action_at = p_next_action_at,
+      resolved_at = case when p_status in ('fixed_verified','closed') then now() else null end,
+      updated_at = now(),
+      last_activity_at = now()
+  where id = p_case_id;
+
+  return found;
+end;
+$$;
+
+create or replace function public.operations_case_list_open(p_limit integer default 100)
+returns setof private.operations_cases
+language sql
+stable
+security invoker
+set search_path = public, private, pg_temp
+as $$
+  select c.*
+  from private.operations_cases c
+  where c.status not in ('fixed_verified','closed')
+  order by c.last_activity_at desc
+  limit greatest(1, least(coalesce(p_limit, 100), 250));
+$$;
+
+revoke all on function public.operations_case_create_or_get(uuid,uuid,text,text,text,text,text) from public, anon, authenticated;
+revoke all on function public.operations_case_append_event(uuid,text,text,text,text,text,jsonb) from public, anon, authenticated;
+revoke all on function public.operations_case_update_status(uuid,text,text,timestamptz) from public, anon, authenticated;
+revoke all on function public.operations_case_list_open(integer) from public, anon, authenticated;
+
+grant execute on function public.operations_case_create_or_get(uuid,uuid,text,text,text,text,text) to service_role;
+grant execute on function public.operations_case_append_event(uuid,text,text,text,text,text,jsonb) to service_role;
+grant execute on function public.operations_case_update_status(uuid,text,text,timestamptz) to service_role;
+grant execute on function public.operations_case_list_open(integer) to service_role;
