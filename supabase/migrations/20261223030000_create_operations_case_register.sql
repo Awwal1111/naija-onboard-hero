@@ -98,8 +98,8 @@ revoke all on private.operations_cases from public, anon, authenticated;
 revoke all on private.operations_case_events from public, anon, authenticated;
 
 grant usage on schema private to service_role;
-grant select, insert, update, delete on private.operations_cases to service_role;
-grant select, insert, update, delete on private.operations_case_events to service_role;
+grant select, insert, update on private.operations_cases to service_role;
+grant select, insert on private.operations_case_events to service_role;
 
 
 -- Narrow server-side RPC surface for the trusted operations Edge Function.
@@ -314,7 +314,7 @@ create index if not exists operations_case_threads_case_idx
 
 alter table private.operations_case_threads enable row level security;
 revoke all on private.operations_case_threads from public, anon, authenticated;
-grant select, insert, update, delete on private.operations_case_threads to service_role;
+grant select, insert on private.operations_case_threads to service_role;
 
 create or replace function public.operations_case_create_or_get(
   p_user_id uuid,
