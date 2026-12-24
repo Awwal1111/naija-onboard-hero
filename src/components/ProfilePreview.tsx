@@ -26,7 +26,7 @@ interface ProfileInfo {
   location?: string
   state_name?: string
   lga_name?: string
-  email_confirmed?: boolean
+  email_verified?: boolean
   phone_verified?: boolean
   face_verified?: boolean
   average_rating?: number
@@ -69,7 +69,7 @@ const ProfilePreview: React.FC<ProfilePreviewProps> = ({
       // Fetch basic profile info (available to all authenticated users)
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
-        .select('id, user_id, full_name, profession, bio, profile_picture_url, connections_count, is_expert, expert_verified_at, state_name, lga_name, phone_verified, face_verified, average_rating, rating_count, created_at, avg_response_time_seconds')
+        .select('id, user_id, full_name, profession, bio, profile_picture_url, connections_count, is_expert, expert_verified_at, state_name, lga_name, email_verified, phone_verified, face_verified, average_rating, rating_count, created_at, avg_response_time_seconds')
         .eq('user_id', profileId)
         .maybeSingle()
 
@@ -179,7 +179,7 @@ const ProfilePreview: React.FC<ProfilePreviewProps> = ({
                     )}
                     {(() => {
                       const trustScore = calculateTrustScore({
-                        emailVerified: profile.email_confirmed,
+                        emailVerified: profile.email_verified,
                         phoneVerified: profile.phone_verified,
                         faceVerified: profile.face_verified,
                         averageRating: profile.average_rating,
