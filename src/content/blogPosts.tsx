@@ -3589,7 +3589,7 @@ export const BLOG_POSTS: BlogPost[] = [
   'best-freelance-niches-nigeria-2026',
   'best-freelance-skills-to-learn-in-nigeria-2026',
   'how-to-earn-first-100k-freelancing-nigeria',
-].includes(post.slug);
+].includes(post.slug));
 
 export function getPostBySlug(slug: string): BlogPost | undefined {
   return BLOG_POSTS.find((p) => p.slug === slug);
