@@ -54,31 +54,54 @@ export default function PublicJob() {
     );
   }
 
-  const structuredData = {
+  // Google requires an organization and a physical location or remote
+  // applicant-location details for JobPosting rich results. Do not invent
+  // missing location data: omit the markup until a valid location is known.
+  const remoteCountry = job.location_country || job.location_country_code;
+  const physicalLocation = job.location || [
+    job.location_locality,
+    job.location_city,
+    job.location_region,
+    job.location_country
+  ].filter(Boolean).join(', ');
+  const hasStructuredLocation = job.is_remote
+    ? Boolean(remoteCountry)
+    : Boolean(physicalLocation);
+
+  const structuredData = hasStructuredLocation ? {
     "@context": "https://schema.org",
     "@type": "JobPosting",
     "title": job.title,
     "description": job.description,
-    "datePosted": job.created_at,
-    "hiringOrganization": job.company_name ? {
+    "datePosted": job.created_at ? new Date(job.created_at).toISOString() : undefined,
+    "hiringOrganization": {
       "@type": "Organization",
-      "name": job.company_name
-    } : undefined,
-    "jobLocation": job.location ? {
-      "@type": "Place",
-      "address": job.location
-    } : undefined,
+      "name": job.company_name?.trim() || "confidential",
+      ...(job.company_website ? { "sameAs": job.company_website } : {})
+    },
+    ...(job.is_remote ? {
+      "jobLocationType": "TELECOMMUTE",
+      "applicantLocationRequirements": {
+        "@type": "Country",
+        "name": remoteCountry
+      }
+    } : {
+      "jobLocation": {
+        "@type": "Place",
+        "address": physicalLocation
+      }
+    }),
     "baseSalary": job.budget_min && job.budget_max ? {
       "@type": "MonetaryAmount",
-      "currency": "NGN",
+      "currency": job.salary_currency || job.currency || "NGN",
       "value": {
         "@type": "QuantitativeValue",
         "minValue": job.budget_min,
         "maxValue": job.budget_max,
-        "unitText": "MONTH"
+        "unitText": job.salary_period || "MONTH"
       }
     } : undefined
-  };
+  } : null;
 
   const canonicalUrl = `https://naijalancers.name.ng/p/job/${jobId}`;
 
@@ -99,9 +122,11 @@ export default function PublicJob() {
         <meta name="twitter:title" content={job.title} />
         <meta name="twitter:description" content={job.description || job.title} />
         
-        <script type="application/ld+json">
-          {JSON.stringify(structuredData)}
-        </script>
+        {structuredData && (
+          <script type="application/ld+json">
+            {JSON.stringify(structuredData)}
+          </script>
+        )}
       </Helmet>
 
       <div className="container max-w-4xl mx-auto py-8 px-4">
