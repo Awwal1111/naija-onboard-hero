@@ -125,6 +125,8 @@ const NotificationBell = () => {
 
   const getNotificationActionUrl = (notification: Notification) => {
     const { type, metadata } = notification
+    const explicitPath = metadata?.action_url || metadata?.url || metadata?.link
+    if (typeof explicitPath === 'string' && explicitPath.startsWith('/') && !explicitPath.startsWith('//')) return explicitPath
     
     switch (type) {
       case 'message':
@@ -134,7 +136,7 @@ const NotificationBell = () => {
       }
       
       case 'connection_request':
-        return '/connection-requests'
+        return '/connections'
       
       case 'connection':
         return '/connections'
@@ -154,12 +156,17 @@ const NotificationBell = () => {
       
       case 'expert_rating':
         return '/profile'
+      case 'expert_class':
+      case 'class':
+        return metadata?.class_id ? `/expert-class/room/${metadata.class_id}` : '/expert-class'
       
       case 'wallet':
       case 'transaction':
       case 'deposit':
       case 'withdrawal':
       case 'task_reward':
+      case 'deposit':
+      case 'withdrawal':
         return '/earn'
       
       case 'safepay':
