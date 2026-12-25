@@ -560,7 +560,7 @@ export const BLOG_POSTS: BlogPost[] = [
               'Trust score and verification badges on every profile.',
               'IP-based fraud limits that block obvious multi-account farming.',
               'AI moderation on suspicious messages and listings.',
-              'Review the order's displayed delivery, approval and dispute terms; do not assume a universal auto-approval period.',
+              "Review the order's displayed delivery, approval and dispute terms; do not assume a universal auto-approval period.",
             ]}
           />
         </Section>
