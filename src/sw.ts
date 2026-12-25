@@ -115,18 +115,36 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
 
-  const url = event.notification.data?.url || '/main-feed'
+  const requestedUrl = event.notification.data?.url || '/main-feed'
+  let destination: string
+  try {
+    const parsedUrl = new URL(requestedUrl, self.location.origin)
+    // Keep push navigation inside NaijaLancers; malformed or external URLs
+    // must not strand the user or redirect them away from the app.
+    destination = parsedUrl.origin === self.location.origin
+      ? parsedUrl.href
+      : new URL('/main-feed', self.location.origin).href
+  } catch {
+    destination = new URL('/main-feed', self.location.origin).href
+  }
 
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if ('focus' in client) {
-          client.focus()
-          client.navigate(url)
-          return
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clientList) => {
+      const appClient = clientList.find((client) => {
+        try {
+          return new URL(client.url).origin === self.location.origin
+        } catch {
+          return false
         }
+      })
+
+      if (appClient) {
+        await appClient.focus()
+        if ('navigate' in appClient) await appClient.navigate(destination)
+        return
       }
-      return self.clients.openWindow(url)
+
+      return self.clients.openWindow(destination)
     })
   )
 })
