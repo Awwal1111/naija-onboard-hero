@@ -57,7 +57,7 @@ export default function PublicJob() {
   // Google requires an organization and a physical location or remote
   // applicant-location details for JobPosting rich results. Do not invent
   // missing location data: omit the markup until a valid location is known.
-  const remoteCountry = job.location_country || job.location_country_code;
+  const remoteCountry = job.location_country; // use a human-readable Country name; do not publish a bare country code as the name
   const physicalLocation = job.location || [
     job.location_locality,
     job.location_city,
