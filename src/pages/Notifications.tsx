@@ -125,47 +125,62 @@ const Notifications = ({ embedded = false }: { embedded?: boolean }) => {
   }
 
   const handleNotificationClick = (notification: Notification) => {
-    markAsRead(notification.id)
-    
-    // Navigate based on type
+    void markAsRead(notification.id)
     const meta = notification.metadata || {}
+    const jobId = meta.job_post_id || meta.job_id
+    const postId = meta.post_id
+    const otherUserId = meta.sender_id || meta.other_user_id
+
+    // Prefer an explicit destination supplied by the notification producer.
+    const explicitPath = meta.action_url || meta.url || meta.link
+    if (typeof explicitPath === 'string' && explicitPath.startsWith('/') && !explicitPath.startsWith('//')) {
+      navigate(explicitPath)
+      return
+    }
+
     switch (notification.type) {
       case 'message':
-      case 'chat': {
-        const otherUserId = meta.sender_id || meta.other_user_id
+      case 'chat':
         navigate(otherUserId ? `/chat/${otherUserId}` : '/inbox?tab=chat')
         break
-      }
       case 'connection_request':
       case 'connection':
         navigate('/connections')
         break
       case 'job':
       case 'job_application':
-      case 'job_application_update': {
-        const jobId = meta.job_post_id || meta.job_id
-        if (jobId) navigate(`/jobs/${jobId}`)
-        else navigate('/jobs')
+      case 'job_application_update':
+        navigate(jobId ? `/jobs/${jobId}` : '/jobs')
         break
-      }
-
       case 'transaction':
       case 'wallet':
-        navigate('/profile')
+      case 'deposit':
+      case 'withdrawal':
+      case 'task_reward':
+      case 'safepay':
+        navigate('/earn')
         break
       case 'post_comment':
       case 'post_reaction':
       case 'post_like':
-        navigate('/feed')
+        navigate(postId ? `/feed?post=${encodeURIComponent(postId)}` : '/feed')
         break
       case 'expert_class':
-        if (meta.class_id) navigate(`/expert-class/room/${meta.class_id}`)
-        else navigate('/expert-class')
+      case 'class':
+        navigate(meta.class_id ? `/expert-class/room/${meta.class_id}` : '/expert-class')
         break
       case 'expert_rating':
         navigate('/profile')
         break
+      case 'referral':
+        navigate('/referrals')
+        break
+      case 'expert':
+        navigate(meta.application_id ? '/expert-application' : '/experts')
+        break
       default:
+        // Never leave a notification tap without a destination.
+        navigate('/notifications')
         break
     }
   }
