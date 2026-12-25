@@ -2335,7 +2335,7 @@ export const BLOG_POSTS: BlogPost[] = [
       <Section title="What to use instead"><List items={['"Hi [Name]," — direct, modern','"Here is what I will do next:" — specific, confident','"I will send the first draft by Friday 6pm WAT" — concrete deadline','"If this does not meet your brief, I will revise once at no extra charge" — bounded guarantee','Normal sentence case throughout']} /></Section>
       <Section title="Spoken communication wins"><List items={['Slow down 20% on first call — accent clarity > speed','Confirm in writing after every call — "Following up on what we discussed:"','Use video on first call — face beats voice for trust','Practice 5 minutes of "neutral pace" English daily']} /></Section>
       <Section title="Confidence signals that matter more than accent"><List items={['Replying within 1 hour','Sending a calendar invite, not "what time works?"','Sharing a one-page proposal PDF, not a long voice note','Showing receipts (case studies with numbers)','Using NaijaLancers escrow — you do not need to "prove" trust, the platform does']} /></Section>
-      <Section title="The mindset shift"><p>You do not need to sound American or British. You need to sound <em>specific</em>. A clear, deadline-bound, escrow-protected Nigerian freelancer out-earns a fluent American one with no portfolio every single day.</p></Section>
+      <Section title="The mindset shift"><p>You do not need to sound American or British. You need to sound <em>specific</em>. Clear communication, relevant work samples and reliable delivery can help a freelancer build client confidence, regardless of accent.</p></Section>
     </>),
   },
   {
@@ -3581,6 +3581,14 @@ export const BLOG_POSTS: BlogPost[] = [
   'naijalancers-hidden-complexity-crypto-deposits-withdrawals',
   'freelancing-platform-that-pays-in-crypto',
   'best-crypto-freelance-platform-celo-nigeria-2026',
+  'nigerian-english-confidence-sound-professional',
+  'why-naijalancers-profiles-show-google-search',
+  'why-traditional-banks-not-needed-international-freelancing-2026',
+  'naijalancers-deposit-options-2026',
+  'deposit-naira-mpesa-cedis-rand-naijalancers',
+  'best-freelance-niches-nigeria-2026',
+  'best-freelance-skills-to-learn-in-nigeria-2026',
+  'how-to-earn-first-100k-freelancing-nigeria',
 ].includes(post.slug);
 
 export function getPostBySlug(slug: string): BlogPost | undefined {
