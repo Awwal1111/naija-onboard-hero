@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, MapPin, Calendar, Briefcase, DollarSign, Clock, Users, ExternalLink, Building2, FileText, Mail, MessageCircle, CheckCircle, XCircle, Download, Rocket } from "lucide-react";
+import { ArrowLeft, MapPin, Calendar, Briefcase, Clock, Users, ExternalLink, Building2, FileText, Mail, MessageCircle, CheckCircle, XCircle, Download, Rocket } from "lucide-react";
+import { JobBudgetDisplay } from "@/components/JobBudgetDisplay";
 import { format, formatDistanceToNow } from "date-fns";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -316,13 +317,8 @@ export default function JobDetail() {
                     <span>{job.location}</span>
                   </div>
                 )}
-                {job.budget_min && (
-                  <div className="flex items-center gap-2">
-                    <DollarSign className="w-5 h-5" />
-                    <span>
-                      ₦{job.budget_min?.toLocaleString()} - ₦{job.budget_max?.toLocaleString()}
-                    </span>
-                  </div>
+                {(job.budget_min != null || job.budget_max != null) && (
+                  <JobBudgetDisplay min={job.budget_min} max={job.budget_max} className="text-base" />
                 )}
                 {job.application_deadline && (
                   <div className="flex items-center gap-2">
