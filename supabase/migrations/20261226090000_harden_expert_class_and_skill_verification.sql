@@ -10,7 +10,7 @@ GRANT SELECT (
   is_free, price, category, thumbnail_url, created_at, updated_at
 ) ON TABLE public.expert_classes TO anon, authenticated;
 
-REVOKE INSERT, UPDATE, DELETE ON TABLE public.expert_classes FROM anon;
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.expert_classes FROM PUBLIC, anon;
 
 CREATE OR REPLACE FUNCTION public.get_expert_class_recording_url(p_class_id uuid)
 RETURNS text
