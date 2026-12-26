@@ -136,10 +136,12 @@ const Profile = () => {
         setViewedUserProfile(null)
         setViewedUserContacts(null)
         setIsConnected(false)
+        setViewedUserLoading(false)
         return
       }
 
       setViewedUserLoading(true)
+      setIsConnected(false)
       setViewedUserContacts(null)
       try {
         const { data: publicRows, error } = await supabase.rpc('get_public_profile_by_id', {
