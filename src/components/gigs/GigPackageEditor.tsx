@@ -41,7 +41,7 @@ export function GigPackageEditor({ value, onChange, basePrice }: Props) {
         <Badge variant="secondary" className="text-[10px]">Optional</Badge>
       </div>
       <p className="text-xs text-muted-foreground">
-        Offer up to three tiers. Buyers pick a tier at checkout. Leave a tier empty to skip it.
+        Offer up to three tiers. Buyers can compare these options on your public gig page and select one before checkout. Leave a tier empty to skip it.
         {basePrice ? ` (Base price ₦${basePrice.toLocaleString()} is used when no tier is set.)` : ''}
       </p>
 
