@@ -492,6 +492,57 @@ export default function PublicGig() {
               </Card>
             </div>
 
+            {/* Buyer-facing package comparison */}
+            {(['basic', 'standard', 'premium'] as const).some(tier => Number(packages[tier]?.price) > 0) && (
+              <Card className="p-4 space-y-3">
+                <div>
+                  <h2 className="font-semibold">Choose the package that fits your needs</h2>
+                  <p className="text-xs text-muted-foreground mt-1">Compare the seller's available options before ordering. Your selected option carries through to checkout.</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {(['basic', 'standard', 'premium'] as const).filter(tier => Number(packages[tier]?.price) > 0).map(tier => {
+                    const pkg = packages[tier]!;
+                    const active = selectedTier === tier;
+                    return (
+                      <button
+                        key={tier}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSelectedTier(tier)}
+                        className={`rounded-lg border p-3 text-left transition-colors ${active ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:border-primary/50'}`}
+                      >
+                        <span className="block text-sm font-semibold capitalize">{tier}</span>
+                        {pkg.title && <span className="block text-xs text-muted-foreground mt-1">{pkg.title}</span>}
+                        <span className="block text-xl font-bold text-primary mt-2">₦{Number(pkg.price).toLocaleString()}</span>
+                        <USDTPriceEstimate amount={Number(pkg.price)} className="mt-1" />
+                        <span className="block text-xs text-muted-foreground mt-2">{pkg.delivery_days || deliveryDays} days · {pkg.revisions ?? 1} revisions</span>
+                        {(pkg.features || []).length > 0 ? (
+                          <ul className="mt-2 space-y-1 text-xs">
+                            {(pkg.features || []).map((feature, index) => <li key={index}>✓ {feature}</li>)}
+                          </ul>
+                        ) : <span className="block text-xs text-muted-foreground mt-2">Package details as described by the seller.</span>}
+                        <span className={`block text-xs font-medium mt-3 ${active ? 'text-primary' : 'text-muted-foreground'}`}>{active ? 'Selected' : 'Select package'}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button type="button" onClick={() => setSelectedTier('base')} className={`text-xs underline ${selectedTier === 'base' ? 'font-semibold text-primary' : 'text-muted-foreground'}`}>
+                  Use base service instead · ₦{Number(gig.price).toLocaleString()}
+                </button>
+              </Card>
+            )}
+
+            {/* Explain milestone escrow before checkout */}
+            <Card className="p-4 space-y-1">
+              <div className="flex items-center gap-2 font-semibold text-sm">
+                <Shield className="h-4 w-4 text-primary" />
+                Protected milestone delivery
+              </div>
+              <p className="text-xs text-muted-foreground">
+                For larger projects, you can divide the work into milestones at checkout. The full order amount is funded into escrow upfront; each milestone is released to the seller after you approve that stage. This is staged release, not instalment payment.
+              </p>
+            </Card>
+
             {/* Tabs */}
             <Tabs defaultValue="description" className="w-full">
               <TabsList className="grid grid-cols-5 w-full h-auto">
@@ -873,7 +924,7 @@ export default function PublicGig() {
                   onChange={(e) => setUseMilestones(e.target.checked)}
                   className="rounded"
                 />
-                Split payment into milestones
+                Plan delivery in milestones
               </label>
               {useMilestones && (
                 <div className="space-y-2 mt-2">
@@ -910,7 +961,7 @@ export default function PublicGig() {
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Funds are still escrowed in full upfront. Each milestone releases its share when you approve it.
+                    You fund the full order amount into escrow upfront. Each milestone's share is released only after you approve that stage; this does not split funding into instalments.
                   </p>
                 </div>
               )}
