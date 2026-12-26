@@ -547,7 +547,7 @@ export default function AIHire() {
         // account_type is a separate personal/business/developer classification.
         user_mode: accountMode,
         onboarding_completed: true
-      } as any)
+      })
       if (!result.success) throw new Error(result.error || 'Failed to complete setup')
 
       toast({
