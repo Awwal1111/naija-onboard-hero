@@ -117,13 +117,6 @@ const Jobs = () => {
     })
   }
 
-  const formatBudget = (min?: number, max?: number) => {
-    if (!min && !max) return 'Budget not specified'
-    if (min && max) return `₦${min.toLocaleString()} - ₦${max.toLocaleString()}`
-    if (min) return `From ₦${min.toLocaleString()}`
-    if (max) return `Up to ₦${max.toLocaleString()}`
-  }
-
   // Calculate category counts for chips
   const gigCategoryCounts = useMemo(() => {
     const counts: Record<string, number> = {}
