@@ -10245,6 +10245,7 @@ export type Database = {
       is_workroom_member: { Args: { p_workroom_id: string }; Returns: boolean }
       is_workroom_owner: { Args: { p_workroom_id: string }; Returns: boolean }
       join_class: { Args: { p_class_id: string }; Returns: Json }
+      get_expert_class_recording_url: { Args: { p_class_id: string }; Returns: string | null }
       log_ip_activity: {
         Args: {
           p_action_type?: string

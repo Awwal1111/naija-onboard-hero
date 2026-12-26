@@ -153,30 +153,30 @@ const ClassRoom = () => {
     fetchData()
   }, [classId, user, requestAccess])
 
-  // ---------- Listen for class status changes ----------
+  // Poll only the public status column. Avoid full-row realtime payloads,
+  // which can include private class metadata.
   useEffect(() => {
-    if (!classId) return
-    const channel = supabase
-      .channel(`class-status-${classId}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'expert_classes', filter: `id=eq.${classId}` },
-        (payload) => {
-          const updated = payload.new as any
-          setClassData((prev: any) => ({ ...prev, ...updated }))
-          if (updated.status === 'live' && waitingForExpert) {
-            toast({ title: 'Class is starting!', description: 'The expert has joined' })
-            requestAccess()
-          }
-          if ((updated.status === 'ended' || updated.status === 'cancelled') && userIdRef.current !== updated.expert_id) {
-            toast({ title: 'Class ended' })
-            navigate('/expert-class')
-          }
-        }
-      )
-      .subscribe()
-    return () => { supabase.removeChannel(channel) }
-  }, [classId, waitingForExpert, requestAccess, navigate])
+    if (!classId || !user) return
+    const checkStatus = async () => {
+      const { data } = await supabase
+        .from('expert_classes')
+        .select('status')
+        .eq('id', classId)
+        .maybeSingle()
+      if (!data) return
+      setClassData((prev: any) => prev ? { ...prev, status: data.status } : prev)
+      if (data.status === 'live' && waitingForExpert) {
+        toast({ title: 'Class is starting!', description: 'The expert has joined' })
+        requestAccess()
+      }
+      if ((data.status === 'ended' || data.status === 'cancelled') && userIdRef.current !== classData?.expert_id) {
+        toast({ title: 'Class ended' })
+        navigate('/expert-class')
+      }
+    }
+    const timer = window.setInterval(checkStatus, 5000)
+    return () => window.clearInterval(timer)
+  }, [classId, user?.id, waitingForExpert, requestAccess, navigate, classData?.expert_id])
 
   // ---------- WebRTC: create a peer connection for a remote user ----------
   const createPeerConnection = useCallback((remoteUserId: string, remoteName: string, remoteAvatar: string | undefined, remoteIsExpert: boolean): RTCPeerConnection => {

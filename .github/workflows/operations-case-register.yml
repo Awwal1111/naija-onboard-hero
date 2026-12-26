@@ -7,6 +7,8 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/operations_case_register_assertions.sql"
+      - "supabase/tests/expert_class_skill_security_assertions.sql"
+      - "supabase/tests/expert_class_skill_security_assertions.sql"
       - ".github/workflows/operations-case-register.yml"
   pull_request:
     paths:
@@ -61,3 +63,95 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
             -f supabase/tests/operations_case_register_assertions.sql
+
+
+  expert-class-skill-security:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Create Supabase-compatible schema and legacy grants
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE SCHEMA auth;
+          CREATE FUNCTION auth.uid() RETURNS uuid
+            LANGUAGE sql STABLE
+            AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+
+          CREATE TABLE public.expert_classes (
+            id uuid PRIMARY KEY, expert_id uuid NOT NULL, title text NOT NULL,
+            description text, class_type text NOT NULL, status text NOT NULL,
+            scheduled_start timestamptz, scheduled_end timestamptz,
+            actual_start timestamptz, actual_end timestamptz,
+            duration_minutes integer, max_participants integer,
+            current_participants integer, is_free boolean, price numeric,
+            room_code text NOT NULL, category text, thumbnail_url text,
+            recording_url text, created_at timestamptz NOT NULL DEFAULT now(),
+            updated_at timestamptz NOT NULL DEFAULT now(), expert_pass text
+          );
+          CREATE TABLE public.class_participants (class_id uuid NOT NULL, user_id uuid NOT NULL);
+          CREATE TABLE public.skill_verifications (
+            id uuid PRIMARY KEY, user_id uuid NOT NULL, skill_name text NOT NULL,
+            score integer NOT NULL DEFAULT 0, is_verified boolean NOT NULL DEFAULT false,
+            verified_at timestamptz, attempts integer NOT NULL DEFAULT 0,
+            created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
+          );
+
+          -- Simulate the old table- and column-level privileges found in production.
+          GRANT SELECT ON public.expert_classes TO anon, authenticated;
+          GRANT SELECT (room_code, expert_pass, recording_url)
+            ON public.expert_classes TO PUBLIC, anon, authenticated;
+          GRANT INSERT, UPDATE, DELETE ON public.expert_classes TO anon;
+          GRANT INSERT (
+            id, expert_id, title, description, class_type, status, scheduled_start,
+            scheduled_end, actual_start, actual_end, duration_minutes, max_participants,
+            current_participants, is_free, price, room_code, category, thumbnail_url,
+            recording_url, created_at, updated_at, expert_pass
+          ) ON public.expert_classes TO anon;
+          GRANT UPDATE (
+            id, expert_id, title, description, class_type, status, scheduled_start,
+            scheduled_end, actual_start, actual_end, duration_minutes, max_participants,
+            current_participants, is_free, price, room_code, category, thumbnail_url,
+            recording_url, created_at, updated_at, expert_pass
+          ) ON public.expert_classes TO anon;
+
+          GRANT SELECT ON public.skill_verifications TO anon, authenticated;
+          GRANT INSERT, UPDATE, DELETE ON public.skill_verifications TO anon, authenticated;
+          GRANT INSERT (
+            id, user_id, skill_name, score, is_verified, verified_at,
+            attempts, created_at, updated_at
+          ) ON public.skill_verifications TO PUBLIC, anon, authenticated;
+          GRANT UPDATE (
+            id, user_id, skill_name, score, is_verified, verified_at,
+            attempts, created_at, updated_at
+          ) ON public.skill_verifications TO PUBLIC, anon, authenticated;
+          SQL
+
+      - name: Apply expert class and skill security migration
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/20261226090000_harden_expert_class_and_skill_verification.sql
+
+      - name: Assert effective browser privileges
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f supabase/tests/expert_class_skill_security_assertions.sql
