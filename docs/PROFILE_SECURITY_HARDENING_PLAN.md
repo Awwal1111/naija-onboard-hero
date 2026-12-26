@@ -38,7 +38,9 @@ Re-run repository-wide searches for direct writes to `profiles` after these chan
 
 ### 2. Split private and public profile reads
 
-- Add an owner-only `get_my_profile` RPC for fields required by the signed-in user's account, with an explicit `auth.uid()` ownership check and a fixed `search_path`.
+- **Staged in this PR:** `supabase/pending/get_my_profile_rpc.sql` adds an owner-only `get_my_profile()` RPC. It checks `auth.uid()`, fixes `search_path`, grants execution only to `authenticated`, and returns an explicit JSON projection rather than the full profile row. It intentionally excludes `transaction_pin`, encrypted wallet material, and other fields not present in the current `useProfile` select list.
+- This SQL is in `supabase/pending/`, not `supabase/migrations/`; it is not applied by normal migration pushes. Before applying it, validate every referenced column against the active schema in a disposable database and add an integration test proving user A cannot obtain user B's profile.
+- Next: migrate `useProfile` and other owner-only readers to this RPC after the staged function is tested and deployed in the intended release.
 - Migrate `useProfile` and other owner-only readers to that RPC.
 - Migrate cross-user display reads (name, avatar, profession, public location, etc.) to curated public-profile RPCs.
 - Replace admin full-profile reads with an admin-only path that checks the authoritative database role.
