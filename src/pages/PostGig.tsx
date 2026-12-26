@@ -13,6 +13,7 @@ import { usePremiumGate } from '@/hooks/usePremiumGate'
 import { BlogTip } from '@/components/BlogTip'
 import { LocationPicker, type ListingLocationSelection } from '@/components/LocationPicker'
 import { USDTPriceEstimate } from '@/components/USDTPriceEstimate'
+import { GigPackageEditor, type GigPackages } from '@/components/gigs/GigPackageEditor'
 
 const PostGig = () => {
   const navigate = useNavigate()
@@ -26,6 +27,7 @@ const PostGig = () => {
   const [selectedImages, setSelectedImages] = useState<File[]>([])
   const [previewUrls, setPreviewUrls] = useState<string[]>([])
   const [listingLocation, setListingLocation] = useState<ListingLocationSelection | undefined>()
+  const [packages, setPackages] = useState<GigPackages>({})
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -203,6 +205,20 @@ const PostGig = () => {
       return
     }
 
+    // Validate any enabled package tiers before publishing.
+    for (const [tier, pkg] of Object.entries(packages)) {
+      if (!pkg || !Number.isFinite(pkg.price) || pkg.price <= 0 ||
+          !Number.isInteger(pkg.delivery_days) || pkg.delivery_days < 1 ||
+          !Number.isInteger(pkg.revisions) || pkg.revisions < 0) {
+        toast({
+          title: `Invalid ${tier} package`,
+          description: 'Each enabled package needs a price above zero, at least 1 delivery day, and a valid revision count.',
+          variant: 'destructive'
+        })
+        return
+      }
+    }
+
     // Client-side spam pre-check (mirrors server-side trigger for instant feedback)
     const combined = `${formData.title}\n${formData.description}`.toLowerCase()
     const jobListingPattern = /\b(hiring|we are hiring|now hiring|looking for a (personal assistant|freelancer|remote|virtual)|remote jobs?|work[ -]from[ -]home|jobseekers?|apply now|send (your )?(cv|resume))\b/i
@@ -256,6 +272,7 @@ const PostGig = () => {
             title: formData.title,
             description: formData.description,
             price: price,
+            packages: Object.keys(packages).length ? (packages as any) : null,
             category: formData.category,
             photo_urls: photoUrls,
             status: 'active',
@@ -473,6 +490,11 @@ const PostGig = () => {
               required
             />
             <USDTPriceEstimate amount={Number(formData.price)} />
+            <GigPackageEditor
+              value={packages}
+              onChange={setPackages}
+              basePrice={Number(formData.price) || undefined}
+            />
           </div>
 
           {/* Description */}
