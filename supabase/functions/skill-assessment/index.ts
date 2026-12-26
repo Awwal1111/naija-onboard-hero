@@ -126,7 +126,7 @@ The "correct" field is the 0-based index of the correct option.`
     console.log(`Generated ${questions.length} questions for ${skill}`);
 
     return new Response(
-      JSON.stringify({ questions: questions.slice(0, 5) }),
+      JSON.stringify({ questions: questions.slice(0, 5).map(({ question, options }) => ({ question, options })) }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
 
