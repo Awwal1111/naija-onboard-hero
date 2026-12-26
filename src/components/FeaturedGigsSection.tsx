@@ -26,31 +26,24 @@ export const FeaturedGigsSection = () => {
     refetchOnWindowFocus: false,
     refetchOnMount: false,
     queryFn: async () => {
-      const { data: gigsData, error } = await supabase
-        .from('jobs_services')
-        .select('id, title, description, price, category, photo_urls, user_id')
-        .in('status', ['open', 'active'])
-        .order('created_at', { ascending: false })
-        .limit(6)
+      // Use the existing SECURITY DEFINER marketplace RPC. It exposes only
+      // approved public gig fields and seller display identity to anonymous visitors.
+      const { data, error } = await supabase.rpc('get_public_gigs' as any)
 
       if (error) throw error
-      if (!gigsData || gigsData.length === 0) return []
+      if (!data || data.length === 0) return []
 
-      const userIds = Array.from(new Set(gigsData.map(g => g.user_id)))
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('user_id, full_name, profile_picture_url')
-        .in('user_id', userIds)
-        .limit(userIds.length)
-
-      return gigsData.map(gig => {
-        const profile = profiles?.find(p => p.user_id === gig.user_id)
-        return {
-          ...gig,
-          seller_name: profile?.full_name || 'Seller',
-          seller_avatar: profile?.profile_picture_url,
-        } as Gig
-      })
+      return (data as any[]).slice(0, 6).map(gig => ({
+        id: gig.id,
+        title: gig.title,
+        description: gig.description,
+        price: gig.price,
+        category: gig.category,
+        photo_urls: gig.photo_urls,
+        user_id: gig.user_id,
+        seller_name: gig.seller_name || gig.seller_username || 'Seller',
+        seller_avatar: gig.seller_picture || undefined,
+      })) as Gig[]
     },
   })
 
