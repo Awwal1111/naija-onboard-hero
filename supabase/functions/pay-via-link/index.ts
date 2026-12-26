@@ -18,18 +18,26 @@ serve(async (req) => {
     const { data: { user }, error: aerr } = await anon.auth.getUser(auth.replace("Bearer ", ""));
     if (aerr || !user) return json({ error: "Unauthorized" }, 401);
 
-    const { recipient_user_id, amount, pin, request_id } = await req.json().catch(() => ({}));
-    if (!recipient_user_id || !amount || !pin) return json({ error: "Missing fields" }, 400);
+    const { recipient_user_id, amount, pin, request_id, idempotency_key } = await req.json().catch(() => ({}));
+    if (!recipient_user_id || amount === undefined || amount === null || !pin || !idempotency_key) return json({ error: "Missing fields" }, 400);
+    if (typeof idempotency_key !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotency_key)) {
+      return json({ error: "Invalid idempotency key" }, 400);
+    }
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0 || Math.round(numericAmount * 100) !== numericAmount * 100) {
+      return json({ error: "Invalid amount" }, 400);
+    }
     if (recipient_user_id === user.id) return json({ error: "Cannot pay yourself" }, 400);
 
     const { data: rUser, error: uerr } = await admin.auth.admin.getUserById(recipient_user_id);
     if (uerr || !rUser?.user?.email) return json({ error: "Recipient not found" }, 404);
 
-    const { data, error } = await admin.rpc("transfer_funds", {
-      sender_id: user.id,
-      recipient_email: rUser.user.email,
-      amount: Number(amount),
-      pin_hash: String(pin),
+    const { data, error } = await admin.rpc("transfer_funds_idempotent", {
+      p_sender_id: user.id,
+      p_recipient_email: rUser.user.email,
+      p_amount: numericAmount,
+      p_pin: String(pin),
+      p_idempotency_key: idempotency_key,
     });
     if (error) return json({ error: error.message }, 400);
     const result = data as any;
@@ -37,7 +45,7 @@ serve(async (req) => {
 
     if (request_id) {
       await admin.from("payment_requests").update({
-        status: "paid", paid_by_user_id: user.id, paid_at: new Date().toISOString(), paid_amount: Number(amount),
+        status: "paid", paid_by_user_id: user.id, paid_at: new Date().toISOString(), paid_amount: numericAmount,
       }).eq("id", request_id);
     }
     return json({ success: true, recipient_name: result.recipient_name });
