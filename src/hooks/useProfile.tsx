@@ -211,7 +211,7 @@ export const useProfile = () => {
   const updateProfile = async (updates: UserEditableProfileUpdates) => {
     if (!user?.id) return { success: false, error: 'User not authenticated' }
 
-    const validationError = validateUserProfileUpdates(updates as Record<string, unknown>)
+    const validationError = validateUserProfileUpdates(updates)
     if (validationError) return { success: false, error: validationError }
 
     try {
