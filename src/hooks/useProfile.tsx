@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from './useAuth'
 import { useToast } from './use-toast'
+import { validateUserProfileUpdates } from '@/lib/profileUpdateValidation'
 
 export interface Profile {
   id: string
@@ -52,10 +53,27 @@ export interface Profile {
   user_mode?: string | null
   onboarding_completed?: boolean | null
   email_2fa_enabled?: boolean
-  transaction_pin?: string | null
-  encrypted_wallet?: string | null
   created_at: string
   updated_at: string
+}
+
+
+export interface UserEditableProfileUpdates {
+  full_name?: string | null
+  bio?: string | null
+  profession?: string | null
+  profile_picture_url?: string | null
+  phone_number?: string | null
+  country_code?: string | null
+  state_name?: string | null
+  lga_name?: string | null
+  area?: string | null
+  whatsapp_number?: string | null
+  facebook_url?: string | null
+  google_meet_link?: string | null
+  sms_job_alerts?: boolean
+  user_mode?: string | null
+  onboarding_completed?: boolean
 }
 
 export interface ExpertRating {
@@ -190,8 +208,11 @@ export const useProfile = () => {
     }
   }
 
-  const updateProfile = async (updates: Partial<Profile>) => {
+  const updateProfile = async (updates: UserEditableProfileUpdates) => {
     if (!user?.id) return { success: false, error: 'User not authenticated' }
+
+    const validationError = validateUserProfileUpdates(updates as Record<string, unknown>)
+    if (validationError) return { success: false, error: validationError }
 
     try {
       setLoading(true)
@@ -202,7 +223,7 @@ export const useProfile = () => {
         .from('profiles')
         .update(updates)
         .eq('user_id', user.id)
-        .select()
+        .select(PROFILE_SELECT)
         .maybeSingle()
 
       if (updateResult.error) throw updateResult.error
@@ -212,7 +233,7 @@ export const useProfile = () => {
         const insertResult = await supabase
           .from('profiles')
           .insert([{ user_id: user.id, ...updates }])
-          .select()
+          .select(PROFILE_SELECT)
           .single()
 
         if (insertResult.error?.code === '23505') {
@@ -221,7 +242,7 @@ export const useProfile = () => {
             .from('profiles')
             .update(updates)
             .eq('user_id', user.id)
-            .select()
+            .select(PROFILE_SELECT)
             .single()
           if (retryResult.error) throw retryResult.error
           data = retryResult.data
