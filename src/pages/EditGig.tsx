@@ -68,7 +68,12 @@ const EditGig = () => {
       });
       setExistingUrls(gig.photo_urls || []);
       const pkgs = (gig as any).packages;
-      if (pkgs && typeof pkgs === 'object') setPackages(pkgs as GigPackages);
+      // Legacy rows may store [] or null; only accept a tier-keyed package object.
+      if (pkgs && typeof pkgs === 'object' && !Array.isArray(pkgs)) {
+        setPackages(pkgs as GigPackages);
+      } else {
+        setPackages({});
+      }
     }
   }, [gig]);
 
