@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { Upload, FileText, Calendar, DollarSign, X, Wand2, ChevronDown, ChevronUp } from 'lucide-react'
+import { Upload, FileText, Calendar, X, Wand2, ChevronDown, ChevronUp } from 'lucide-react'
+import { JobBudgetDisplay } from '@/components/JobBudgetDisplay'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -178,13 +179,8 @@ const JobApplicationDialog: React.FC<JobApplicationDialogProps> = ({
             {jobPost?.company_name && `at ${jobPost.company_name} • `}
             Posted by {jobPost?.profiles?.full_name}
           </p>
-          {jobPost?.budget_min && jobPost?.budget_max && (
-            <div className="flex items-center gap-2 text-sm text-primary font-medium">
-              <DollarSign className="h-4 w-4" />
-              <span>
-                {jobPost.currency || 'NGN'} {jobPost.budget_min.toLocaleString()} - {jobPost.budget_max.toLocaleString()}
-              </span>
-            </div>
+          {(jobPost?.budget_min != null || jobPost?.budget_max != null) && (
+            <JobBudgetDisplay min={jobPost?.budget_min} max={jobPost?.budget_max} className="text-sm text-primary" />
           )}
         </DialogHeader>
 
