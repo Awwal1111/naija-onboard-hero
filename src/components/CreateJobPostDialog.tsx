@@ -18,6 +18,7 @@ import { useNavigate } from 'react-router-dom';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Crown, ShieldCheck } from 'lucide-react';
 import { LocationPicker, type ListingLocationSelection } from '@/components/LocationPicker';
+import { useCurrency } from '@/hooks/useCurrency';
 
 interface CreateJobPostDialogProps {
   open: boolean;
@@ -34,6 +35,7 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
   const { toast } = useToast();
   const { states } = useNigerianStates();
   const { isPremium } = usePremiumGate();
+  const { getRate, ratesAvailable, rateUpdatedAt } = useCurrency();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [skillInput, setSkillInput] = useState('');
@@ -377,6 +379,54 @@ export const CreateJobPostDialog: React.FC<CreateJobPostDialogProps> = ({
                 min="0"
               />
             </div>
+            {(() => {
+              const minBudget = formData.budget_min.trim() ? Number(formData.budget_min) : null;
+              const maxBudget = formData.budget_max.trim() ? Number(formData.budget_max) : null;
+              const hasBudget = (minBudget != null && Number.isFinite(minBudget) && minBudget >= 0)
+                || (maxBudget != null && Number.isFinite(maxBudget) && maxBudget >= 0);
+
+              if (!hasBudget) return null;
+
+              const usdtRate = getRate('USDT');
+              const formatUsdt = (amount: number) =>
+                'USDT ' + (amount / usdtRate).toLocaleString('en-US', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2
+                });
+              const hasValidRate = ratesAvailable && Number.isFinite(usdtRate) && usdtRate > 0;
+              const minEstimate = minBudget != null && Number.isFinite(minBudget) && minBudget >= 0
+                ? formatUsdt(minBudget)
+                : null;
+              const maxEstimate = maxBudget != null && Number.isFinite(maxBudget) && maxBudget >= 0
+                ? formatUsdt(maxBudget)
+                : null;
+
+              return (
+                <div className="rounded-md border bg-muted/40 p-3 space-y-1.5" aria-live="polite">
+                  <p className="text-xs font-medium text-muted-foreground">Estimated budget in USDT</p>
+                  {hasValidRate ? (
+                    <>
+                      <p className="text-sm font-semibold">
+                        {minEstimate && maxEstimate
+                          ? minEstimate + ' – ' + maxEstimate
+                          : minEstimate || maxEstimate}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        1 USDT ≈ ₦{usdtRate.toLocaleString('en-NG', { maximumFractionDigits: 2 })}
+                        {rateUpdatedAt ? ' · Rate checked ' + new Date(rateUpdatedAt).toLocaleString() : ''}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      USDT estimate is temporarily unavailable. Your Naira budget will still be saved normally.
+                    </p>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    Indicative estimate only. The job budget and payment terms remain in Naira.
+                  </p>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Skills */}
