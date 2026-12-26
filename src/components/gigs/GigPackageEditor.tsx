@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
+import { USDTPriceEstimate } from '@/components/USDTPriceEstimate';
 
 export type GigTier = 'basic' | 'standard' | 'premium';
 export interface GigPackage {
@@ -84,6 +85,7 @@ export function GigPackageEditor({ value, onChange, basePrice }: Props) {
                       <label className="text-[11px] text-muted-foreground">Price (₦)</label>
                       <Input type="number" min={0} value={pkg?.price ?? 0}
                         onChange={(e) => setTier(t.id, { price: Number(e.target.value) || 0 })} />
+                      <USDTPriceEstimate amount={Number(pkg?.price)} className="mt-1" />
                     </div>
                     <div>
                       <label className="text-[11px] text-muted-foreground">Delivery (days)</label>

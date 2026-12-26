@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { BookmarkButton } from '@/components/BookmarkButton';
 import { toast } from 'sonner'
 import { formatNCDisplay } from '@/components/CurrencyDisplay';
+import { USDTPriceEstimate } from '@/components/USDTPriceEstimate';
 import { useAuth } from '@/hooks/useAuth';
 import { useGigReviews } from '@/hooks/useGigReviews';
 import { usePortfolio } from '@/hooks/usePortfolio';
@@ -762,6 +763,7 @@ export default function PublicGig() {
             <div className="flex-1">
               <div className="text-xs text-muted-foreground">Starting at</div>
               <div className="text-xl font-bold text-primary">₦{gig.price?.toLocaleString()}</div>
+              <USDTPriceEstimate amount={Number(gig.price)} />
             </div>
             {!isOwner && (
               <Button 
@@ -840,6 +842,7 @@ export default function PublicGig() {
                         <span className="block text-sm font-semibold capitalize">{tier}</span>
                         {pkg.title && <span className="block text-xs text-muted-foreground mt-1">{pkg.title}</span>}
                         <span className="block text-lg font-bold text-primary mt-2">₦{Number(pkg.price).toLocaleString()}</span>
+                        <USDTPriceEstimate amount={Number(pkg.price)} className="mt-1" />
                         <span className="block text-xs text-muted-foreground">{pkg.delivery_days || 7} days · {pkg.revisions ?? 1} revisions</span>
                         {(pkg.features || []).slice(0, 3).map((feature, index) => <span key={index} className="block text-xs mt-1">• {feature}</span>)}
                         {active && <span className="block text-xs font-medium text-primary mt-2">Selected</span>}

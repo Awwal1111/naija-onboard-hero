@@ -12,6 +12,7 @@ import { AIWritingAssistant } from '@/components/AIWritingAssistant'
 import { usePremiumGate } from '@/hooks/usePremiumGate'
 import { BlogTip } from '@/components/BlogTip'
 import { LocationPicker, type ListingLocationSelection } from '@/components/LocationPicker'
+import { USDTPriceEstimate } from '@/components/USDTPriceEstimate'
 
 const PostGig = () => {
   const navigate = useNavigate()
@@ -471,6 +472,7 @@ const PostGig = () => {
               step="0.01"
               required
             />
+            <USDTPriceEstimate amount={Number(formData.price)} />
           </div>
 
           {/* Description */}
