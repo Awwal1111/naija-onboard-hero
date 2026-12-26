@@ -121,3 +121,20 @@ The following findings were confirmed by fetching the exact files from `security
 5. Only after the above is complete should the broad authenticated SELECT policy and column grants be narrowed.
 
 No frontend code or production database permissions were changed as part of this audit update.
+
+
+## First frontend hardening change staged in this PR (2026-12-26)
+
+The audit's first implementation step has now been added to this branch:
+
+- Added `src/lib/profileUpdateValidation.ts` with an explicit user-editable field allowlist and runtime rejection of empty or mixed safe/blocked updates.
+- Added `src/lib/profileUpdateValidation.test.ts` covering legitimate onboarding/profile-edit fields, protected wallet/verification/privilege/secret fields, empty payloads, and mixed payloads.
+- Updated `src/hooks/useProfile.tsx` so `updateProfile` accepts a narrow `UserEditableProfileUpdates` type, runs runtime validation before writing, and uses the explicit `PROFILE_SELECT` projection for update/insert/retry responses instead of unqualified `.select()`.
+- Removed `transaction_pin` and `encrypted_wallet` from the browser-facing `Profile` interface.
+- Updated `Onboarding.tsx` and `AIHire.tsx` to use the typed update payload without `as any`.
+
+**Important limitation:** this is frontend defense in depth, not a database security boundary. A malicious client can bypass browser code and call Supabase directly. The live RLS policy, column grants, and database trigger protections must still independently reject unauthorized updates. The tests have been added but have not been executed in this environment; CI/local execution is still required.
+
+### Public profile contact visibility needs a separate decision
+
+The existing `get_public_profile_by_id(uuid)` RPC returns a curated public projection and does not include `phone_number`. However, `src/pages/Profile.tsx` currently bypasses that RPC for profile pages and directly selects phone number plus public display fields from another user's row. The UI conditionally displays contact details for certain connection/premium states, but UI gating is not an access-control boundary. Do not simply remove the field without replacing the intended product behavior: introduce a dedicated endpoint that enforces the actual connection/premium/consent rule server-side, and use the public RPC for all other profile data. Until that endpoint is designed and tested, the broad authenticated SELECT policy must not be narrowed.
