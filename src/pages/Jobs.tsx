@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { ArrowLeft, MapPin, Clock, DollarSign, Users, Briefcase, Plus, Search, Eye, TrendingUp, Grid3X3, List, Package, Star, Zap, SlidersHorizontal, Compass, Rocket } from 'lucide-react'
+import { ArrowLeft, MapPin, Clock, Users, Briefcase, Plus, Search, Eye, TrendingUp, Grid3X3, List, Package, Star, Zap, SlidersHorizontal, Compass, Rocket } from 'lucide-react'
+import { JobBudgetDisplay } from '@/components/JobBudgetDisplay'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -114,13 +115,6 @@ const Jobs = () => {
       applications: appsRes.data?.length || 0,
       views: jobsRes.data?.reduce((sum, j) => sum + (j.views_count || 0), 0) || 0
     })
-  }
-
-  const formatBudget = (min?: number, max?: number) => {
-    if (!min && !max) return 'Budget not specified'
-    if (min && max) return `₦${min.toLocaleString()} - ₦${max.toLocaleString()}`
-    if (min) return `From ₦${min.toLocaleString()}`
-    if (max) return `Up to ₦${max.toLocaleString()}`
   }
 
   // Calculate category counts for chips
@@ -561,10 +555,11 @@ const Jobs = () => {
                     </div>
                     <p className="text-xs text-muted-foreground mt-2 line-clamp-2">{job.description}</p>
                     <div className="flex flex-wrap items-center gap-2 mt-3">
-                      <Badge variant="secondary" className="gap-1 text-[10px]">
-                        <DollarSign className="h-3 w-3" />
-                        {formatBudget(job.budget_min, job.budget_max)}
-                      </Badge>
+                      {(job.budget_min != null || job.budget_max != null) ? (
+                        <JobBudgetDisplay min={job.budget_min} max={job.budget_max} className="text-xs" />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Budget not specified</span>
+                      )}
                       {job.location && (
                         <Badge variant="outline" className="gap-1 text-[10px]">
                           <MapPin className="h-3 w-3" />
