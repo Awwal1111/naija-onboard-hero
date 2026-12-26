@@ -62,6 +62,17 @@ Re-run repository-wide searches for direct writes to `profiles` after these chan
 - Add a safe, idempotent repair path for missing profile rows. It must not overwrite existing profile data or grant privileges from user-editable Auth metadata.
 - Test concurrent signup/profile creation and duplicate-key retry behavior.
 
+
+### Read-only schema validation (2026-12-26)
+
+- Confirmed the active project is healthy and PostgreSQL 17.4.1.
+- Confirmed no existing `public.get_my_profile()` function exists, so the staged SQL will not overwrite an existing RPC.
+- Compared every column referenced by the staged JSON projection against the live `public.profiles` schema; all referenced columns exist.
+- Executed the projection expression as a read-only query with `WHERE false`; PostgreSQL accepted the expression and returned no rows as intended.
+- Confirmed the live profiles table currently has 2,384 rows and no null `user_id` values.
+- This validates the column names and projection expression only. It does **not** prove the CREATE FUNCTION DDL, grants, SECURITY DEFINER ownership, JWT claim behavior, or cross-user denial. Those require deployment to a disposable Supabase branch/test database and authenticated integration tests.
+- No production DDL, grants, policy changes, or data writes were performed during this validation.
+
 ## Verification required before merge/deploy
 
 - Anonymous caller cannot read profile rows.
