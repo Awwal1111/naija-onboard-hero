@@ -56,7 +56,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
         <Section title="Why secure payments matter for Nigerian freelancers">
           <p>
-            Freelancing in Nigeria is booming. The country has one of the largest pools of remote talent in Africa, but most freelancers still report payment-related disputes as their number-one frustration. Clients ghost after delivery. Buyers complain after the fact and reverse the transfer. Foreign platforms hold balances for weeks. A secure payment layer fixes all three problems at once.
+            Freelancing offers opportunities in Nigeria, but clients and freelancers should agree on scope, payment terms and delivery expectations before work begins. Clients ghost after delivery. Buyers complain after the fact and reverse the transfer. Foreign platforms hold balances for weeks. A secure payment layer fixes all three problems at once.
           </p>
           <p>
             NaijaLancers uses NC as an internal platform balance. Do not assume every purchase, course, job or digital product uses the same escrow process. Before paying, read the checkout terms and confirm whether that particular transaction is covered by an escrow or refund process.
@@ -246,7 +246,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
         <Section title="Read the trust score before anything else">
           <p>
-            Every freelancer on NaijaLancers carries a dynamic trust score built from real signals — not vanity metrics. It blends:
+            If a profile displays verification or performance indicators, review what each indicator means. Do not treat a score or badge as proof that a freelancer has been vetted. Use the visible profile, portfolio, order history and references to make your own assessment. The platform may display different indicators over time. The signals listed in older versions of this guide should not be assumed to be available.
           </p>
           <List
             items={[
@@ -258,7 +258,7 @@ export const BLOG_POSTS: BlogPost[] = [
             ]}
           />
           <p>
-            If the trust score is green and you can see at least three completed orders with reviews, you are looking at someone the platform has already vetted in production.
+            Do not infer that a freelancer has been vetted solely from a score, badge or a small number of reviews. Review the available evidence and discuss the project scope before hiring.
           </p>
         </Section>
 
@@ -288,7 +288,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
         <Section title="Pay through escrow — never outside the platform">
           <p>
-            This is the single most important rule. If anyone — buyer or seller — asks you to move payment to WhatsApp transfer or a bank account outside NaijaLancers, refuse. The platform’s entire protection layer disappears the moment money leaves escrow. We have zero recourse for off-platform deals, and reports show this is how almost every freelance scam in Nigeria starts.
+            This is the single most important rule. If anyone — buyer or seller — asks you to move payment to WhatsApp transfer or a bank account outside NaijaLancers, refuse. Moving payment outside the platform may mean that the order's in-platform protections and dispute tools do not apply, and this can expose both sides to payment disputes and fraud.
           </p>
         </Section>
 
@@ -454,7 +454,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
         <Section title="3. Photos and video do the heavy lifting">
           <p>
-            The first photo is your billboard. Use a clean, high-contrast image with a short overlay describing what you sell. Add three to five additional photos that show real work samples, not stock graphics. If you can record a 30-second loom-style video explaining your service, do it — gigs with video convert 30–40% better.
+            The first photo is your billboard. Use a clean, high-contrast image with a short overlay describing what you sell. Add three to five additional photos that show real work samples, not stock graphics. If you can record a 30-second loom-style video explaining your service, do it to show how you communicate and present your work.
           </p>
         </Section>
 
@@ -521,7 +521,7 @@ export const BLOG_POSTS: BlogPost[] = [
           </Sub>
           <Sub title="2. The advance-fee request">
             <p>
-              "Pay a small NC fee to unlock the job," or "send me airtime to verify you." Real clients never ask freelancers to pay first. NaijaLancers will never ask you to pay to receive money.
+              "Pay a small NC fee to unlock the job," or "send me airtime to verify you." Real clients never ask freelancers to pay first. Never pay an individual who claims an extra fee is required to release your earnings. Check the official Wallet and support instructions for the transaction.
             </p>
           </Sub>
           <Sub title="3. The overpayment trick">
@@ -560,7 +560,7 @@ export const BLOG_POSTS: BlogPost[] = [
               'Trust score and verification badges on every profile.',
               'IP-based fraud limits that block obvious multi-account farming.',
               'AI moderation on suspicious messages and listings.',
-              '24-hour auto-approve windows so honest sellers always get paid.',
+              "Review the order's displayed delivery, approval and dispute terms; do not assume a universal auto-approval period.",
             ]}
           />
         </Section>
@@ -1001,7 +1001,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
         <Section title="Step 5 — Quote in NC, settle anywhere">
           <p>
-            NaijaLancers's NC currency keeps your pricing clean. You can withdraw to Naira, USDT, cUSD, or mobile money. International clients see the dynamic fiat equivalent so they never feel sticker shock.
+            NC is an in-platform balance for supported transactions. Funding, conversion and withdrawal methods depend on what is currently enabled and displayed in the user's Wallet. Do not promise a particular currency, payout route or exchange rate without checking the live options.
           </p>
         </Section>
       </>
@@ -1288,12 +1288,12 @@ export const BLOG_POSTS: BlogPost[] = [
         </Section>
         <Section title="The numbers">
           <p>
-            If your current salary is ₦500,000/month: target ₦650,000 in freelance income by month 18, with 3 months of expenses as a buffer. NaijaLancers gives you the order pipeline, escrow safety, and instant payouts — the rest is discipline.
+            If your current salary is ₦500,000/month: target ₦650,000 in freelance income by month 18, with 3 months of expenses as a buffer. NaijaLancers may provide order and payment tools for supported transactions. Check the terms and Wallet options shown in your account; payout availability and timing can vary.
           </p>
         </Section>
         <Section title="The day-one move">
           <p>
-            Post one new gig on NaijaLancers today. Share it on 3 of the 10 channels in our promotion guide. Reply to leads within 1 hour. By month 3 you will know if full-time is real for you. Most people who follow this plan never go back to employment.
+            Post one new gig on NaijaLancers today. Share it on 3 of the 10 channels in our promotion guide. Reply to leads within 1 hour. By month 3 you will know if full-time is real for you. Use this plan as a framework, not a guarantee of income or a recommendation to leave employment.
           </p>
         </Section>
       </>
@@ -1389,7 +1389,7 @@ export const BLOG_POSTS: BlogPost[] = [
     datePublished: '2026-06-06', dateModified: '2026-06-06', readTime: '8 min read',
     author: 'NaijaLancers Team', category: 'AI & Future of Work',
     body: (<>
-      <p className="text-lg text-text-secondary leading-relaxed">The freelancers losing work to AI are the ones who refused to use it. Those who pair with AI ship 3–5x more in the same time.</p>
+      <p className="text-lg text-text-secondary leading-relaxed">AI tools can help with drafting, research and repetitive tasks, but productivity gains vary by person, project and workflow.</p>
       <Section title="The AI stack for every Nigerian freelancer"><List items={['ChatGPT / Claude — drafts, research, summaries.', 'NaijaLancers AI Writing Assistant — every text field already supports 22 modes.', 'NaijaLancers AI Copilot — strategy, planning, idea generation.', 'Midjourney / Gemini Image — moodboards, references.', 'Whisper — transcribe client calls in seconds.']} /></Section>
       <Section title="The 70/30 rule"><p>Let AI do 70% — drafts, structure, first-pass research. Your 30% — taste, client context, the bit that requires you to be human — is where you charge premium rates.</p></Section>
       <Section title="Prompt one project right now"><p>Open NaijaLancers AI Copilot and ask: "Help me pitch a logo project to a client in fintech for ₦150,000". Use the output as a starting frame, not the final reply.</p></Section>
@@ -2335,7 +2335,7 @@ export const BLOG_POSTS: BlogPost[] = [
       <Section title="What to use instead"><List items={['"Hi [Name]," — direct, modern','"Here is what I will do next:" — specific, confident','"I will send the first draft by Friday 6pm WAT" — concrete deadline','"If this does not meet your brief, I will revise once at no extra charge" — bounded guarantee','Normal sentence case throughout']} /></Section>
       <Section title="Spoken communication wins"><List items={['Slow down 20% on first call — accent clarity > speed','Confirm in writing after every call — "Following up on what we discussed:"','Use video on first call — face beats voice for trust','Practice 5 minutes of "neutral pace" English daily']} /></Section>
       <Section title="Confidence signals that matter more than accent"><List items={['Replying within 1 hour','Sending a calendar invite, not "what time works?"','Sharing a one-page proposal PDF, not a long voice note','Showing receipts (case studies with numbers)','Using NaijaLancers escrow — you do not need to "prove" trust, the platform does']} /></Section>
-      <Section title="The mindset shift"><p>You do not need to sound American or British. You need to sound <em>specific</em>. A clear, deadline-bound, escrow-protected Nigerian freelancer out-earns a fluent American one with no portfolio every single day.</p></Section>
+      <Section title="The mindset shift"><p>You do not need to sound American or British. You need to sound <em>specific</em>. Clear communication, relevant work samples and reliable delivery can help a freelancer build client confidence, regardless of accent.</p></Section>
     </>),
   },
   {
@@ -3567,7 +3567,29 @@ export const BLOG_POSTS: BlogPost[] = [
     </>),
   },
 
-];
+].filter((post) => ![
+  'naijalancers-vs-fiverr-upwork-nigeria',
+  'cold-pitch-templates-nigerian-freelancers',
+  'why-naijalancers-is-best-freelancing-platform-nigeria',
+  'best-freelancing-platform-in-nigeria',
+  'why-cryptocurrency-considered-scam-naijalancers-celo',
+  'valora-minipay-naijalancers-celo-guide',
+  'why-naijalancers-stronger-than-crypto-platforms',
+  'best-platform-africa-deposit-withdraw-2026',
+  'why-people-should-deposit-in-naijalancers',
+  'why-nigerian-government-should-fund-naijalancers',
+  'naijalancers-hidden-complexity-crypto-deposits-withdrawals',
+  'freelancing-platform-that-pays-in-crypto',
+  'best-crypto-freelance-platform-celo-nigeria-2026',
+  'nigerian-english-confidence-sound-professional',
+  'why-naijalancers-profiles-show-google-search',
+  'why-traditional-banks-not-needed-international-freelancing-2026',
+  'naijalancers-deposit-options-2026',
+  'deposit-naira-mpesa-cedis-rand-naijalancers',
+  'best-freelance-niches-nigeria-2026',
+  'best-freelance-skills-to-learn-in-nigeria-2026',
+  'how-to-earn-first-100k-freelancing-nigeria',
+].includes(post.slug);
 
 export function getPostBySlug(slug: string): BlogPost | undefined {
   return BLOG_POSTS.find((p) => p.slug === slug);
