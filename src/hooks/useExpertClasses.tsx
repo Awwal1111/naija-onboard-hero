@@ -19,10 +19,8 @@ export interface ExpertClass {
   current_participants: number
   is_free: boolean
   price: number
-  room_code: string
   category: string | null
   thumbnail_url: string | null
-  recording_url: string | null
   created_at: string
   expert?: {
     full_name: string
@@ -44,7 +42,7 @@ export const useExpertClasses = () => {
       
       const { data: classes, error } = await supabase
         .from('expert_classes')
-        .select('id, expert_id, title, description, class_type, status, room_code, scheduled_start, scheduled_end, actual_start, actual_end, duration_minutes, max_participants, current_participants, price, is_free, category, thumbnail_url, created_at')
+        .select('id, expert_id, title, description, class_type, status, scheduled_start, scheduled_end, actual_start, actual_end, duration_minutes, max_participants, current_participants, price, is_free, category, thumbnail_url, created_at')
         .eq('expert_id', user.id)
         .order('created_at', { ascending: false })
 
@@ -78,7 +76,7 @@ export const useExpertClasses = () => {
     queryFn: async () => {
       const { data: classes, error } = await supabase
         .from('expert_classes')
-        .select('id, expert_id, title, description, class_type, status, room_code, scheduled_start, actual_start, duration_minutes, max_participants, current_participants, price, is_free, category, thumbnail_url')
+        .select('id, expert_id, title, description, class_type, status, scheduled_start, actual_start, duration_minutes, max_participants, current_participants, price, is_free, category, thumbnail_url')
         .eq('status', 'live')
         .order('actual_start', { ascending: false })
 
@@ -112,7 +110,7 @@ export const useExpertClasses = () => {
       const now = new Date().toISOString()
       const { data: classes, error } = await supabase
         .from('expert_classes')
-        .select('id, expert_id, title, description, class_type, status, room_code, scheduled_start, scheduled_end, duration_minutes, max_participants, current_participants, price, is_free, category, thumbnail_url')
+        .select('id, expert_id, title, description, class_type, status, scheduled_start, scheduled_end, duration_minutes, max_participants, current_participants, price, is_free, category, thumbnail_url')
         .eq('status', 'scheduled')
         .gt('scheduled_start', now) // Only future classes
         .order('scheduled_start', { ascending: true })
@@ -147,7 +145,7 @@ export const useExpertClasses = () => {
       const now = new Date().toISOString()
       const { data: classes, error } = await supabase
         .from('expert_classes')
-        .select('id, expert_id, title, description, class_type, status, room_code, scheduled_start, actual_start, duration_minutes, max_participants, current_participants, price, is_free, category, thumbnail_url')
+        .select('id, expert_id, title, description, class_type, status, scheduled_start, actual_start, duration_minutes, max_participants, current_participants, price, is_free, category, thumbnail_url')
         .or(`status.eq.live,and(status.eq.scheduled,scheduled_start.gt.${now})`)
         .order('current_participants', { ascending: false })
         .limit(6)
@@ -181,7 +179,7 @@ export const useExpertClasses = () => {
     queryFn: async () => {
       const { data: classes, error } = await supabase
         .from('expert_classes')
-        .select('id, expert_id, title, description, class_type, status, room_code, actual_start, actual_end, duration_minutes, max_participants, current_participants, price, is_free, category, thumbnail_url, recording_url')
+        .select('id, expert_id, title, description, class_type, status, actual_start, actual_end, duration_minutes, max_participants, current_participants, price, is_free, category, thumbnail_url)
         .eq('status', 'ended')
         .order('actual_end', { ascending: false })
         .limit(20)
@@ -242,7 +240,7 @@ export const useExpertClasses = () => {
           expert_id: user.id,
           room_code: roomCode,
         }])
-        .select()
+        .select('id, expert_id, title, description, class_type, status, scheduled_start, scheduled_end, actual_start, actual_end, duration_minutes, max_participants, current_participants, price, is_free, category, thumbnail_url, created_at')
         .single()
 
       if (error) throw error
