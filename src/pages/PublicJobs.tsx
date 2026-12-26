@@ -8,7 +8,8 @@ import { BrandButton } from '@/components/ui/brand-button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Briefcase, Lock, DollarSign, Calendar } from 'lucide-react';
+import { ArrowLeft, Briefcase, Lock, Calendar } from 'lucide-react';
+import { JobBudgetDisplay } from '@/components/JobBudgetDisplay';
 import { formatDistanceToNow } from 'date-fns';
 import { LocationFilters } from '@/components/LocationFilters';
 import { countryOptionsFor, matchesJobLocation } from '@/lib/listingCountry';
@@ -208,12 +209,9 @@ const PublicJobs = () => {
                         ) : null}
 
                         <div className="flex items-center gap-4 mt-3 text-sm">
-                          <span className="font-semibold text-primary flex items-center gap-1">
-                            <DollarSign className="h-4 w-4" />
-                            {job.budget_min || job.budget_max
-                              ? `₦${(job.budget_min || 0).toLocaleString()} - ₦${(job.budget_max || job.budget_min || 0).toLocaleString()}`
-                              : 'Budget negotiable'}
-                          </span>
+                          {job.budget_min != null || job.budget_max != null
+                            ? <JobBudgetDisplay min={job.budget_min} max={job.budget_max} className="text-sm text-primary" />
+                            : <span className="font-semibold text-primary">Budget negotiable</span>}
                           <span className="text-muted-foreground flex items-center gap-1">
                             <Calendar className="h-3.5 w-3.5" />
                             {formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}
