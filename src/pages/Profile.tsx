@@ -141,6 +141,7 @@ const Profile = () => {
       }
 
       setViewedUserLoading(true)
+      setViewedUserProfile(null)
       setIsConnected(false)
       setViewedUserContacts(null)
       try {
@@ -158,7 +159,7 @@ const Profile = () => {
         setIsConnected(connected)
 
         // The RPC independently verifies the caller's active Premium status and
-        // accepted connection before returning any contact fields.
+        // connection relationship before returning any contact fields.
         if (connected && isViewerPremium) {
           const { data: contactRows, error: contactError } = await supabase.rpc('get_profile_contact_details', {
             _target_user_id: userId,
