@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/use-toast'
 import { formatPriceCompact } from '@/components/CurrencyDisplay'
 import { useUserCountry } from '@/hooks/useUserCountry'
+import { supabase } from '@/integrations/supabase/client'
 
 interface ClassCardProps {
   classItem: ExpertClass
@@ -65,6 +66,22 @@ export const ClassCard: React.FC<ClassCardProps> = ({ classItem }) => {
       title: 'Link Copied!',
       description: 'Class link copied to clipboard',
     })
+  }
+
+  const handleWatchRecording = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    const tab = window.open('about:blank', '_blank')
+    if (!tab) {
+      toast({ title: 'Pop-up blocked', description: 'Allow pop-ups to open the class recording.', variant: 'destructive' })
+      return
+    }
+    const { data, error } = await supabase.rpc('get_expert_class_recording_url', { p_class_id: classItem.id })
+    if (error || !data) {
+      tab.close()
+      toast({ title: 'Recording unavailable', description: 'Only the class host and enrolled participants can access an available recording.', variant: 'destructive' })
+      return
+    }
+    tab.location.href = data
   }
 
   const handleAction = () => {
@@ -129,10 +146,10 @@ export const ClassCard: React.FC<ClassCardProps> = ({ classItem }) => {
       )
     }
     
-    if (classItem.recording_url) {
+    if (classItem.status === 'ended') {
       return (
         <Button 
-          onClick={() => window.open(classItem.recording_url, '_blank')}
+          onClick={handleWatchRecording}
           variant="secondary" 
           size="sm" 
           className="w-full"
