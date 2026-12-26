@@ -23,7 +23,7 @@ const USER_EDITABLE_PROFILE_FIELDS = new Set([
 ]);
 
 export function validateUserProfileUpdates(
-  updates: Record<string, unknown>,
+  updates: object,
 ): string | null {
   const keys = Object.keys(updates);
 
