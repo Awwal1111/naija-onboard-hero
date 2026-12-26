@@ -272,7 +272,7 @@ const PostGig = () => {
             title: formData.title,
             description: formData.description,
             price: price,
-            packages: Object.keys(packages).length ? packages : null,
+            packages: Object.keys(packages).length ? (packages as any) : null,
             category: formData.category,
             photo_urls: photoUrls,
             status: 'active',
