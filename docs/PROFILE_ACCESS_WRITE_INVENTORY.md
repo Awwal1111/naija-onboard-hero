@@ -79,3 +79,45 @@ These service-side callers must be checked for correct use of service-role crede
 - Migrate verification submission to an owner-checked submission RPC; keep approval admin-only.
 - Audit every Edge Function listed above and run wallet regression tests before installing a final profile guard.
 - Only then remove the broad authenticated SELECT policy and narrow column grants in a reviewed migration.
+
+
+## Focused frontend audit — current PR branch (2026-12-26)
+
+The following findings were confirmed by fetching the exact files from `security/profile-hardening-rollout`. This is a targeted audit, not a complete repository-wide AST scan.
+
+### `src/hooks/useProfile.tsx` — private profile access and writes
+
+- `fetchProfile()` reads the signed-in user's row directly with `PROFILE_SELECT`. This is owner-filtered by `user.id`, but it still depends on the broad table SELECT grant/policy.
+- `PROFILE_SELECT` includes private owner data such as phone number, Telegram identifiers, WhatsApp number, wallet balances, verification flags, referral code, and account metadata. Keep this projection private; do not reuse it for public profile views.
+- If the profile row is missing, the hook inserts a row using Auth user metadata. The insert is currently browser-side and should be replaced with a narrowly scoped, idempotent provisioning path after the signup-trigger failure behavior is resolved.
+- `updateProfile(updates: Partial<Profile>)` accepts a broad profile shape. TypeScript types do not prevent a malicious browser from sending arbitrary columns. Replace it with a dedicated user-editable type and runtime allowlist; reject unknown/protected keys.
+- The update, insert, and duplicate-key retry paths use unqualified `.select()`, which can return every column the browser role is allowed to read. Change these to an explicit safe projection (or the private profile RPC) so a write response does not fetch unrelated sensitive columns.
+- `Profile` includes `transaction_pin` and `encrypted_wallet` as optional interface properties even though the current `PROFILE_SELECT` does not request them. Remove secret fields from the browser-facing profile type unless a separately reviewed feature genuinely requires them.
+
+### Confirmed callers of `useProfile.updateProfile`
+
+- `src/pages/Onboarding.tsx`: writes `full_name`, `profession`, `country_code`, `state_name`, `lga_name`, `area`, `onboarding_completed`, and `user_mode`.
+- `src/pages/AIHire.tsx`: writes `user_mode` and `onboarding_completed`.
+- `src/pages/Profile.tsx`: writes `full_name`, `bio`, `profession`, `phone_number`, `whatsapp_number`, `facebook_url`, `google_meet_link`, `sms_job_alerts`, and `profile_picture_url`.
+- The allowlist must support the legitimate fields above, but should not include wallet, verification approval, premium/boost, partner, risk, rating, computed, or secret fields.
+
+### Additional direct reads/writes confirmed
+
+- `src/pages/Profile.tsx` loads another user's profile directly and selects `phone_number` alongside public display fields. This is a confirmed privacy concern: phone number should not be returned by the public-profile endpoint by default. The component should use a curated public-profile RPC and only show contact information through a separate explicit consent/visibility rule.
+- `src/pages/Profile.tsx` repeats the direct profile SELECT after connection actions. Both paths need the same public projection.
+- `src/hooks/useGetStarted.ts` reads the caller's `profile_picture_url`, `bio`, and `identity_verified`; identity verification status should be reviewed as private and not exposed through a public projection.
+- `src/hooks/useHomeSummary.ts` reads the caller's name/avatar directly and separately calls `get_my_financial_profile` for the wallet. The financial RPC separation is good; the private name/avatar read can move to the private profile RPC.
+- `src/pages/Analytics.tsx` reads the caller's `connections_count` and `average_rating` directly; these can be included in the private profile RPC or a narrow owner-only aggregate endpoint.
+- `src/components/TelegramConnectCard.tsx` reads the caller's own Telegram user ID directly after refresh. This should use the private profile RPC; Telegram IDs must not be part of public profile data.
+- `src/components/QuidaxRampWidget.tsx` reads the caller's own Celo wallet address. Keep it private and migrate to an owner-only endpoint if table column access is narrowed.
+- `src/components/AccountTypeSettings.tsx` reads business registration and verification fields directly. Business registration numbers and verification state should be private; use a narrow owner/admin endpoint. The component also writes `account_type`, `business_name`, and `business_registration_number` directly; these writes need explicit validation and ownership checks, and business verification must remain admin-controlled.
+
+### Recommended implementation order
+
+1. First harden `useProfile.updateProfile` with a typed allowlist and explicit response projection; update the three confirmed callers and add unit tests for allowed and rejected keys.
+2. Remove `phone_number` from public profile reads immediately in the frontend query path, replacing it with the curated public-profile RPC only after verifying that RPC's returned fields and grants. Do not display private phone/Telegram data on public profile pages by default.
+3. Migrate owner-only reads to `get_my_profile()` only after its SQL is deployed and authenticated integration-tested in an isolated environment. Until then, retain the existing direct owner-filtered reads; the staged RPC does not exist in production.
+4. Migrate every cross-user lookup (chat, orders, comments, groups, contracts, contests) to a curated public-profile batch RPC with appropriate relationship/context checks.
+5. Only after the above is complete should the broad authenticated SELECT policy and column grants be narrowed.
+
+No frontend code or production database permissions were changed as part of this audit update.
