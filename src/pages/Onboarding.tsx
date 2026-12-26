@@ -139,7 +139,7 @@ const Onboarding = () => {
         area: !isNigeria ? formData.city : null,
         onboarding_completed: true,
         user_mode: userMode
-      } as any)
+      })
       if (!result.success) throw new Error(result.error || 'Failed to save profile')
       await setMode(userMode, false)
       toast({
