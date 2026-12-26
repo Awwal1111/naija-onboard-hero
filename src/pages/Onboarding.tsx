@@ -64,6 +64,51 @@ const Onboarding = () => {
     remote: false
   })
 
+  // Keep unfinished onboarding progress per signed-in user on this device.
+  // Skipping or leaving the page must never clear information the user entered.
+  const [draftReady, setDraftReady] = useState(false)
+  const draftStorageKey = profile?.user_id ? `naijalancers:onboarding-draft:${profile.user_id}` : null
+
+  useEffect(() => {
+    if (!profile?.user_id || draftReady) return
+
+    try {
+      const rawDraft = window.localStorage.getItem(`naijalancers:onboarding-draft:${profile.user_id}`)
+      if (rawDraft) {
+        const draft = JSON.parse(rawDraft)
+        const savedAt = Number(draft?.savedAt || 0)
+        const profileUpdatedAt = profile.updated_at ? new Date(profile.updated_at).getTime() : 0
+
+        // Restore only a draft at least as recent as the last saved profile.
+        if (draft?.data && savedAt >= profileUpdatedAt) {
+          setFormData(prev => ({ ...prev, ...draft.data }))
+          if (draft.currentStep === 2) setCurrentStep(2)
+        } else {
+          window.localStorage.removeItem(`naijalancers:onboarding-draft:${profile.user_id}`)
+        }
+      }
+    } catch (error) {
+      console.warn('Could not restore onboarding draft:', error)
+    } finally {
+      setDraftReady(true)
+    }
+  }, [profile?.user_id, profile?.updated_at, draftReady])
+
+  useEffect(() => {
+    if (!draftStorageKey || !draftReady) return
+
+    try {
+      window.localStorage.setItem(draftStorageKey, JSON.stringify({
+        data: formData,
+        currentStep,
+        savedAt: Date.now()
+      }))
+    } catch (error) {
+      // Storage may be unavailable (private browsing/quota); do not block onboarding.
+      console.warn('Could not save onboarding draft:', error)
+    }
+  }, [draftStorageKey, draftReady, formData, currentStep])
+
   const totalSteps = 2
   const progress = (currentStep / totalSteps) * 100
   const isNigeria = ['nigeria', 'ng', 'nga'].includes(String(formData.country || '').trim().toLowerCase())
@@ -141,6 +186,13 @@ const Onboarding = () => {
         user_mode: userMode
       } as any)
       if (!result.success) throw new Error(result.error || 'Failed to save profile')
+      if (draftStorageKey) {
+        try {
+          window.localStorage.removeItem(draftStorageKey)
+        } catch (error) {
+          console.warn('Could not clear completed onboarding draft:', error)
+        }
+      }
       await setMode(userMode, false)
       toast({
         title: 'Welcome to NaijaLancers! 🎉',
@@ -166,6 +218,7 @@ const Onboarding = () => {
   }
 
   const handleSkip = () => {
+    // Progress is already persisted as the user edits; skipping only navigates away.
     navigate('/home')
   }
 
