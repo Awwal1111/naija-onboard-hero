@@ -12,6 +12,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { GigPackageEditor, GigPackages } from '@/components/gigs/GigPackageEditor';
+import { USDTPriceEstimate } from '@/components/USDTPriceEstimate';
 
 
 const EditGig = () => {
@@ -314,6 +315,7 @@ const EditGig = () => {
               min="0"
               required
             />
+            <USDTPriceEstimate amount={Number(formData.price)} />
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
