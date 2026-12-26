@@ -109,7 +109,7 @@ const Dashboard = () => {
         supabase.from('course_enrollments').select('amount, courses!inner(user_id)').eq('courses.user_id', user?.id),
         supabase.from('digital_products').select('*', { count: 'exact', head: true }).eq('user_id', user?.id),
         supabase.from('digital_product_purchases').select('amount, digital_products!inner(user_id)').eq('digital_products.user_id', user?.id),
-        supabase.from('expert_classes').select('*', { count: 'exact', head: true }).eq('expert_id', user?.id),
+        supabase.from('expert_classes').select('id', { count: 'exact', head: true }).eq('expert_id', user?.id),
         supabase.from('class_participants').select('id, expert_classes!inner(expert_id)', { count: 'exact', head: true }).eq('expert_classes.expert_id', user?.id),
         supabase.from('expert_ratings').select('rating').eq('expert_id', user?.id)
       ]);
