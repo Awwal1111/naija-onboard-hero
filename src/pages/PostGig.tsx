@@ -146,12 +146,7 @@ const PostGig = () => {
       return uploadedUrls
     } catch (error) {
       console.error('Error uploading images:', error)
-      toast({
-        title: 'Upload Failed',
-        description: 'Failed to upload images. Please try again.',
-        variant: 'destructive'
-      })
-      return []
+      throw new Error('GIG_IMAGE_UPLOAD_FAILED')
     } finally {
       setUploadingImages(false)
     }
@@ -177,6 +172,15 @@ const PostGig = () => {
       toast({
         title: "Incomplete Form",
         description: "Please fill in all required fields",
+        variant: "destructive"
+      })
+      return
+    }
+
+    if (selectedImages.length === 0) {
+      toast({
+        title: "Gig cover image required",
+        description: "Upload at least one image before publishing your service.",
         variant: "destructive"
       })
       return
@@ -294,6 +298,12 @@ const PostGig = () => {
         toast({
           title: "Duplicate gig",
           description: "You already have an active gig with this title. Edit the existing one instead of posting it again.",
+          variant: "destructive"
+        })
+      } else if (msg.includes('GIG_IMAGE_UPLOAD_FAILED')) {
+        toast({
+          title: "Image upload failed",
+          description: "Your gig was not published because its image could not be uploaded. Please try again.",
           variant: "destructive"
         })
       } else {
