@@ -77,6 +77,7 @@ AS $$
   LIMIT 1;
 $$;
 
+REVOKE ALL ON FUNCTION public.get_public_profile_by_id(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_public_profile_by_id(uuid) TO anon, authenticated;
 
 -- Never trust a client-supplied viewer ID or frontend Premium flag. This
