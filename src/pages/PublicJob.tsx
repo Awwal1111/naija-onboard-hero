@@ -5,7 +5,8 @@ import { Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Briefcase, MapPin, DollarSign, Share2 } from 'lucide-react';
+import { ArrowLeft, Briefcase, MapPin, Share2 } from 'lucide-react';
+import { JobBudgetDisplay } from '@/components/JobBudgetDisplay';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ShareButtons } from '@/components/ShareButtons';
 import { useAuth } from '@/hooks/useAuth';
@@ -133,13 +134,8 @@ export default function PublicJob() {
                 <span>{job.location}</span>
               </div>
             )}
-            {(job.budget_min || job.budget_max) && (
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <DollarSign className="h-4 w-4" />
-                <span>
-                  ₦{job.budget_min?.toLocaleString()} - ₦{job.budget_max?.toLocaleString()}
-                </span>
-              </div>
+            {(job.budget_min != null || job.budget_max != null) && (
+              <JobBudgetDisplay min={job.budget_min} max={job.budget_max} className="text-sm text-muted-foreground" />
             )}
             {job.job_type && <Badge variant="secondary">{job.job_type}</Badge>}
           </div>
