@@ -179,7 +179,7 @@ export const useExpertClasses = () => {
     queryFn: async () => {
       const { data: classes, error } = await supabase
         .from('expert_classes')
-        .select('id, expert_id, title, description, class_type, status, actual_start, actual_end, duration_minutes, max_participants, current_participants, price, is_free, category, thumbnail_url)
+        .select('id, expert_id, title, description, class_type, status, actual_start, actual_end, duration_minutes, max_participants, current_participants, price, is_free, category, thumbnail_url')
         .eq('status', 'ended')
         .order('actual_end', { ascending: false })
         .limit(20)
