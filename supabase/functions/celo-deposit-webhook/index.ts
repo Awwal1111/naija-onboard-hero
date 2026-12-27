@@ -14,22 +14,9 @@ const corsHeaders = {
 };
 
 /**
- * CELO DEPOSIT WEBHOOK - LOGGING ONLY
- * 
- * This webhook receives notifications from Alchemy about incoming deposits.
- * 
- * IMPORTANT: This webhook does NOT credit NC to users!
- * NC crediting is handled ONLY by check-celo-deposits (polling) to prevent double-credits.
- * 
- * This webhook only:
- * 1. Logs the transaction for audit trail
- * 2. Verifies the transaction on blockchain
- * 3. Records in crypto_transactions with status 'pending_credit'
- * 
- * The check-celo-deposits function will:
- * 1. Detect the new balance
- * 2. Credit the user
- * 3. Sweep funds to master wallet
+ * Authenticated Alchemy intake. Verifies the exact Celo mainnet transfer and
+ * records it as detected. No wallet credit, Quidax mutation, or token sweep
+ * occurs here. Settlement is disabled pending trusted FX and atomic RPC review.
  */
 
 interface AlchemyWebhookEvent {
@@ -120,15 +107,20 @@ serve(async (req) => {
       
       console.log(`[ALCHEMY-WEBHOOK] Detected: ${cryptoAmount} ${asset} to ${toAddress}, tx: ${txHash}`);
 
-      // Check if transaction already logged
-      const { data: existing } = await supabase
+      // Read-before-insert improves the common retry path; the unique
+      // transaction-hash index handles concurrent duplicate deliveries.
+      const { data: existing, error: lookupError } = await supabase
         .from("crypto_transactions")
         .select("id, status")
-        .eq("tx_hash", txHash)
+        .eq("tx_hash", txHash.toLowerCase())
         .maybeSingle();
 
+      if (lookupError) {
+        console.error("[ALCHEMY-WEBHOOK] Existing transaction lookup failed:", lookupError);
+        throw new Error("Could not check transaction idempotency");
+      }
       if (existing) {
-        console.log(`[ALCHEMY-WEBHOOK] Transaction already logged: ${txHash} (status: ${existing.status})`);
+        console.log(`[ALCHEMY-WEBHOOK] Transaction already recorded: ${txHash} (status: ${existing.status})`);
         continue;
       }
 
