@@ -67,7 +67,6 @@ function addDays(date: Date, amount: number): Date {
 
 function lastFridayOfNovember(year: number): Date {
   const date = new Date(Date.UTC(year, 10, 30));
-  date.setUTCDate(date.getUTCDate() - 1);
   while (date.getUTCDay() !== 5) date.setUTCDate(date.getUTCDate() - 1);
   return date;
 }
