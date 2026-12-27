@@ -290,24 +290,25 @@ export const useMiniPay = (): UseMiniPayReturn => {
       }
       
       if (result.success && result.txHash) {
-        toast.success(`Deposit sent! TX: ${result.txHash.slice(0, 10)}... NC will be credited shortly.`);
+        toast.success(`Transfer submitted! TX: ${result.txHash.slice(0, 10)}... NaijaLancers will verify it before any NC credit.`);
 
-        // Fire-and-forget: trigger deposit detection. Do NOT block the UI.
-        // The function REQUIRES user_id + wallet_address in the body.
+        // One status lookup only. The signed Alchemy webhook records verified
+        // transfers; this client endpoint is read-only and cannot credit NC.
         const userId = user?.id;
         const walletAddress = state.userWalletAddress;
         if (userId && walletAddress) {
-          // Poll up to 4 times over ~60s, but don't await — UI is already done.
           (async () => {
-            for (let i = 0; i < 4; i++) {
-              await new Promise(r => setTimeout(r, 15000));
-              try {
-                await supabase.functions.invoke('check-celo-deposits', {
-                  body: { user_id: userId, wallet_address: walletAddress }
-                });
-              } catch (e) {
-                console.warn('[MiniPay] check-celo-deposits attempt failed:', e);
+            await new Promise(r => setTimeout(r, 15000));
+            try {
+              const { data, error } = await supabase.functions.invoke('check-celo-deposits', {
+                body: { wallet_address: walletAddress }
+              });
+              if (error) throw error;
+              if (data?.pending_verification) {
+                console.log('[MiniPay] Transfer is awaiting secure settlement; no NC credit has been made.');
               }
+            } catch (e) {
+              console.warn('[MiniPay] Deposit status lookup failed:', e);
             }
             await refreshBalance();
           })();
