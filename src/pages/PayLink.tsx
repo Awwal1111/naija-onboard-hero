@@ -106,7 +106,7 @@ export default function PayLink() {
     if (pin.length !== 4) return toast.error('Enter your 4-digit PIN')
 
     setSubmitting(true)
-    if (!request) transferIdempotencyKey.current ||= crypto.randomUUID()
+    transferIdempotencyKey.current ||= request?.id || crypto.randomUUID()
     try {
       const { data, error: fnErr } = await supabase.functions.invoke('pay-via-link', {
         body: {
@@ -114,7 +114,7 @@ export default function PayLink() {
           amount: amt,
           pin,
           request_id: request?.id || null,
-          idempotency_key: request ? undefined : transferIdempotencyKey.current,
+          idempotency_key: transferIdempotencyKey.current,
         },
       })
       if (fnErr) throw fnErr
