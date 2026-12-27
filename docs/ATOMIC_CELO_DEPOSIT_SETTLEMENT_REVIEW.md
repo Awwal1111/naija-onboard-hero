@@ -25,7 +25,7 @@ This PR deliberately does not change balances, historical transactions, pending 
 2. Remove balance-difference-based crediting and the five-minute "any recent deposit" duplicate heuristic from `check-celo-deposits`.
 3. Ensure the webhook inserts are idempotent under concurrent delivery; the new unique hash index provides the database backstop.
 4. Move exchange-rate calculation to the trusted server path and call this RPC only after on-chain verification.
-5. Preserve existing sweep and notification behavior only after verifying that it cannot create a second wallet credit or sweep unrelated funds.
+5. Keep automatic token sweeping disabled. Deposit verification and NC ledger settlement must not depend on moving tokens to a master wallet.
 6. Test in a non-production Supabase project before applying to the active project.
 
 ## Acceptance tests
@@ -61,7 +61,7 @@ Do not wire the RPC into the webhook until the implementation also has all of th
 
 1. A fail-closed, trusted NGN valuation path for each supported asset (stablecoin valuation and CELO/USD pricing); do not use the legacy hard-coded fallback rates.
 2. Insert/select handling that obtains the exact transaction row ID, handles concurrent Alchemy retries, and only settles the row created for that exact verified transaction hash.
-3. A clear policy for the existing token sweep. The old checker sends gas from the master wallet and sweeps the user's full token balance, which may include funds unrelated to the triggering deposit. It must not be carried over unchanged.
+3. No automatic sweep. The verified deposit remains in the user's assigned wallet; settlement credits only the exact verified transaction amount. Do not transfer the user's full token balance, top up gas to sweep it, or move unrelated funds to a master wallet. Any later treasury movement must be a separate, explicitly authorized operation with its own controls and audit trail.
 4. Notification delivery only after the settlement RPC reports `credited: true`; a retry that reports already completed must not send a second credit notification.
 5. A read-only/pending response for existing frontend calls to `check-celo-deposits`, with no balance-difference credit, no synthetic transaction, no Quidax status mutation, and no sweep.
 6. Tests for webhook redelivery, simultaneous events, two separate deposits with equal amounts, failed FX lookup, unsupported tokens, wrong wallet, missing receipt, and ledger/RPC failures.
@@ -84,8 +84,13 @@ This is an intentional safety containment: incoming transfers can be recorded as
 
 1. Trusted, fail-closed NGN pricing for each supported asset, with no hard-coded fallback. Price freshness, source authenticity, and allowed deviation bounds must be explicit.
 2. A verified webhook-to-settlement path that uses the exact persisted transaction ID and the atomic RPC; webhook retries must not create multiple ledger entries or duplicate notifications.
-3. A sweep redesign. Do not sweep the entire wallet balance. Any future sweep must be bounded to the exact verified transfer amount and have its own idempotency/receipt tracking, or remain disabled.
+3. Automatic sweeping is removed from the design, not redesigned. Leave the deposited tokens in the assigned wallet. Do not send gas from a master wallet or sweep any portion of the wallet as part of deposit detection or NC settlement. If treasury consolidation is ever required, design and approve it as a separate operation, never as a side effect of deposit crediting.
 4. Validate Alchemy's configured Celo mainnet network value and event semantics against a real signed test fixture before accepting events in production.
 5. Update the PR's automated tests and run a non-production Supabase migration + Edge Function rehearsal, including unique-index conflict and rollback cases.
 
 **Operational impact:** until the reviewed settlement integration is completed and separately deployed, users may see their chain transfer recorded as pending but will not receive an automatic NC credit from this Celo polling endpoint. This PR has not been deployed and does not change live behaviour.
+
+
+## Explicit no-sweep policy
+
+The Celo deposit flow must not sweep tokens automatically. A verified incoming transfer is recorded against its exact transaction hash and remains in the assigned wallet. NC settlement, when re-enabled, credits only the amount represented by that exact verified transfer and does not move tokens. Do not fund gas for, initiate, or retry a sweep from the master wallet. Any future treasury transfer is a separate financial operation requiring explicit authorization, independent limits, idempotency, and a complete audit trail.
