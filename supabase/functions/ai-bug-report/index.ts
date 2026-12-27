@@ -1,37 +1,45 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
 serve(async (req) => {
-  // Handle CORS preflight
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
-  }
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: corsHeaders });
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || '';
+  if (!token || !supabaseUrl || !anonKey) return new Response(JSON.stringify({ success: false, error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+  const authClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: { user }, error: authError } = await authClient.auth.getUser(token);
+  if (authError || !user) return new Response(JSON.stringify({ success: false, error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
   try {
-    // Validate basic input to prevent abuse (no auth required for bug reports)
+    // Authentication above ensures only signed-in users can consume Gemini credits.
     const body = await req.json();
     const { category, severity, title, description, stepsToReproduce, userContext } = body;
 
     // Basic input validation
-    if (!description || typeof description !== 'string' || description.length > 5000) {
+    if (!description || typeof description !== 'string' || description.length > 3000) {
       return new Response(
         JSON.stringify({ success: false, error: 'Invalid or missing description' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
-    if (title && (typeof title !== 'string' || title.length > 500)) {
+    if (title && (typeof title !== 'string' || title.length > 200)) {
       return new Response(
         JSON.stringify({ success: false, error: 'Invalid title' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    console.log('AI Bug Report request:', { category, severity, title });
+    if (stepsToReproduce !== undefined && (typeof stepsToReproduce !== 'string' || stepsToReproduce.length > 2000)) return new Response(JSON.stringify({ success: false, error: 'Invalid reproduction steps' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    console.log('AI Bug Report request:', { category, severity, title, userId: user.id });
 
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) {
