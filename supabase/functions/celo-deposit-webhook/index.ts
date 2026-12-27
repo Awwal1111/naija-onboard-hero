@@ -239,38 +239,28 @@ serve(async (req) => {
 
       console.log(`[ALCHEMY-WEBHOOK] ✅ User found: ${profile.full_name} (${profile.user_id})`);
       
-      // Log the transaction as detected - DO NOT CREDIT HERE
-      // The check-celo-deposits polling will handle the actual credit
+      // Log the exact verified transaction as detected. No polling endpoint
+      // credits it; settlement remains disabled until the reviewed server flow
+      // uses this exact transaction row and an approved valuation.
       await supabase.from("crypto_transactions").insert({
         user_id: profile.user_id,
         transaction_type: "deposit",
         crypto_amount: cryptoAmount,
         crypto_currency: asset,
-        naira_amount: 0, // Will be calculated by check-celo-deposits
-        nc_amount: 0,    // Will be credited by check-celo-deposits
+        naira_amount: 0, // No valuation or credit is performed at intake
+        nc_amount: 0,    // Awaiting separately reviewed settlement
         exchange_rate: 0,
         wallet_address: toAddress,
         tx_hash: txHash,
-        status: "detected", // Not completed - waiting for polling to credit
-        error_message: "Transaction detected by webhook. NC credit pending via polling."
+        status: "detected",
+        error_message: "Exact on-chain transfer verified and recorded. NC settlement is pending; no sweep or credit was performed."
       });
 
-      console.log(`[ALCHEMY-WEBHOOK] 📝 Transaction logged as detected. NC credit will happen via check-celo-deposits polling.`);
+      console.log(`[ALCHEMY-WEBHOOK] Transaction logged as detected; no wallet credit, Quidax mutation, or sweep was performed.`);
       
-      // Also update any pending Quidax transaction status
-      await supabase
-        .from('quidax_transactions')
-        .update({
-          status: 'crypto_received',
-          quidax_data: { 
-            webhook_detected_at: new Date().toISOString(),
-            tx_hash: txHash,
-            crypto_amount: cryptoAmount,
-            asset: asset
-          }
-        })
-        .eq('wallet_address', toAddress.toLowerCase())
-        .eq('status', 'pending');
+      // Deliberately do not mutate Quidax records here. A wallet-address match
+      // is not proof that this chain transfer belongs to a specific provider
+      // on-ramp. Provider reconciliation remains a separate reviewed workflow.
     }
 
     console.log(`[ALCHEMY-WEBHOOK] ✅ Webhook processed`);
