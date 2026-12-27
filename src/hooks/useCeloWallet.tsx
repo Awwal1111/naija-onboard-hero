@@ -82,12 +82,8 @@ export const useCeloWallet = () => {
         return;
       }
 
-      if (data?.deposit_detected) {
-        console.log(`[DEPOSIT-CHECK] ✅ Deposit detected! Credited: ${data.credited} NC`);
-        toast.success(`Deposit received! ${data.credited} NC credited to your wallet`);
-        if (walletInstance) {
-          await updateBalancesForWallet(walletInstance);
-        }
+      if (data?.pending_verification) {
+        console.log('[DEPOSIT-CHECK] Transfer is recorded and awaiting secure settlement; no NC credit has been made.');
       }
     } catch (error) {
       console.error('[DEPOSIT-CHECK] Error:', error);
