@@ -14,7 +14,7 @@ import { UserModeProvider } from "@/hooks/useUserMode";
 import AuthRedirectHandler from "@/components/AuthRedirectHandler";
 import RouteCanonical from "@/components/RouteCanonical";
 import GlobalDepositPrompt from "@/components/GlobalDepositPrompt";
-import ChristmasMagic from "@/components/ChristmasMagic";
+import SeasonalExperience from "@/components/SeasonalExperience";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { detectMiniPaySync } from "@/lib/minipay";
 import { useOneSignalPush } from "@/hooks/useOneSignalPush";
@@ -255,7 +255,7 @@ const App = () => (
             <MiniPayAuthWrapper>
               <RouteCanonical />
               <GlobalDepositPrompt />
-              <ChristmasMagic />
+              <SeasonalExperience />
               {!isMiniPayEnv && <AppStateManager />}
               {!isMiniPayEnv && <OneSignalInitializer />}
               
