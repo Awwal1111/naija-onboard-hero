@@ -10059,6 +10059,18 @@ export type Database = {
           user_id: string
           username: string
           years_experience: number
+          connections_count: number
+          created_at: string
+          is_premium: boolean
+        }[]
+      }
+      get_profile_contact_details: {
+        Args: { _target_user_id: string }
+        Returns: {
+          phone_number: string
+          whatsapp_number: string
+          google_meet_link: string
+          facebook_url: string
         }[]
       }
       get_public_profile_by_username: {

@@ -64,6 +64,7 @@ const Profile = () => {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   
   const [viewedUserProfile, setViewedUserProfile] = useState<any>(null)
+  const [viewedUserContacts, setViewedUserContacts] = useState<any>(null)
   const [viewedUserLoading, setViewedUserLoading] = useState(false)
   const [isConnected, setIsConnected] = useState(false)
   const [userEmail, setUserEmail] = useState<string | null>(null)
@@ -86,6 +87,16 @@ const Profile = () => {
   const profile = isOwnProfile ? currentUserProfile : viewedUserProfile
   const loading = isOwnProfile ? currentUserLoading : viewedUserLoading
   const dynamicTrustScore = useDynamicTrustScore(profile as any)
+  const isViewerPremium = Boolean(
+    currentUserProfile?.is_premium &&
+      (!currentUserProfile?.premium_expires_at ||
+        new Date(currentUserProfile.premium_expires_at).getTime() > Date.now())
+  )
+  const visiblePhoneNumber = isOwnProfile ? currentUserProfile?.phone_number : viewedUserContacts?.phone_number
+  const visibleWhatsAppNumber = isOwnProfile ? currentUserProfile?.whatsapp_number : viewedUserContacts?.whatsapp_number
+  const visibleGoogleMeetLink = isOwnProfile ? currentUserProfile?.google_meet_link : viewedUserContacts?.google_meet_link
+  const visibleFacebookUrl = isOwnProfile ? currentUserProfile?.facebook_url : viewedUserContacts?.facebook_url
+  const visibleEmail = isOwnProfile ? userEmail : null
 
   // Expert ratings hook
   const { ratings, loading: ratingsLoading, hasRated, submitRating, updateRating, deleteRating, refetch: refetchRatings } = useExpertRatings(userId || user?.id)
@@ -117,43 +128,67 @@ const Profile = () => {
   }, [profile?.user_id])
 
 
-  // Fetch other user's profile if viewing someone else
+  // Public profile data and private contact data use separate, permission-checked RPCs.
   useEffect(() => {
+    let cancelled = false
     const fetchOtherUserProfile = async () => {
-      if (userId && userId !== user?.id) {
-        setViewedUserLoading(true)
-        try {
-          const { data, error } = await supabase
-            .from('profiles')
-            .select('id, user_id, full_name, profession, bio, profile_picture_url, phone_number, state_name, lga_name, area, is_expert, expert_verified_at, connections_count, average_rating, rating_count, account_type, verification_level, is_premium, created_at')
-            .eq('user_id', userId)
-            .maybeSingle()
-          
-          if (error) throw error
-          if (!data) throw new Error('Profile not found')
-          setViewedUserProfile(data)
-          
-          // Check connection status
-          const connected = await checkConnection(userId)
-          setIsConnected(connected)
-          
-          // Track profile view (runs in background)
-          trackProfileView(userId)
-        } catch (error: any) {
+      if (!userId || userId === user?.id) {
+        setViewedUserProfile(null)
+        setViewedUserContacts(null)
+        setIsConnected(false)
+        setViewedUserLoading(false)
+        return
+      }
+
+      setViewedUserLoading(true)
+      setViewedUserProfile(null)
+      setIsConnected(false)
+      setViewedUserContacts(null)
+      try {
+        const { data: publicRows, error } = await supabase.rpc('get_public_profile_by_id', {
+          _user_id: userId,
+        })
+        if (error) throw error
+        const publicProfile = Array.isArray(publicRows) ? publicRows[0] : null
+        if (!publicProfile) throw new Error('Profile not found')
+        if (cancelled) return
+        setViewedUserProfile(publicProfile)
+
+        const connected = await checkConnection(userId)
+        if (cancelled) return
+        setIsConnected(connected)
+
+        // The RPC independently verifies the caller's active Premium status and
+        // connection relationship before returning any contact fields.
+        if (connected && isViewerPremium) {
+          const { data: contactRows, error: contactError } = await supabase.rpc('get_profile_contact_details', {
+            _target_user_id: userId,
+          })
+          if (contactError) {
+            console.warn('Could not load authorized profile contact details:', contactError.message)
+          } else if (!cancelled) {
+            setViewedUserContacts(Array.isArray(contactRows) ? contactRows[0] ?? null : null)
+          }
+        }
+
+        trackProfileView(userId)
+      } catch (error: any) {
+        if (!cancelled) {
           console.error('Error fetching profile:', error)
           toast({
             title: "Error",
             description: "Failed to load profile",
             variant: "destructive"
           })
-        } finally {
-          setViewedUserLoading(false)
         }
+      } finally {
+        if (!cancelled) setViewedUserLoading(false)
       }
     }
-    
-    fetchOtherUserProfile()
-  }, [userId, user?.id])
+
+    void fetchOtherUserProfile()
+    return () => { cancelled = true }
+  }, [userId, user?.id, isViewerPremium])
 
   // Connection requests are only relevant on the signed-in user's own profile.
   useEffect(() => {
@@ -224,14 +259,20 @@ const Profile = () => {
       await sendConnectionRequest(userId)
       const connected = await checkConnection(userId)
       setIsConnected(connected)
-      // Refetch the viewed user's profile to update connection count
-      const { data } = await supabase
-        .from('profiles')
-        .select('id, user_id, full_name, profession, bio, profile_picture_url, phone_number, state_name, lga_name, area, is_expert, expert_verified_at, connections_count, average_rating, rating_count, account_type, verification_level, is_premium, created_at')
-        .eq('user_id', userId)
-        .maybeSingle()
-      if (data) {
-        setViewedUserProfile(data)
+      // Refresh the curated public profile and, when authorized, its contact details.
+      const { data: publicRows, error } = await supabase.rpc('get_public_profile_by_id', {
+        _user_id: userId,
+      })
+      if (!error && Array.isArray(publicRows) && publicRows[0]) {
+        setViewedUserProfile(publicRows[0])
+      }
+      if (connected && isViewerPremium) {
+        const { data: contactRows, error: contactError } = await supabase.rpc('get_profile_contact_details', {
+          _target_user_id: userId,
+        })
+        if (!contactError) setViewedUserContacts(Array.isArray(contactRows) ? contactRows[0] ?? null : null)
+      } else {
+        setViewedUserContacts(null)
       }
     }
   }
@@ -690,16 +731,16 @@ const Profile = () => {
             )}
 
             {/* Contact Buttons - Free for all users, tracked for analytics */}
-            {(profile?.phone_number || profile?.whatsapp_number || profile?.google_meet_link || profile?.facebook_url || (isOwnProfile ? userEmail : profile?.email)) && (
+            {(visiblePhoneNumber || visibleWhatsAppNumber || visibleGoogleMeetLink || visibleFacebookUrl || visibleEmail) && (
               <Card className="mb-4">
                 <CardContent className="pt-4">
                   <ContactButtons
                     userId={profile?.user_id || ''}
-                    phoneNumber={profile?.phone_number}
-                    email={isOwnProfile ? userEmail : profile?.email}
-                    whatsappNumber={profile?.whatsapp_number}
-                    googleMeetLink={profile?.google_meet_link}
-                    facebookUrl={profile?.facebook_url}
+                    phoneNumber={visiblePhoneNumber}
+                    email={visibleEmail}
+                    whatsappNumber={visibleWhatsAppNumber}
+                    googleMeetLink={visibleGoogleMeetLink}
+                    facebookUrl={visibleFacebookUrl}
                     sourceContext="profile"
                   />
                 </CardContent>
@@ -758,7 +799,7 @@ const Profile = () => {
             )}
 
             {/* Contact Information - Owner sees their own; viewers must be premium AND connected to see another user's contact details */}
-            {(isOwnProfile || (isConnected && !!currentUserProfile?.is_premium)) && (profile?.phone_number || userEmail) && (
+            {(isOwnProfile || (isConnected && isViewerPremium)) && (visiblePhoneNumber || visibleEmail) && (
               <Card className="mb-4">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -767,18 +808,18 @@ const Profile = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {profile?.phone_number && (
+                  {visiblePhoneNumber && (
                     <div className="flex items-center gap-3 p-3 bg-muted rounded-xl">
                       <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
                         <Phone className="h-4 w-4 text-primary" />
                       </div>
                       <div className="flex-1">
                         <p className="text-xs text-text-secondary">Phone</p>
-                        <p className="text-sm text-text-primary font-medium">{profile.phone_number}</p>
+                        <p className="text-sm text-text-primary font-medium">{visiblePhoneNumber}</p>
                       </div>
                     </div>
                   )}
-                  {(isOwnProfile ? userEmail : profile?.email) && (
+                  {visibleEmail && (
                     <div className="flex items-center gap-3 p-3 bg-muted rounded-xl">
                       <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
                         <Mail className="h-4 w-4 text-primary" />
@@ -786,7 +827,7 @@ const Profile = () => {
                       <div className="flex-1">
                         <p className="text-xs text-text-secondary">Email</p>
                         <p className="text-sm text-text-primary font-medium">
-                          {isOwnProfile ? userEmail : profile?.email}
+                          {visibleEmail}
                         </p>
                       </div>
                     </div>
@@ -795,18 +836,31 @@ const Profile = () => {
               </Card>
             )}
 
-            {/* Non-premium viewers: show locked teaser for contact info */}
-            {!isOwnProfile && !currentUserProfile?.is_premium && (profile?.phone_number || profile?.email) && (
+            {/* Premium contact access requires both an active subscription and a connection. */}
+            {!isOwnProfile && !currentUserLoading && !isViewerPremium && (
               <Card className="mb-4 border-dashed">
                 <CardContent className="p-4 flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
                     <Phone className="h-5 w-5 text-primary" />
                   </div>
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-text-primary">Contact details hidden</p>
-                    <p className="text-xs text-text-secondary">Upgrade to Premium to view phone and email of other users.</p>
+                    <p className="text-sm font-medium text-text-primary">Premium contact access</p>
+                    <p className="text-xs text-text-secondary">Upgrade to Premium and connect with this member to unlock any contact details they have added.</p>
                   </div>
                   <Button size="sm" onClick={() => navigate('/premium')}>Upgrade</Button>
+                </CardContent>
+              </Card>
+            )}
+            {!isOwnProfile && !currentUserLoading && isViewerPremium && !isConnected && (
+              <Card className="mb-4 border-dashed">
+                <CardContent className="p-4 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Users className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-text-primary">Connect to unlock contact options</p>
+                    <p className="text-xs text-text-secondary">Your Premium membership includes contact access after you connect with this member.</p>
+                  </div>
                 </CardContent>
               </Card>
             )}
