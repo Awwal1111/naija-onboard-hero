@@ -1,21 +1,49 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+async function isInternalFunctionRequest(req: Request, client: ReturnType<typeof createClient>): Promise<boolean> {
+  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const token = req.headers.get("x-internal-function-token") || bearer;
+  if (!token || token.length < 32 || token.length > 256) return false;
+  const { data, error } = await client.rpc("verify_internal_function_token", { p_token: token });
+  return !error && data === true;
+}
+
+function constantTimeEquals(a: string, b: string): boolean {
+  const left = new TextEncoder().encode(a);
+  const right = new TextEncoder().encode(b);
+  if (left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i++) diff |= left[i] ^ right[i];
+  return diff === 0;
+}
+
+function isServiceRoleRequest(req: Request): boolean {
+  const expected = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const provided = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  return expected.length > 0 && constantTimeEquals(provided, expected);
+}
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-internal-function-token',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: corsHeaders });
+  const authorized = isServiceRoleRequest(req) || await isInternalFunctionRequest(req, supabase);
+  if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
   try {
     console.log("[DAILY_DIGEST] Starting daily digest generation...");
@@ -48,7 +76,7 @@ serve(async (req) => {
         const { count: newMessages } = await supabase
           .from("messages")
           .select("*", { count: "exact", head: true })
-          .neq("sender_id", user.user_id)
+          .eq("recipient_id", user.user_id)
           .gte("created_at", yesterdayStr);
 
         // 2. New connection requests

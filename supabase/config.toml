@@ -85,6 +85,7 @@ verify_jwt = false
 [functions.send-telegram-notification]
 verify_jwt = true
 
+# Handler validates a service-role bearer or Vault-backed internal token.
 [functions.daily-telegram-reminders]
 verify_jwt = false
 
@@ -188,18 +189,22 @@ verify_jwt = false
 [functions.generate-engagement-message]
 verify_jwt = true
 
+# Handler validates a service-role bearer or Vault-backed internal token.
 [functions.telegram-daily-digest]
 verify_jwt = false
 
+# Handler validates a service-role bearer or Vault-backed internal token.
 [functions.telegram-weekly-summary]
 verify_jwt = false
 
 [functions.ai-writing-assistant]
 verify_jwt = false
 
+# Handler validates the signed-in user's JWT.
 [functions.ai-bug-report]
 verify_jwt = false
 
+# Handler validates the signed-in user's JWT.
 [functions.send-bug-report]
 verify_jwt = false
 
