@@ -67,3 +67,25 @@ Do not wire the RPC into the webhook until the implementation also has all of th
 6. Tests for webhook redelivery, simultaneous events, two separate deposits with equal amounts, failed FX lookup, unsupported tokens, wrong wallet, missing receipt, and ledger/RPC failures.
 
 The live schema check is not a migration test. The migration and new Edge Function flow still need automated tests and a non-production Supabase rehearsal. No production changes have been made.
+
+
+## Safety containment implemented in the PR branch (not deployed)
+
+The following source changes are now included in this branch:
+
+- `check-celo-deposits` is a read-only, authenticated status endpoint. It validates that the requested address belongs to the signed-in user and returns that user's recorded deposit statuses. It no longer reads wallet balance deltas, creates synthetic `DEP-...` records, credits profiles, writes ledger rows, updates Quidax, or sweeps tokens.
+- `celo-deposit-webhook` remains an authenticated Alchemy intake. It independently checks Celo mainnet receipt/transaction data and records the exact verified transaction as `detected`. Database lookup/insert errors are no longer silently ignored; concurrent duplicate inserts are treated as idempotent only when the unique constraint reports a conflict.
+- The webhook no longer changes Quidax transaction status based only on wallet address.
+- `useCeloWallet` and `useMiniPay` no longer tell users that a detected transfer has already been credited. MiniPay no longer runs repeated balance-difference polling attempts.
+
+This is an intentional safety containment: incoming transfers can be recorded as pending, but NC credit is not enabled yet. Existing deposits that were previously credited by the old balance-difference path are not altered or reversed by this PR.
+
+## Remaining before any credit path can be re-enabled
+
+1. Trusted, fail-closed NGN pricing for each supported asset, with no hard-coded fallback. Price freshness, source authenticity, and allowed deviation bounds must be explicit.
+2. A verified webhook-to-settlement path that uses the exact persisted transaction ID and the atomic RPC; webhook retries must not create multiple ledger entries or duplicate notifications.
+3. A sweep redesign. Do not sweep the entire wallet balance. Any future sweep must be bounded to the exact verified transfer amount and have its own idempotency/receipt tracking, or remain disabled.
+4. Validate Alchemy's configured Celo mainnet network value and event semantics against a real signed test fixture before accepting events in production.
+5. Update the PR's automated tests and run a non-production Supabase migration + Edge Function rehearsal, including unique-index conflict and rollback cases.
+
+**Operational impact:** until the reviewed settlement integration is completed and separately deployed, users may see their chain transfer recorded as pending but will not receive an automatic NC credit from this Celo polling endpoint. This PR has not been deployed and does not change live behaviour.
