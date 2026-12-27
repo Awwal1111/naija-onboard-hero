@@ -1,0 +1,100 @@
+.nl-season {
+  --season-bg: linear-gradient(110deg, #124b3b, #176b50 55%, #123e34);
+  --season-accent: #f4d58a;
+  position: relative;
+  z-index: 40;
+  width: 100%;
+  overflow: hidden;
+  color: #fffdf5;
+  background: var(--season-bg);
+  border-bottom: 1px solid color-mix(in srgb, var(--season-accent) 65%, transparent);
+  box-shadow: 0 3px 16px rgba(5, 42, 29, 0.13);
+}
+.nl-season::before, .nl-season::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  content: "";
+  background: var(--season-accent);
+  opacity: .9;
+}
+.nl-season::before { left: 0; }
+.nl-season::after { right: 0; }
+.nl-season--new-year { --season-bg: linear-gradient(110deg, #26356d, #4258a5, #26356d); --season-accent: #f6d889; }
+.nl-season--valentine { --season-bg: linear-gradient(110deg, #771e48, #b43e6b, #771e48); --season-accent: #ffd3df; }
+.nl-season--easter { --season-bg: linear-gradient(110deg, #46613b, #76914e, #46613b); --season-accent: #f6e5a4; }
+.nl-season--community { --season-bg: linear-gradient(110deg, #124b58, #187b83, #124b58); --season-accent: #f3d78b; }
+.nl-season--independence { --season-bg: linear-gradient(110deg, #075b38, #16834c, #075b38); --season-accent: #fff; }
+.nl-season--black-friday { --season-bg: linear-gradient(110deg, #171717, #383838, #171717); --season-accent: #f1c75b; }
+.nl-season--christmas { --season-bg: linear-gradient(105deg, #073f2c, #075b3b 52%, #073d2b); --season-accent: #f6d98c; }
+.nl-season--ramadan { --season-bg: linear-gradient(110deg, #182b57, #344b83, #182b57); --season-accent: #f3d58b; }
+.nl-season--eid { --season-bg: linear-gradient(110deg, #07523f, #16806a, #07523f); --season-accent: #f4d58a; }
+.nl-season__content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  max-width: 1120px;
+  min-height: 82px;
+  margin: 0 auto;
+  padding: 12px 52px;
+  text-align: center;
+}
+.nl-season__icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  color: var(--season-accent);
+  border: 1px solid color-mix(in srgb, var(--season-accent) 60%, transparent);
+  border-radius: 14px;
+  background: rgba(255,255,255,.08);
+}
+.nl-season__icon svg { width: 23px; height: 23px; }
+.nl-season__message { min-width: 0; }
+.nl-season__eyebrow {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 2px;
+  color: var(--season-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.nl-season__headline { margin: 0; color: #fffdf5; font-size: clamp(15px, 2.2vw, 20px); font-weight: 800; line-height: 1.25; }
+.nl-season__subline { margin: 3px 0 0; color: rgba(255,253,245,.88); font-size: 12px; line-height: 1.4; }
+.nl-season__close {
+  position: absolute;
+  top: 10px;
+  right: max(12px, calc((100vw - 1120px) / 2));
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 999px;
+  background: rgba(0,0,0,.14);
+  cursor: pointer;
+}
+.nl-season__close:hover { background: rgba(0,0,0,.28); }
+.nl-season__close svg { width: 16px; height: 16px; }
+.nl-season__sparkles { position: absolute; inset: 0; pointer-events: none; color: var(--season-accent); }
+.nl-season__sparkles span { position: absolute; opacity: .7; animation: nl-season-float 4s ease-in-out infinite; }
+.nl-season__sparkles span:nth-child(1) { left: 8%; top: 10px; }
+.nl-season__sparkles span:nth-child(2) { right: 12%; top: 18px; animation-delay: -1.4s; }
+.nl-season__sparkles span:nth-child(3) { left: 22%; bottom: 8px; animation-delay: -2.5s; }
+@keyframes nl-season-float { 0%,100% { transform: translateY(-2px) rotate(0); opacity: .4; } 50% { transform: translateY(5px) rotate(30deg); opacity: .95; } }
+@media (max-width: 520px) {
+  .nl-season__content { min-height: 78px; gap: 9px; padding: 11px 42px 11px 14px; }
+  .nl-season__icon { width: 34px; height: 34px; flex-basis: 34px; border-radius: 11px; }
+  .nl-season__icon svg { width: 19px; height: 19px; }
+  .nl-season__subline { max-width: 270px; font-size: 10px; }
+  .nl-season__close { top: 8px; right: 9px; width: 26px; height: 26px; }
+}
+@media (prefers-reduced-motion: reduce) { .nl-season__sparkles span { animation: none; } }
