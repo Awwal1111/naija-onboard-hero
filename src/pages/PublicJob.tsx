@@ -54,19 +54,22 @@ export default function PublicJob() {
     );
   }
 
-  // Google requires an organization and a physical location or remote
-  // applicant-location details for JobPosting rich results. Do not invent
-  // missing location data: omit the markup until a valid location is known.
-  const remoteCountry = job.location_country; // use a human-readable Country name; do not publish a bare country code as the name
-  const physicalLocation = job.location || [
-    job.location_locality,
-    job.location_city,
-    job.location_region,
-    job.location_country
-  ].filter(Boolean).join(', ');
+  // Google requires a valid country for physical locations and a
+  // geographic applicant restriction for fully remote roles. Never infer
+  // missing location data from the site or a free-text location string.
+  const remoteCountry = job.location_country;
+  const remoteDescriptionIsExplicit = /(?:100\s*%|fully)\s*remote|remote[- ]only|work from home/i.test(job.description || '');
+  const physicalCountry = job.location_country || job.location_country_code;
+  const physicalLocality = job.location_city || job.location_locality || job.location;
   const hasStructuredLocation = job.is_remote
-    ? Boolean(remoteCountry)
-    : Boolean(physicalLocation);
+    ? Boolean(remoteCountry && remoteDescriptionIsExplicit)
+    : Boolean(physicalCountry && (physicalLocality || job.location_region));
+  const physicalAddress = {
+    "@type": "PostalAddress",
+    ...(physicalLocality ? { "addressLocality": physicalLocality } : {}),
+    ...(job.location_region ? { "addressRegion": job.location_region } : {}),
+    "addressCountry": job.location_country_code || job.location_country
+  };
 
   const structuredData = hasStructuredLocation ? {
     "@context": "https://schema.org",
@@ -88,7 +91,7 @@ export default function PublicJob() {
     } : {
       "jobLocation": {
         "@type": "Place",
-        "address": physicalLocation
+        "address": physicalAddress
       }
     }),
     "baseSalary": job.budget_min && job.budget_max ? {
