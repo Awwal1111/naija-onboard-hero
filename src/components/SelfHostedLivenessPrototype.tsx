@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision';
 import { Camera, CheckCircle2, Loader2, RefreshCw, ShieldAlert, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,29 +14,19 @@ type FaceLandmarkerLike = {
   close: () => void;
 };
 
-const TASKS_VERSION = '0.10.22';
-// Use the package's real ESM bundle (rather than the CDN's generated +esm
-// wrapper) and try a second CDN if the first one is unavailable.
-const MEDIAPIPE_CDNS = [
-  `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}`,
-  `https://unpkg.com/@mediapipe/tasks-vision@${TASKS_VERSION}`,
-];
-const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+// The JS engine is bundled by Vite. The build step copies the matching WASM
+// files and downloads the model into public/, so runtime requests stay same-origin.
+const MEDIAPIPE_WASM_URL = '/mediapipe/wasm';
+const MODEL_URL = '/models/face_landmarker.task';
 
 async function loadMediaPipeVision() {
-  const failures: string[] = [];
-  for (const cdn of MEDIAPIPE_CDNS) {
-    try {
-      const vision = await import(/* @vite-ignore */ `${cdn}/vision_bundle.mjs`);
-      const files = await vision.FilesetResolver.forVisionTasks(`${cdn}/wasm`);
-      return { vision, files };
-    } catch (cause) {
-      failures.push(cause instanceof Error ? cause.message : String(cause));
-    }
+  try {
+    const files = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_URL);
+    return { files };
+  } catch (cause) {
+    const detail = cause instanceof Error ? cause.message : String(cause);
+    throw new Error(`Could not load NaijaLancers' local face-detection runtime. Please refresh and try again. ${detail}`);
   }
-  throw new Error(
-    `Could not load the face-detection engine from either CDN. Check your internet connection or try again. ${failures.join(' | ')}`
-  );
 }
 
 const challengeText: Record<Challenge, string> = {
@@ -142,8 +133,8 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
       await video.play();
 
       // Keep the model/runtime on the browser; no frames are uploaded by this prototype.
-      const { vision, files } = await loadMediaPipeVision();
-      const landmarker = await vision.FaceLandmarker.createFromOptions(files, {
+      const { files } = await loadMediaPipeVision();
+      const landmarker = await FaceLandmarker.createFromOptions(files, {
         baseOptions: { modelAssetPath: MODEL_URL, delegate: 'CPU' },
         runningMode: 'VIDEO',
         numFaces: 1,
@@ -255,7 +246,7 @@ export const SelfHostedLivenessPrototype: React.FC<SelfHostedLivenessPrototypePr
         <div className="space-y-4">
           <div className="relative aspect-video overflow-hidden rounded-lg bg-black">
             <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" />
-            {!running && !completed && (
+            {!running && !completed && !starting && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white">
                 <Camera className="h-10 w-10 opacity-70" />
                 <span className="text-sm">Camera preview will appear here</span>
