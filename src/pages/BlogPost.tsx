@@ -40,7 +40,12 @@ export default function BlogPost() {
     ],
   };
 
-  const related = BLOG_POSTS.filter((p) => p.slug !== post.slug).slice(0, 2);
+  const sameCategory = BLOG_POSTS.filter((p) => p.slug !== post.slug && p.category === post.category);
+  const related = [
+    ...sameCategory.slice(0, 2),
+    ...BLOG_POSTS.filter((p) => p.slug !== post.slug && p.category !== post.category)
+      .slice(0, Math.max(0, 2 - sameCategory.length)),
+  ];
 
   return (
     <div className="min-h-screen bg-background">
@@ -126,7 +131,7 @@ export default function BlogPost() {
             Ready to hire or get hired?
           </h3>
           <p className="text-sm text-text-secondary mb-4">
-            Join thousands of Nigerian freelancers and clients on NaijaLancers — escrow-protected on every order.
+            Join Nigerian freelancers and clients on NaijaLancers. Review the payment and protection terms shown for each transaction.
           </p>
           <div className="flex flex-wrap gap-3 justify-center">
             <Button asChild>
