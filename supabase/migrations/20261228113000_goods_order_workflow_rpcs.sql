@@ -709,8 +709,54 @@ BEFORE UPDATE OF status ON public.safepay_transactions
 FOR EACH ROW
 EXECUTE FUNCTION private.guard_goods_safepay_lifecycle();
 
+
+-- Admin-only listing queue. Public listing RLS intentionally hides pending
+-- records, so administrators use this narrowly scoped SECURITY DEFINER RPC.
+CREATE OR REPLACE FUNCTION public.get_goods_moderation_queue()
+RETURNS TABLE (
+  id uuid,
+  seller_id uuid,
+  title text,
+  description text,
+  category text,
+  condition text,
+  price numeric,
+  currency text,
+  quantity integer,
+  location_text text,
+  images text[],
+  accepts_pickup boolean,
+  offers_delivery boolean,
+  status text,
+  moderation_status text,
+  moderation_note text,
+  created_at timestamptz,
+  updated_at timestamptz
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $goods$
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.is_admin_user() THEN
+    RAISE EXCEPTION 'Admin access required' USING ERRCODE='42501';
+  END IF;
+
+  RETURN QUERY
+  SELECT l.id,l.seller_id,l.title,l.description,l.category,l.condition,
+         l.price,l.currency,l.quantity,l.location_text,l.images,
+         l.accepts_pickup,l.offers_delivery,l.status,l.moderation_status,
+         l.moderation_note,l.created_at,l.updated_at
+  FROM public.goods_listings l
+  WHERE l.moderation_status='pending'
+  ORDER BY l.created_at ASC
+  LIMIT 200;
+END;
+$goods$;
+
 -- All RPCs are authenticated-only. They execute with their owner privileges,
 -- so each function performs explicit auth.uid() and participant checks.
+REVOKE ALL ON FUNCTION public.get_goods_moderation_queue() FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.update_goods_listing(uuid,text,text,text,text,numeric,integer,text,text[],boolean,boolean) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.moderate_goods_listing(uuid,text,text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.create_goods_order(uuid,integer,text,text) FROM PUBLIC,anon;
@@ -722,6 +768,7 @@ REVOKE ALL ON FUNCTION public.mark_goods_order_delivered(uuid,jsonb) FROM PUBLIC
 REVOKE ALL ON FUNCTION public.confirm_goods_order_receipt(uuid,jsonb) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.open_goods_dispute(uuid,text,text,jsonb) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.admin_resolve_goods_dispute(uuid,text,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.get_goods_moderation_queue() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.update_goods_listing(uuid,text,text,text,text,numeric,integer,text,text[],boolean,boolean) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.moderate_goods_listing(uuid,text,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.create_goods_order(uuid,integer,text,text) TO authenticated;
