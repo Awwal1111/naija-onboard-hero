@@ -78,7 +78,8 @@ const Profile = () => {
     whatsapp_number: '',
     facebook_url: '',
     google_meet_link: '',
-    sms_job_alerts: false
+    sms_job_alerts: false,
+    open_to_work: false
   })
 
   // Determine which profile to show
@@ -125,7 +126,7 @@ const Profile = () => {
         try {
           const { data, error } = await supabase
             .from('profiles')
-            .select('id, user_id, full_name, profession, bio, profile_picture_url, phone_number, state_name, lga_name, area, is_expert, expert_verified_at, connections_count, average_rating, rating_count, account_type, verification_level, is_premium, created_at')
+            .select('id, user_id, full_name, profession, bio, profile_picture_url, phone_number, state_name, lga_name, area, is_expert, expert_verified_at, connections_count, average_rating, rating_count, account_type, verification_level, is_premium, open_to_work, created_at')
             .eq('user_id', userId)
             .maybeSingle()
           
@@ -227,7 +228,7 @@ const Profile = () => {
       // Refetch the viewed user's profile to update connection count
       const { data } = await supabase
         .from('profiles')
-        .select('id, user_id, full_name, profession, bio, profile_picture_url, phone_number, state_name, lga_name, area, is_expert, expert_verified_at, connections_count, average_rating, rating_count, account_type, verification_level, is_premium, created_at')
+        .select('id, user_id, full_name, profession, bio, profile_picture_url, phone_number, state_name, lga_name, area, is_expert, expert_verified_at, connections_count, average_rating, rating_count, account_type, verification_level, is_premium, open_to_work, created_at')
         .eq('user_id', userId)
         .maybeSingle()
       if (data) {
@@ -247,7 +248,8 @@ const Profile = () => {
         whatsapp_number: (profile as any).whatsapp_number || '',
         facebook_url: (profile as any).facebook_url || '',
         google_meet_link: (profile as any).google_meet_link || '',
-        sms_job_alerts: (profile as any).sms_job_alerts || false
+        sms_job_alerts: (profile as any).sms_job_alerts || false,
+        open_to_work: !!(profile as any).open_to_work
       })
     }
     setIsEditDialogOpen(true)
@@ -484,6 +486,12 @@ const Profile = () => {
               <p className="text-muted-foreground text-base">
                 {profile?.profession || 'Add your profession'}
               </p>
+              {profile?.open_to_work && (
+                <Badge className="mt-2 bg-emerald-600/10 text-emerald-700 border-emerald-600/30 dark:text-emerald-400">
+                  <Briefcase className="h-3 w-3 mr-1" />
+                  Open to Work
+                </Badge>
+              )}
               
               {/* Location & Status Badges */}
               <div className="flex items-center gap-3 mt-2 flex-wrap">
@@ -1009,6 +1017,27 @@ const Profile = () => {
                 placeholder="Tell us about yourself..."
                 className="flex min-h-[80px] w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-text-primary placeholder:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               />
+            </div>
+
+            {/* Availability - visible on the public profile */}
+            <div className="border-t pt-4 space-y-3">
+              <div className="flex items-start gap-3 rounded-lg border border-emerald-600/25 bg-emerald-600/5 p-3">
+                <input
+                  type="checkbox"
+                  id="open_to_work"
+                  checked={!!editForm.open_to_work}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, open_to_work: e.target.checked }))}
+                  className="mt-1 h-4 w-4 rounded border-border"
+                />
+                <div className="flex-1">
+                  <label htmlFor="open_to_work" className="font-medium text-sm cursor-pointer">
+                    Open to Work
+                  </label>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Let clients know you are available for freelance work and opportunities. This status appears on your public profile and can be changed anytime.
+                  </p>
+                </div>
+              </div>
             </div>
 
             {/* Communication Links - FREE for all users */}
