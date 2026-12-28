@@ -103,12 +103,24 @@ AS $$ SELECT COALESCE(current_setting('app.test_admin', true), 'false') = 'true'
 
 CREATE OR REPLACE FUNCTION public.is_course_owner(p_course_id uuid)
 RETURNS boolean LANGUAGE sql STABLE
-AS $$
+AS $
   SELECT EXISTS (
     SELECT 1 FROM public.courses c
     WHERE c.id = p_course_id AND c.user_id = auth.uid()
   )
-$$;
+$;
+
+CREATE OR REPLACE FUNCTION public.is_course_enrolled(p_course_id uuid)
+RETURNS boolean LANGUAGE sql STABLE
+AS $ SELECT EXISTS (SELECT 1 FROM public.course_enrollments e WHERE e.course_id = p_course_id AND e.student_id = auth.uid()) $;
+
+CREATE OR REPLACE FUNCTION public.is_enrolled_in_course(p_course_id uuid, p_user_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+AS $ SELECT EXISTS (SELECT 1 FROM public.course_enrollments e WHERE e.course_id = p_course_id AND e.student_id = p_user_id) $;
+
+CREATE OR REPLACE FUNCTION public.moderate_course(p_course_id uuid, p_status text, p_note text)
+RETURNS void LANGUAGE plpgsql
+AS $ BEGIN RETURN; END $;
 
 ALTER TABLE public.courses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_lesson_content ENABLE ROW LEVEL SECURITY;
