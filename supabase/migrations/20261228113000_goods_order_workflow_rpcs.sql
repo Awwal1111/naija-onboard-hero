@@ -237,7 +237,7 @@ BEGIN
   IF v_pin_hash IS NULL OR v_pin_hash='' THEN
     RETURN jsonb_build_object('success',false,'error','Set up your transaction PIN in Settings first');
   END IF;
-  IF public.crypt(p_pin,v_pin_hash) <> v_pin_hash THEN
+  IF extensions.crypt(p_pin,v_pin_hash) <> v_pin_hash THEN
     UPDATE public.withdrawal_pin_attempts
     SET failed_attempts=failed_attempts+1,
         locked_until=CASE WHEN failed_attempts+1 >= 5 THEN now()+interval '15 minutes' ELSE NULL END,
