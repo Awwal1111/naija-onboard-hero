@@ -7,12 +7,10 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { formatPriceForDisplay } from "@/components/CurrencyDisplay";
-import { useUserCountry } from "@/hooks/useUserCountry";
+import { formatNCDisplay } from "@/components/CurrencyDisplay";
 
 export default function PublicDigitalProducts() {
   const [search, setSearch] = useState("");
-  const { isNigerian } = useUserCountry();
   const { data: products = [], isLoading, error } = useQuery({
     queryKey: ["public-digital-products"],
     queryFn: async () => {
@@ -66,7 +64,7 @@ export default function PublicDigitalProducts() {
                   <p className="line-clamp-3 text-sm text-muted-foreground">{product.description}</p>
                 </CardHeader>
                 <CardContent className="flex items-center justify-between px-4 py-2">
-                  <span className="font-bold text-primary">{formatPriceForDisplay(product.price, isNigerian)}</span>
+                  <span className="font-bold text-primary">{formatNCDisplay(Number(product.price || 0))}</span>
                   {Number(product.average_rating) > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Star className="h-3 w-3 fill-yellow-500 text-yellow-500" />{Number(product.average_rating).toFixed(1)} ({product.review_count || 0})</span>}
                 </CardContent>
                 <CardFooter className="p-4 pt-1">
