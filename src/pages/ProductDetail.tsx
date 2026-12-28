@@ -33,6 +33,7 @@ export default function ProductDetail() {
           profiles:user_id (full_name, profile_picture_url)
         `)
         .eq("id", id)
+        .eq("status", "active")
         .single();
       if (error) throw error;
       return data;
@@ -130,7 +131,7 @@ export default function ProductDetail() {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8 max-w-6xl">
-        <Button onClick={() => navigate("/products")} variant="ghost" className="mb-6">
+        <Button onClick={() => navigate("/digital-products")} variant="ghost" className="mb-6">
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Products
         </Button>
@@ -247,7 +248,7 @@ export default function ProductDetail() {
                     Download Now
                   </Button>
                 ) : (
-                  <Button onClick={() => setPurchaseOpen(true)} className="w-full" size="lg">
+                  <Button onClick={() => user ? setPurchaseOpen(true) : navigate("/login", { state: { from: `/products/${id}` } })} className="w-full" size="lg">
                     Purchase Now
                   </Button>
                 )}
