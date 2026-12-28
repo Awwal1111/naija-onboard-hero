@@ -136,7 +136,7 @@ BEGIN
   SELECT * INTO v_attempts FROM public.withdrawal_pin_attempts
   WHERE user_id=v_buyer FOR UPDATE;
   IF v_attempts.locked_until > now() THEN
-    RAISE EXCEPTION 'Too many incorrect PIN attempts. Try again in 15 minutes.' USING ERRCODE='23514';
+    RETURN jsonb_build_object('success',false,'error','Too many incorrect PIN attempts. Try again in 15 minutes.');
   END IF;
   IF v_attempts.locked_until IS NOT NULL AND v_attempts.locked_until <= now() THEN
     UPDATE public.withdrawal_pin_attempts SET failed_attempts=0,locked_until=NULL,updated_at=now()
@@ -145,7 +145,7 @@ BEGIN
   SELECT transaction_pin_hash INTO v_pin_hash
   FROM public.user_secrets WHERE user_id=v_buyer;
   IF v_pin_hash IS NULL OR v_pin_hash='' THEN
-    RAISE EXCEPTION 'Set up your transaction PIN in Settings first' USING ERRCODE='23514';
+    RETURN jsonb_build_object('success',false,'error','Set up your transaction PIN in Settings first');
   END IF;
   IF public.crypt(p_pin,v_pin_hash) <> v_pin_hash THEN
     UPDATE public.withdrawal_pin_attempts
@@ -153,7 +153,7 @@ BEGIN
         locked_until=CASE WHEN failed_attempts+1 >= 5 THEN now()+interval '15 minutes' ELSE NULL END,
         updated_at=now()
     WHERE user_id=v_buyer;
-    RAISE EXCEPTION 'Incorrect PIN' USING ERRCODE='23514';
+    RETURN jsonb_build_object('success',false,'error','Incorrect PIN');
   END IF;
   SELECT p.* INTO v_profile
   FROM public.profiles p
