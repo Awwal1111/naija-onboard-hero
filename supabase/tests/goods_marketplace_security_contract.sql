@@ -54,6 +54,14 @@ BEGIN
 
   IF has_table_privilege('anon','public.goods_orders','SELECT')
      OR has_table_privilege('anon','public.goods_disputes','SELECT')
+     OR has_table_privilege('authenticated','public.goods_orders','INSERT')
+     OR has_table_privilege('authenticated','public.goods_orders','UPDATE')
+     OR has_table_privilege('authenticated','public.goods_orders','DELETE')
+     OR has_table_privilege('authenticated','public.goods_deliveries','INSERT')
+     OR has_table_privilege('authenticated','public.goods_deliveries','UPDATE')
+     OR has_table_privilege('authenticated','public.goods_disputes','INSERT')
+     OR has_table_privilege('authenticated','public.goods_disputes','UPDATE')
+     OR has_table_privilege('authenticated','public.goods_listings','UPDATE')
      OR has_table_privilege('authenticated','private.goods_order_escrow_holds','SELECT')
      OR has_table_privilege('authenticated','private.goods_order_escrow_holds','INSERT')
      OR has_table_privilege('authenticated','private.goods_order_escrow_holds','UPDATE') THEN
