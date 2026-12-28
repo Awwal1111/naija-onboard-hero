@@ -7,7 +7,8 @@ BEGIN;
 ALTER TABLE public.goods_listings
   DROP CONSTRAINT IF EXISTS goods_listings_currency_check;
 ALTER TABLE public.goods_listings
-  ALTER COLUMN price TYPE numeric(24,8);
+  ALTER COLUMN price TYPE numeric(24,8),
+  ALTER COLUMN currency SET DEFAULT 'NC';
 ALTER TABLE public.goods_listings
   ADD CONSTRAINT goods_listings_currency_check
     CHECK (currency IN ('NC', 'USDT')),
@@ -19,7 +20,8 @@ ALTER TABLE public.goods_orders
 ALTER TABLE public.goods_orders
   ALTER COLUMN subtotal TYPE numeric(24,8),
   ALTER COLUMN delivery_fee TYPE numeric(24,8),
-  ALTER COLUMN total_amount TYPE numeric(24,8);
+  ALTER COLUMN total_amount TYPE numeric(24,8),
+  ALTER COLUMN currency SET DEFAULT 'NC';
 ALTER TABLE public.goods_orders
   ADD CONSTRAINT goods_orders_currency_check
     CHECK (currency IN ('NC', 'USDT')),
@@ -61,7 +63,8 @@ ALTER TABLE private.goods_order_escrow_holds
   DROP CONSTRAINT IF EXISTS goods_order_escrow_holds_currency_check;
 ALTER TABLE private.goods_order_escrow_holds
   ALTER COLUMN amount TYPE numeric(24,8),
-  ALTER COLUMN remaining_amount TYPE numeric(24,8);
+  ALTER COLUMN remaining_amount TYPE numeric(24,8),
+  ALTER COLUMN currency SET DEFAULT 'NC';
 ALTER TABLE private.goods_order_escrow_holds
   ADD CONSTRAINT goods_order_escrow_holds_currency_check
     CHECK (currency IN ('NC', 'USDT')),
