@@ -30,7 +30,8 @@ BEGIN
     'public.dispatch_goods_order(uuid,text,text,jsonb)',
     'public.mark_goods_order_delivered(uuid,jsonb)',
     'public.confirm_goods_order_receipt(uuid)',
-    'public.open_goods_dispute(uuid,text,text,jsonb)'
+    'public.open_goods_dispute(uuid,text,text,jsonb)',
+    'public.admin_resolve_goods_dispute(uuid,text,text)'
   ] LOOP
     IF to_regprocedure(v_signature) IS NULL THEN
       RAISE EXCEPTION 'Required goods RPC is missing: %',v_signature;
@@ -55,6 +56,16 @@ BEGIN
      OR has_table_privilege('authenticated','private.goods_order_escrow_holds','INSERT')
      OR has_table_privilege('authenticated','private.goods_order_escrow_holds','UPDATE') THEN
     RAISE EXCEPTION 'Goods order/dispute/escrow table privileges are too broad';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger t
+    JOIN pg_class c ON c.oid=t.tgrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='safepay_transactions'
+      AND t.tgname='guard_goods_safepay_lifecycle' AND NOT t.tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Generic SafePay lifecycle guard trigger is missing';
   END IF;
 
   IF NOT EXISTS (
