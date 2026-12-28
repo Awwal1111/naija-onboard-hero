@@ -28,7 +28,7 @@ The goods checkout must use the existing SafePay funding and wallet infrastructu
 
 1. A trusted authenticated RPC creates an order and item snapshots after locking the listing rows, validating seller, stock, price and fulfilment method, and decrementing/reserving stock atomically.
 2. Funding must create/associate a SafePay transaction and the private `goods_order_escrow_holds` row in the same database transaction. The order becomes `paid` only after authoritative funding confirmation.
-3. Before coding settlement, confirm the actual SafePay currency/amount unit. Current SafePay transaction amounts are integer-valued while goods prices are NGN decimal amounts. Do not compare or convert these values by assumption.
+3. Before coding settlement, confirm the actual SafePay currency/amount unit. Current SafePay transaction amounts are integer-valued NC units. Goods prices and all order totals are NC whole units; do not interpret NC as NGN cash.
 4. Seller dispatch does not release funds. Buyer confirmation of receipt can trigger a goods-specific atomic settlement RPC only after the delivery record is marked delivered and no open dispute exists.
 5. Auto-release, if later enabled, must use a separately approved delivery grace period and must be blocked by disputes, failed/returned delivery, or incomplete delivery evidence.
 6. Refund/dispute resolution must lock order, hold, SafePay transaction and wallet rows in a consistent order. All state transitions must be idempotent and append a ledger/transaction record exactly once.
@@ -69,7 +69,7 @@ The goods checkout must use the existing SafePay funding and wallet infrastructu
 
 ## Known blockers discovered during inspection
 
-- SafePay transaction amount is stored as an integer, while the new goods catalog uses NGN decimal amounts. The conversion and currency contract must be confirmed.
+- SafePay transaction amounts are integer-valued NC units. Goods listings and orders are NC-only whole-unit amounts; there is no NGN/NC conversion in this design.
 - The deployed SafePay release/refund edge functions and RPC names need a focused reconciliation against the active database before adding another settlement path.
 - Existing gig escrow has a private per-order hold pattern. Goods must use a separate ledger and dedicated RPCs; do not reuse the gig ledger.
 - Provider custody/settlement semantics and return/refund policy must be confirmed before describing escrow as legally or operationally protected.
