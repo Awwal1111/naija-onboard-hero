@@ -12,13 +12,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 
 const demoExamples = [
   { category: "Electronics", title: "Demo smartphone", description: "Illustrative phone listing with charger and protective case.", price: "Example price: 85 NC" },
-  { category: "Electronics", title: "Demo laptop", description: "Illustrative laptop listing for study and everyday work.", price: "Example price: 320 NC" },
-  { category: "Fashion", title: "Demo sneakers", description: "Illustrative casual shoes with example size and colour options.", price: "Example price: 28 NC" },
-  { category: "Fashion", title: "Demo clothing set", description: "Illustrative everyday clothing and accessories listing.", price: "Example price: 22 NC" },
-  { category: "Home", title: "Demo study desk", description: "Illustrative compact desk and home workspace furniture listing.", price: "Example price: 95 NC" },
-  { category: "Digital products", title: "Demo CV template pack", description: "Illustrative downloadable templates for job applications and portfolios.", price: "Example price: 8 NC" },
-  { category: "Services", title: "Demo logo design service", description: "Illustrative freelancer offer showing how a designer can present a service.", price: "Example price: 40 NC" },
-  { category: "Courses", title: "Demo beginner web development course", description: "Illustrative learning opportunity covering HTML, CSS and JavaScript basics.", price: "Example price: 60 NC" },
 ];
 
 export default function Marketplace() {
