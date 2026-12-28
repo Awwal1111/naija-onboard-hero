@@ -20,13 +20,13 @@ interface CourseRow {
   status: string
   moderation_status: string
   moderation_note: string | null
-  course_urls: any
+  lesson_count: number
   enrollment_count: number | null
   created_at: string
 }
 
 const looksSpammy = (c: CourseRow) => {
-  const urls = Array.isArray(c.course_urls) ? c.course_urls.length : 0
+  const urls = c.lesson_count || 0
   return (
     /^(https?:\/\/|www\.)/i.test(c.title || '') ||
     (c.price || 0) > 500000 ||
@@ -47,7 +47,7 @@ export const AdminCourseModeration: React.FC = () => {
     setLoading(true)
     const { data, error } = await supabase
       .from('courses')
-      .select('id, title, description, price, user_id, status, moderation_status, moderation_note, course_urls, enrollment_count, created_at')
+      .select('id, title, description, price, user_id, status, moderation_status, moderation_note, enrollment_count, created_at')
       .eq('moderation_status', tab)
       .order('created_at', { ascending: false })
       .limit(50)
@@ -55,7 +55,11 @@ export const AdminCourseModeration: React.FC = () => {
     if (error) {
       toast({ title: 'Failed to load courses', description: error.message, variant: 'destructive' })
     } else {
-      setCourses((data || []) as CourseRow[])
+      const withLessonCounts = await Promise.all((data || []).map(async course => {
+        const { data: lessons } = await supabase.rpc('get_course_lessons', { p_course_id: course.id });
+        return { ...course, lesson_count: Array.isArray(lessons) ? lessons.length : 0 };
+      }));
+      setCourses(withLessonCounts as CourseRow[])
     }
     setLoading(false)
   }, [tab, toast])
@@ -126,7 +130,7 @@ export const AdminCourseModeration: React.FC = () => {
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     <Badge variant="secondary" className="text-xs">{(course.price || 0).toLocaleString()} NC</Badge>
                     <Badge variant="outline" className="text-xs">
-                      {Array.isArray(course.course_urls) ? course.course_urls.length : 0} lessons
+                      {course.lesson_count || 0} lessons
                     </Badge>
                   </div>
                 </div>
