@@ -23,6 +23,7 @@ BEGIN
   END LOOP;
 
   FOREACH v_signature IN ARRAY ARRAY[
+    'public.get_goods_moderation_queue()',
     'public.update_goods_listing(uuid,text,text,text,text,numeric,integer,text,text[],boolean,boolean)',
     'public.moderate_goods_listing(uuid,text,text)',
     'public.create_goods_order(uuid,integer,text,text)',
@@ -128,6 +129,20 @@ BEGIN
   IF position('extensions.crypt(p_pin,v_pin_hash)' IN v_definition) = 0
      OR position('public.crypt' IN v_definition) > 0 THEN
     RAISE EXCEPTION 'Goods PIN verification does not use extensions.crypt';
+  END IF;
+END;
+$$;
+
+
+DO $$
+DECLARE
+  v_definition text;
+BEGIN
+  SELECT pg_get_functiondef(to_regprocedure('public.get_goods_moderation_queue()'))
+  INTO v_definition;
+  IF position('public.is_admin_user()' IN v_definition) = 0
+     OR position('auth.uid()' IN v_definition) = 0 THEN
+    RAISE EXCEPTION 'Goods moderation queue is missing its server-side admin and auth checks';
   END IF;
 END;
 $$;
