@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { formatNCDisplay } from "@/components/CurrencyDisplay";
+import { useAuthContext as useAuth } from "@/contexts/AuthContext";
 
 const demoProducts = [
   { id: "demo-cv-template", category: "template", title: "Example CV template pack", description: "A sample set of editable CV layouts for job applications and professional profiles.", price: "Example price: 500 NC" },
@@ -17,6 +18,7 @@ const demoProducts = [
 ];
 
 export default function PublicDigitalProducts() {
+  const { user } = useAuth();
   const [search, setSearch] = useState("");
   const { data: products = [], isLoading, error } = useQuery({
     queryKey: ["public-digital-products"],
@@ -53,7 +55,7 @@ export default function PublicDigitalProducts() {
             <h1 className="text-3xl font-bold">Digital Products</h1>
             <p className="mt-2 max-w-2xl text-muted-foreground">Browse ebooks, templates, documents and other digital resources. Everyone can explore; sign in to create products, purchase or manage your downloads.</p>
           </div>
-          <Button asChild variant="outline"><Link to="/digital-products/manage">Sign in to sell</Link></Button>
+          <Button asChild variant="outline"><Link to="/digital-products/manage">{user ? "Manage my products" : "Sign in to sell"}</Link></Button>
         </div>
         <div className="relative mb-6 max-w-xl">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
