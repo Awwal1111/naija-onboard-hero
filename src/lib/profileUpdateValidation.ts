@@ -18,6 +18,7 @@ const USER_EDITABLE_PROFILE_FIELDS = new Set([
   'facebook_url',
   'google_meet_link',
   'sms_job_alerts',
+  'open_to_work',
   'user_mode',
   'onboarding_completed',
 ]);
