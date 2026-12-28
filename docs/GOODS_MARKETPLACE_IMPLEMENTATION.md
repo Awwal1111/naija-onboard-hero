@@ -26,10 +26,10 @@ Use the existing Supabase Auth user identity and `profiles` seller identity. Do 
 
 The goods checkout must use the existing SafePay funding and wallet infrastructure, but it must not reuse gig escrow holds or assume the generic SafePay payment-link context is goods-aware.
 
-1. A trusted authenticated RPC creates an order and item snapshots after locking the listing rows, validating seller, stock, price and fulfilment method, and decrementing/reserving stock atomically.
-2. Funding must create/associate a SafePay transaction and the private `goods_order_escrow_holds` row in the same database transaction. The order becomes `paid` only after authoritative funding confirmation.
-3. Before coding settlement, confirm the actual SafePay currency/amount unit. Current SafePay transaction amounts are integer-valued NC units. Goods prices and all order totals are NC whole units; do not interpret NC as NGN cash.
-4. Seller dispatch does not release funds. Buyer confirmation of receipt can trigger a goods-specific atomic settlement RPC only after the delivery record is marked delivered and no open dispute exists.
+1. The trusted authenticated order RPC creates item snapshots after locking the listing row, validating seller, stock, NC price and fulfilment method, and decrementing/reserving stock atomically.
+2. The goods funding RPC checks the transaction PIN and existing account-risk gates, then creates/associates the SafePay transaction and private `goods_order_escrow_holds` row in the same database transaction. The order becomes `paid` only after the NC debit and hold succeed.
+3. SafePay transaction amounts and goods order totals are integer-valued NC units. Goods prices are whole NC units; do not interpret NC as NGN cash.
+4. Seller acceptance activates the linked SafePay transaction; dispatch does not release funds. Buyer receipt confirmation triggers settlement only after seller delivery is recorded and no open dispute exists.
 5. Auto-release, if later enabled, must use a separately approved delivery grace period and must be blocked by disputes, failed/returned delivery, or incomplete delivery evidence.
 6. Refund/dispute resolution must lock order, hold, SafePay transaction and wallet rows in a consistent order. All state transitions must be idempotent and append a ledger/transaction record exactly once.
 7. A missing or insufficient hold, missing seller profile, amount mismatch, duplicate provider event, or unknown payment state must fail closed into manual review. Never mint wallet balance from a client-supplied amount or screenshot.
@@ -83,7 +83,7 @@ The security contract assertions are in `supabase/tests/goods_marketplace_securi
 ## Known blockers discovered during inspection
 
 - The generic SafePay settlement functions have legacy behavior and must be regression-tested against the new goods-specific guard before production rollout.
-- The deployed SafePay release/refund edge functions and RPC names need a focused reconciliation against the active database before adding another settlement path.
+- The deployed SafePay release/refund Edge Functions still call RPC names absent from the active database; this is a separate existing issue and must be fixed or clearly disabled before those endpoints are used.
 - Existing gig escrow has a private per-order hold pattern. Goods must use a separate ledger and dedicated RPCs; do not reuse the gig ledger.
 - Provider custody/settlement semantics and return/refund policy must be confirmed before describing escrow as legally or operationally protected.
 
@@ -91,11 +91,24 @@ The security contract assertions are in `supabase/tests/goods_marketplace_securi
 
 1. Review this schema and the SafePay integration contract.
 2. Apply the additive migration to a non-production environment only.
-3. Implement and test trusted listing/order/delivery/dispute RPCs.
-4. Reconcile SafePay units/provider semantics and implement goods-specific funding/release/refund RPCs.
-5. Build the frontend and run regression/security tests.
+3. Run the security contract and authenticated listing/order/delivery/dispute RPC tests.
+4. Run the security contract and authenticated lifecycle, concurrency, dispute/refund and existing SafePay regression tests.
+5. Build the frontend behind a feature flag and run regression/security tests.
 6. Enable behind a feature flag for internal testing.
 7. Launch only after finance, security and consumer-policy review.
+
+## Required integration test scenarios before merge
+
+- Buyer with valid PIN and sufficient NC can fund an order; wrong PIN increments the existing failed-attempt counter and lockout still works.
+- Buyer without a transaction PIN, with a new account, banned/deleted account or risk score above the existing threshold cannot fund.
+- Two buyers racing for the last unit result in exactly one successful order.
+- A buyer cannot order their own listing or bypass active/approved moderation.
+- A seller cannot accept another seller's order, dispatch before acceptance, or mark another seller's order delivered.
+- Buyer cannot confirm receipt before seller delivery; seller cannot confirm buyer receipt.
+- Generic `accept_safepay`, `mark_safepay_complete`, `release_safepay_funds`, cancellation and dispute RPCs cannot advance a goods-linked SafePay transaction.
+- Open disputes freeze receipt release; admin resolution releases to the seller or refunds the buyer exactly once.
+- Every goods-related wallet transaction is recorded as NC, not the legacy wallet_transactions default currency.
+- Existing gig SafePay, digital purchases/downloads and non-goods SafePay lifecycle tests continue to pass.
 
 ## Explicit non-goals
 
