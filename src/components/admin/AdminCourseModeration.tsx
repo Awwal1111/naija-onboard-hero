@@ -182,37 +182,6 @@ export const AdminCourseModeration: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="rounded-md border p-3 space-y-2">
-                  <p className="text-xs font-semibold">Course content for review ({lessonMap[course.id]?.length || 0} lessons)</p>
-                  {(lessonMap[course.id] || []).length === 0 ? (
-                    <p className="text-xs text-muted-foreground">No lesson content is attached. Do not approve until the instructor provides the advertised material.</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {(lessonMap[course.id] || []).map((lesson: any) => {
-                        const payload = lesson.lesson_data
-                        const url = typeof payload === "string" ? payload : payload?.url || payload?.video_url || ""
-                        const title = typeof payload === "string" ? `Lesson ${lesson.lesson_index + 1}` : payload?.title || `Lesson ${lesson.lesson_index + 1}`
-                        return (
-                          <div key={lesson.lesson_index} className="flex items-start justify-between gap-2 text-xs">
-                            <div>
-                              <p className="font-medium">{title}</p>
-                              <p className="text-muted-foreground">{lesson.is_preview ? "Public preview" : "Paid lesson"}</p>
-                            </div>
-                            {url ? (
-                              <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary underline break-all">Inspect lesson</a>
-                            ) : (
-                              <span className="text-destructive">Missing lesson link</span>
-                            )}
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )}
-                  <p className="text-[11px] text-muted-foreground">
-                    Before approval, confirm the links work, lesson content matches the description and curriculum, and the preview accurately represents the paid course.
-                  </p>
-                </div>
-
                 {looksSpammy(course) && (
                   <div className="flex items-center gap-2 text-xs text-destructive">
                     <AlertTriangle className="h-3 w-3" />
