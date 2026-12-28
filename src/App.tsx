@@ -158,6 +158,7 @@ const MarketplaceManage = lazy(lazyWithRetry(() => import("./pages/MarketplaceMa
 const MarketplaceOrders = lazy(lazyWithRetry(() => import("./pages/MarketplaceOrders")));
 const ProductDetail = lazy(lazyWithRetry(() => import("./pages/ProductDetail")));
 const Courses = lazy(lazyWithRetry(() => import("./pages/Courses")));
+const CoursesLanding = lazy(lazyWithRetry(() => import("./pages/CoursesLanding")));
 const CourseDetail = lazy(lazyWithRetry(() => import("./pages/CourseDetail")));
 const Orders = lazy(lazyWithRetry(() => import("./pages/Orders")));
 const OrderDetail = lazy(lazyWithRetry(() => import("./pages/OrderDetail")));
