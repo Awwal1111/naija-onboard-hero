@@ -73,7 +73,7 @@ export default function MarketplaceManage() {
         p_offers_delivery: form.offers_delivery,
       };
       if (editingId) {
-        const { data, error } = await supabase.rpc("update_goods_listing", {
+        const { data, error } = await (supabase as any).rpc("update_goods_listing", {
           p_listing_id: editingId,
           ...values,
         });
