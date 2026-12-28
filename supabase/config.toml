@@ -262,3 +262,7 @@ verify_jwt = false
 # Internal-only operations API; handler validates the Vault-backed internal token.
 [functions.operations-cases]
 verify_jwt = false
+
+# Worker authenticates scheduled requests with the Vault-backed internal token.
+[functions.match-users-and-jobs]
+verify_jwt = false
