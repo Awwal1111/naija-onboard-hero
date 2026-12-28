@@ -8,7 +8,7 @@ USDT is **not** a payment method for physical goods. Do not offer it on listing 
 
 A goods listing and its order, item price snapshots, delivery fee, payment evidence, escrow hold, refund and seller settlement all use NC. There is no automatic NC↔USDT conversion. Do not describe NC as naira cash or show an NC hold as a naira-denominated payment.
 
-## NC payment path — integration required, not yet enabled
+## NC payment path — backend authored, not yet enabled
 
 The active SafePay database flow is NC-denominated:
 - `safepay_payment_links.currency` defaults to `NC`.
@@ -16,7 +16,7 @@ The active SafePay database flow is NC-denominated:
 - `propose_safepay` debits the buyer's withdrawable NC balance, creates a SafePay transaction and adds an NC escrow hold.
 - `release_safepay_funds` credits the seller's NC balance after buyer authorization.
 
-However, the generic SafePay transaction is not sufficiently bound to a goods order. A goods-specific trusted RPC must atomically create the order, lock stock and price snapshots, create/bind the SafePay transaction and private goods hold. The existing buyer release function must not be allowed to release a goods order before goods delivery checks and dispute checks. The currently deployed release/refund Edge Functions also call RPC names absent from the active database; see `docs/SAFE_PAY_GOODS_RECONCILIATION.md`.
+The goods workflow migration now binds the SafePay transaction to one goods order through the private NC hold. Seller acceptance, buyer receipt and admin dispute resolution are handled by goods-specific RPCs. A trigger blocks generic SafePay lifecycle RPCs from advancing goods-linked transactions; the existing release function is invoked only inside the guarded buyer receipt workflow after delivery and dispute checks. The deployed release/refund Edge Functions still have a separate RPC-name mismatch; see `docs/SAFE_PAY_GOODS_RECONCILIATION.md`.
 
 ## Schema changes in this PR
 
@@ -44,7 +44,6 @@ The backend workflow migration now adds goods-specific order funding, acceptance
 
 - No checkout UI or money movement.
 - No production migration/deployment or enabled checkout.
-- No production migration/deployment.
 - No USDT payment, custody, escrow, conversion or seller settlement for goods.
 
 This PR provides the NC-only currency schema and integration contract. It is not authorization to merge, deploy, or enable checkout.
