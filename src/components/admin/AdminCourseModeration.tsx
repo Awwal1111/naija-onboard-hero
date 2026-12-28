@@ -39,6 +39,7 @@ export const AdminCourseModeration: React.FC = () => {
   const { toast } = useToast()
   const [tab, setTab] = useState<Status>('pending')
   const [courses, setCourses] = useState<CourseRow[]>([])
+  const [lessonMap, setLessonMap] = useState<Record<string, any[]>>({})
   const [loading, setLoading] = useState(true)
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
@@ -55,7 +56,26 @@ export const AdminCourseModeration: React.FC = () => {
     if (error) {
       toast({ title: 'Failed to load courses', description: error.message, variant: 'destructive' })
     } else {
-      setCourses((data || []) as CourseRow[])
+      const rows = (data || []) as CourseRow[]
+      setCourses(rows)
+      const courseIds = rows.map(course => course.id)
+      if (courseIds.length) {
+        const { data: lessonRows, error: lessonError } = await (supabase.from("course_lesson_content" as any) as any)
+          .select("course_id, lesson_index, lesson_data, is_preview")
+          .in("course_id", courseIds)
+          .order("lesson_index", { ascending: true })
+        if (lessonError) {
+          toast({ title: "Could not load course lessons for review", description: lessonError.message, variant: "destructive" })
+        } else {
+          const grouped: Record<string, any[]> = {}
+          ;(lessonRows || []).forEach((lesson: any) => {
+            grouped[lesson.course_id] = [...(grouped[lesson.course_id] || []), lesson]
+          })
+          setLessonMap(grouped)
+        }
+      } else {
+        setLessonMap({})
+      }
     }
     setLoading(false)
   }, [tab, toast])
@@ -126,9 +146,40 @@ export const AdminCourseModeration: React.FC = () => {
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     <Badge variant="secondary" className="text-xs">{(course.price || 0).toLocaleString()} NC</Badge>
                     <Badge variant="outline" className="text-xs">
-                      {Array.isArray(course.course_urls) ? course.course_urls.length : 0} lessons
+                      {lessonMap[course.id]?.length || 0} lessons
                     </Badge>
                   </div>
+                </div>
+
+                <div className="rounded-md border p-3 space-y-2">
+                  <p className="text-xs font-semibold">Course content for review ({lessonMap[course.id]?.length || 0} lessons)</p>
+                  {(lessonMap[course.id] || []).length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No lesson content is attached. Do not approve until the instructor provides the advertised material.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {(lessonMap[course.id] || []).map((lesson: any) => {
+                        const payload = lesson.lesson_data;
+                        const url = typeof payload === "string" ? payload : payload?.url || payload?.video_url || "";
+                        const title = typeof payload === "string" ? `Lesson ${lesson.lesson_index + 1}` : payload?.title || `Lesson ${lesson.lesson_index + 1}`;
+                        return (
+                          <div key={lesson.lesson_index} className="flex items-start justify-between gap-2 text-xs">
+                            <div>
+                              <p className="font-medium">{title}</p>
+                              <p className="text-muted-foreground">{lesson.is_preview ? "Public preview" : "Paid lesson"}</p>
+                            </div>
+                            {url ? (
+                              <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary underline break-all">Inspect lesson</a>
+                            ) : (
+                              <span className="text-destructive">Missing lesson link</span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <p className="text-[11px] text-muted-foreground">
+                    Before approval, confirm the links work, lesson content matches the description and curriculum, and the preview accurately represents the paid course.
+                  </p>
                 </div>
 
                 {looksSpammy(course) && (

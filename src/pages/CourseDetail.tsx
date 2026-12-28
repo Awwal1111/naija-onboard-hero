@@ -20,6 +20,8 @@ export default function CourseDetail() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [enrollOpen, setEnrollOpen] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewText, setReviewText] = useState("");
 
   const { data: course, isLoading } = useQuery({
     queryKey: ["course", id],
@@ -50,6 +52,19 @@ export default function CourseDetail() {
       return data;
     },
     enabled: !!user,
+  });
+
+  const { data: lessonContent } = useQuery({
+    queryKey: ["course-lessons", id, user?.id, enrollment?.id],
+    queryFn: async () => {
+      const { data, error } = await (supabase.from("course_lesson_content" as any) as any)
+        .select("lesson_index, lesson_data, is_preview")
+        .eq("course_id", id)
+        .order("lesson_index", { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!id,
   });
 
   const isEnrolled = !!enrollment && enrollment.escrow_status !== "refunded";
@@ -111,6 +126,31 @@ export default function CourseDetail() {
     },
   });
 
+  const reviewMutation = useMutation({
+    mutationFn: async () => {
+      if (!id || !user || !isEnrolled) throw new Error("Purchase this course before reviewing it");
+      const { error } = await supabase.from("course_reviews").insert({
+        course_id: id,
+        student_id: user.id,
+        rating: reviewRating,
+        review_text: reviewText.trim() || null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Review submitted", description: "Thank you for sharing your course experience." });
+      setReviewText("");
+      setReviewRating(5);
+      queryClient.invalidateQueries({ queryKey: ["course-reviews", id] });
+      queryClient.invalidateQueries({ queryKey: ["course", id] });
+    },
+    onError: (error: any) => toast({
+      title: "Could not submit review",
+      description: error.message,
+      variant: "destructive",
+    }),
+  });
+
   const refundMutation = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.rpc("refund_course_enrollment", {
@@ -128,7 +168,13 @@ export default function CourseDetail() {
       toast({ title: "Refund failed", description: error.message, variant: "destructive" }),
   });
 
-  const lessons: any[] = Array.isArray((course as any)?.course_urls) ? (course as any).course_urls : [];
+  const lessons: any[] = (lessonContent || []).map((row: any) => ({
+    ...(typeof row.lesson_data === "object" && row.lesson_data !== null
+      ? row.lesson_data
+      : { url: row.lesson_data }),
+    is_preview: row.is_preview,
+    lesson_index: row.lesson_index,
+  }));
   const canRefund = enrollment?.escrow_status === "held" && (progress?.progress_percentage ?? 0) <= 25;
 
   const toEmbed = (url: string) => {
@@ -198,13 +244,13 @@ export default function CourseDetail() {
                 </Card>
               )}
 
-              {isEnrolled && (
-                <div id="lessons" className="mb-6 scroll-mt-20">
-                  <h2 className="text-xl font-semibold mb-3">Course Content</h2>
+              <div id="lessons" className="mb-6 scroll-mt-20">
+                  <h2 className="text-xl font-semibold mb-3">{isEnrolled ? "Course Content" : "Free Course Preview"}</h2>
                   {lessons.length === 0 ? (
                     <Card className="p-4 text-sm text-muted-foreground">
-                      The instructor has not uploaded any lessons yet. You can request a full refund from the
-                      panel on the right while your payment is still in escrow.
+                      {course.course_urls?.[0]?.preview_unavailable
+                        ? "This course has one complete lesson, so a partial lesson preview is not available. Enroll to unlock the lesson."
+                        : "The instructor has not uploaded any preview lessons yet. You can request a full refund from the panel on the right while your payment is still in escrow."}
                     </Card>
                   ) : (
                     <div className="space-y-4">
@@ -214,9 +260,12 @@ export default function CourseDetail() {
                         const embed = toEmbed(url);
                         return (
                           <Card key={index} className="p-4 space-y-3">
-                            <div className="flex items-center gap-2">
-                              <PlayCircle className="w-4 h-4 text-primary" />
-                              <span className="font-medium">{title}</span>
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <PlayCircle className="w-4 h-4 text-primary" />
+                                <span className="font-medium">{title}</span>
+                              </div>
+                              {!isEnrolled && <Badge variant="outline">Free preview</Badge>}
                             </div>
                             {embed ? (
                               <div className="aspect-video w-full overflow-hidden rounded-lg">
@@ -240,8 +289,15 @@ export default function CourseDetail() {
                       })}
                     </div>
                   )}
+                  {!isEnrolled && lessons.length > 0 && (
+                    <Card className="p-4 mt-4 border-primary/30 bg-primary/5">
+                      <p className="font-medium">You're viewing the free 30% preview.</p>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Enroll to unlock the remaining lessons. Your payment is held in escrow for 7 days.
+                      </p>
+                    </Card>
+                  )}
                 </div>
-              )}
 
 
               <p className="text-lg mb-6">{course.description}</p>
@@ -333,6 +389,38 @@ export default function CourseDetail() {
                     ))}
                   </div>
                 </div>
+              )}
+
+              {isEnrolled && !reviews?.some((review: any) => review.student_id === user?.id) && (
+                <Card className="p-4 mb-6">
+                  <h2 className="font-semibold mb-3">Review this course</h2>
+                  <div className="space-y-3">
+                    <label className="text-sm font-medium" htmlFor="course-review-rating">Your rating</label>
+                    <select
+                      id="course-review-rating"
+                      className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                      value={reviewRating}
+                      onChange={(event) => setReviewRating(Number(event.target.value))}
+                    >
+                      {[5, 4, 3, 2, 1].map((rating) => (
+                        <option key={rating} value={rating}>{rating} star{rating === 1 ? "" : "s"}</option>
+                      ))}
+                    </select>
+                    <textarea
+                      className="w-full min-h-24 rounded-md border bg-background px-3 py-2 text-sm"
+                      placeholder="What did you learn? Was the course as advertised?"
+                      value={reviewText}
+                      maxLength={2000}
+                      onChange={(event) => setReviewText(event.target.value)}
+                    />
+                    <Button
+                      onClick={() => reviewMutation.mutate()}
+                      disabled={reviewMutation.isPending}
+                    >
+                      {reviewMutation.isPending ? "Submitting..." : "Submit verified review"}
+                    </Button>
+                  </div>
+                </Card>
               )}
             </div>
           </div>

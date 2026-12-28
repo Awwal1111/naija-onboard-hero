@@ -57,12 +57,14 @@ export default function EnhancedCourseDialog({ trigger }: EnhancedCourseDialogPr
       const curriculumList = data.curriculum.filter(c => c.title);
       const materials = data.materials_included.filter(m => m.item).map(m => m.item);
 
-      const { error } = await supabase.from("courses").insert({
+      const { data: insertedCourse, error } = await supabase.from("courses").insert({
         user_id: user.id,
         title: data.title,
         description: data.description,
         price: parseFloat(data.price),
-        course_urls: urls,
+        // The database trigger keeps this public field empty until the secure
+        // lesson RPC calculates and writes the permitted preview subset.
+        course_urls: [],
         thumbnail_url: data.thumbnail_url || null,
         duration_hours: data.duration_hours ? parseInt(data.duration_hours) : null,
         level: data.level,
@@ -79,10 +81,19 @@ export default function EnhancedCourseDialog({ trigger }: EnhancedCourseDialogPr
         learning_objectives: objectives,
         curriculum: curriculumList,
         materials_included: materials,
-        status: "active",
-      } as any);
+        status: "draft",
+      } as any).select("id").single();
 
       if (error) throw error;
+      if (!insertedCourse?.id) throw new Error("Course was created but its identifier was not returned");
+
+      const { error: lessonError } = await (supabase.rpc as any)("save_course_lessons", {
+        p_course_id: insertedCourse.id,
+        p_lessons: urls,
+      });
+      if (lessonError) {
+        throw lessonError;
+      }
     },
     onSuccess: () => {
       toast({ title: "Course created successfully!" });
