@@ -60,6 +60,8 @@ const Index = () => {
             <Link to="/p/gigs" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Browse Gigs</Link>
             <Link to="/p/experts" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Find Experts</Link>
             <Link to="/p/jobs" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">View Jobs</Link>
+            <Link to="/marketplace" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Marketplace</Link>
+            <Link to="/digital-products" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Digital Products</Link>
             <Link to="/courses" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Courses</Link>
             <Link to="/blog" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Blog</Link>
           </div>
@@ -73,6 +75,8 @@ const Index = () => {
             <Link to="/p/gigs" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Browse Gigs</Link>
             <Link to="/p/experts" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Find Experts</Link>
             <Link to="/p/jobs" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">View Jobs</Link>
+            <Link to="/marketplace" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Marketplace</Link>
+            <Link to="/digital-products" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Digital Products</Link>
             <Link to="/courses" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Courses</Link>
             <Link to="/blog" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Blog</Link>
           </div>
