@@ -53,14 +53,6 @@ export default function EnhancedCourseDialog({ trigger }: EnhancedCourseDialogPr
       }
 
       const urls = data.course_urls.split("\n").filter(u => u.trim()).map(u => ({ url: u.trim() }));
-      // A single external lesson cannot be safely previewed as only 30%;
-      // in that case the course outline is the preview and the lesson stays locked.
-      const previewCount = urls.length > 1 ? Math.max(1, Math.ceil(urls.length * 0.30)) : 0;
-      const publicPreview = previewCount
-        ? urls.slice(0, previewCount)
-        : urls.length === 1
-          ? [{ title: "Preview available after enrollment", preview_unavailable: true }]
-          : [];
       const objectives = data.learning_objectives.filter(o => o.item).map(o => o.item);
       const curriculumList = data.curriculum.filter(c => c.title);
       const materials = data.materials_included.filter(m => m.item).map(m => m.item);
@@ -70,9 +62,9 @@ export default function EnhancedCourseDialog({ trigger }: EnhancedCourseDialogPr
         title: data.title,
         description: data.description,
         price: parseFloat(data.price),
-        // Only the public preview remains on the course row. Full lesson URLs
-        // are stored in course_lesson_content and protected by row-level security.
-        course_urls: publicPreview,
+        // The database trigger keeps this public field empty until the secure
+        // lesson RPC calculates and writes the permitted preview subset.
+        course_urls: [],
         thumbnail_url: data.thumbnail_url || null,
         duration_hours: data.duration_hours ? parseInt(data.duration_hours) : null,
         level: data.level,
