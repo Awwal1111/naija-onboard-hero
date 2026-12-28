@@ -216,7 +216,7 @@ const Dashboard = () => {
 
   const quickActions = [
     { label: 'My Jobs', path: '/client-dashboard', icon: Briefcase, count: stats.jobsPosted, color: 'bg-blue-500/10 text-blue-500' },
-    { label: 'My Courses', path: '/courses', icon: GraduationCap, count: stats.coursesCreated, color: 'bg-orange-500/10 text-orange-500' },
+    { label: 'My Courses', path: '/courses/manage', icon: GraduationCap, count: stats.coursesCreated, color: 'bg-orange-500/10 text-orange-500' },
     { label: 'My Products', path: '/digital-products', icon: ShoppingBag, count: stats.productsCreated, color: 'bg-green-500/10 text-green-500' },
     { label: 'My Classes', path: '/expert-class/manage', icon: Video, count: stats.classesCreated, color: 'bg-purple-500/10 text-purple-500' },
     { label: 'Wallet', path: '/wallet', icon: Wallet, count: stats.walletBalance, color: 'bg-emerald-500/10 text-emerald-500' },
@@ -389,7 +389,7 @@ const Dashboard = () => {
               <Card className="cursor-pointer hover:bg-accent/50" onClick={() => navigate('/jobs')}>
                 <CardContent className="pt-4"><div className="flex items-center gap-3 mb-2"><div className="p-2 bg-blue-500/10 rounded-lg"><Briefcase className="h-5 w-5 text-blue-500" /></div><div><div className="font-semibold">Jobs</div><div className="text-xs text-muted-foreground">Posted: {stats.jobsPosted}</div></div></div><div className="text-xs text-muted-foreground">Applied: {stats.jobApplications}</div></CardContent>
               </Card>
-              <Card className="cursor-pointer hover:bg-accent/50" onClick={() => navigate('/courses')}>
+              <Card className="cursor-pointer hover:bg-accent/50" onClick={() => navigate('/courses/manage')}>
                 <CardContent className="pt-4"><div className="flex items-center gap-3 mb-2"><div className="p-2 bg-orange-500/10 rounded-lg"><GraduationCap className="h-5 w-5 text-orange-500" /></div><div><div className="font-semibold">Courses</div><div className="text-xs text-muted-foreground">Created: {stats.coursesCreated}</div></div></div><div className="text-xs text-muted-foreground">Revenue: {formatPreferred(stats.courseRevenue, true)}</div></CardContent>
               </Card>
               <Card className="cursor-pointer hover:bg-accent/50" onClick={() => navigate('/digital-products')}>
