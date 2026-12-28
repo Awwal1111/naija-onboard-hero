@@ -60,7 +60,7 @@ const Index = () => {
             <Link to="/p/gigs" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Browse Gigs</Link>
             <Link to="/p/experts" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Find Experts</Link>
             <Link to="/p/jobs" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">View Jobs</Link>
-            <Link to="/learn" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Free Courses</Link>
+            <Link to="/courses" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Courses</Link>
             <Link to="/blog" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Blog</Link>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -73,7 +73,7 @@ const Index = () => {
             <Link to="/p/gigs" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Browse Gigs</Link>
             <Link to="/p/experts" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Find Experts</Link>
             <Link to="/p/jobs" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">View Jobs</Link>
-            <Link to="/learn" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Free Courses</Link>
+            <Link to="/courses" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Courses</Link>
             <Link to="/blog" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Blog</Link>
           </div>
         </div>
@@ -177,7 +177,11 @@ const Index = () => {
               </Card>
               <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
                 <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><Award className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">Build your skills</CardTitle></CardHeader>
-                <CardContent><p className="text-sm leading-6 text-muted-foreground">Access learning resources and courses to keep developing your professional skills.</p><Link to="/learn" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Explore courses <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
+                <CardContent><p className="text-sm leading-6 text-muted-foreground">Discover approved courses from instructors and keep developing your professional skills.</p><Link to="/courses" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Explore courses <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
+              </Card>
+              <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
+                <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><Users className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">Join expert classes</CardTitle></CardHeader>
+                <CardContent><p className="text-sm leading-6 text-muted-foreground">Find live and upcoming sessions led by professionals with practical experience.</p><Link to="/expert-class" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Explore expert classes <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
               </Card>
               <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
                 <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><Building2 className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">Grow your business</CardTitle></CardHeader>
@@ -255,7 +259,7 @@ const Index = () => {
                 <h4 className="font-semibold mb-4">Platform</h4>
                 <ul className="space-y-2 text-sm text-muted-foreground">
                   <li><Link to="/jobs" className="hover:text-primary">Find Jobs</Link></li>
-                  <li><Link to="/experts" className="hover:text-primary">Hire Experts</Link></li>
+                  <li><Link to="/experts" className="hover:text-primary">Hire Experts</Link></li>\n                  <li><Link to="/courses" className="hover:text-primary">Courses</Link></li>\n                  <li><Link to="/expert-class" className="hover:text-primary">Expert Classes</Link></li>
                   <li><Link to="/earn" className="hover:text-primary">Earn Money</Link></li>
                 </ul>
               </div>
