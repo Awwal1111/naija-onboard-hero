@@ -57,7 +57,12 @@ AS $function$
     AND auth.uid() IS NOT NULL
     AND (
       c.user_id = auth.uid()
-      OR public.is_course_enrolled(c.id)
+      OR EXISTS (
+        SELECT 1 FROM public.course_enrollments e
+        WHERE e.course_id = c.id
+          AND e.student_id = auth.uid()
+          AND e.escrow_status <> 'refunded'
+      )
       OR public.is_admin_user()
     );
 $function$;
@@ -69,7 +74,16 @@ GRANT EXECUTE ON FUNCTION public.get_course_lessons(uuid) TO authenticated;
 DROP POLICY IF EXISTS "Course sections are viewable by all" ON public.course_sections;
 CREATE POLICY "Enrolled students and course owners can view sections"
 ON public.course_sections FOR SELECT TO authenticated
-USING (public.is_course_owner(course_id) OR public.is_course_enrolled(course_id));
+USING (
+  public.is_course_owner(course_id)
+  OR EXISTS (
+    SELECT 1 FROM public.course_enrollments e
+    WHERE e.course_id = course_sections.course_id
+      AND e.student_id = auth.uid()
+      AND e.escrow_status <> 'refunded'
+  )
+  OR public.is_admin_user()
+);
 
 -- Public class cards may show descriptive and scheduling fields, never room codes,
 -- expert passwords, recordings, or participant records.
