@@ -17,7 +17,7 @@ Use the existing Supabase Auth user identity and `profiles` seller identity. Do 
 
 - Additive schema for physical-goods listings, orders, immutable order-item snapshots, delivery records, disputes and a private goods escrow ledger.
 - Public browsing is limited to active, moderation-approved listings.
-- Sellers can create and delete their own draft listings. Listing edits and publishing still require a trusted moderation-aware RPC.
+- Sellers can create/delete their own drafts and edit their listings through a trusted RPC; admins approve or reject listings through a separate moderation RPC.
 - Orders, order items, delivery records and disputes are readable only by the buyer/seller participants.
 - No API role can directly insert/update/delete financial or order lifecycle rows.
 - Existing gig and digital-product tables/functions are not altered.
@@ -70,6 +70,7 @@ The goods checkout must use the existing SafePay funding and wallet infrastructu
 ## Backend workflow added in this PR
 
 The migration `20261228113000_goods_order_workflow_rpcs.sql` adds authenticated, SECURITY DEFINER RPCs for:
+- Seller edits to their own listings and admin-only listing moderation with reviewer audit fields.
 - Creating an order from an approved active listing, locking the listing row, snapshotting NC price/title/condition, and reserving stock atomically.
 - Funding the order with NC through SafePay after transaction-PIN, failed-attempt throttling, account-age, account-status and risk checks.
 - Cancelling an unpaid order and restoring reserved stock.
