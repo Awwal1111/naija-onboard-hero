@@ -459,7 +459,7 @@ BEGIN
   UPDATE public.safepay_transactions st
   SET status='disputed',disputed_at=now(),dispute_reason=btrim(p_reason),updated_at=now()
   FROM private.goods_order_escrow_holds h
-  WHERE h.order_id=p_order_id AND h.safepay_id=st.id AND st.status='proposed';
+  WHERE h.order_id=p_order_id AND h.safepay_id=st.id AND st.status IN ('proposed','active');
   RETURN jsonb_build_object('success',true,'dispute_id',v_dispute_id,'order_id',p_order_id,'status','disputed','funds_frozen',true);
 END;
 $$;
