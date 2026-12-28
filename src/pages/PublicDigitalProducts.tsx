@@ -44,7 +44,7 @@ export default function PublicDigitalProducts() {
             <h1 className="text-3xl font-bold">Digital Products</h1>
             <p className="mt-2 max-w-2xl text-muted-foreground">Discover ebooks, templates, documents, media and other digital resources. Browse freely; sign in only when you are ready to purchase or download.</p>
           </div>
-          <Button asChild variant="outline"><Link to="/login">Sign in to sell</Link></Button>
+          <Button asChild variant="outline"><Link to="/digital-products/manage">Sign in to sell</Link></Button>
         </div>
         <div className="relative mb-6 max-w-xl">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
