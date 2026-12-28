@@ -125,20 +125,22 @@ async function loadProfiles(db: any, ids?: string[]): Promise<Profile[]> {
   return profiles
 }
 
-async function upsertPair(db: any, profile: Profile, job: Job) {
-  const eligible = isEligible(profile,job)
-  const result = eligible ? score(profile,job) : { total:0,matched:[],reasons:[] }
-  if (eligible && result.total >= 20) {
-    const { error } = await db.from('job_user_matches').upsert({
-      user_id:profile.user_id,job_source:job.source,job_id:job.id,match_score:result.total,
-      matched_skills:result.matched,match_reasons:result.reasons,is_active:true,
-      calculated_at:new Date().toISOString(),updated_at:new Date().toISOString(),
-    },{onConflict:'user_id,job_source,job_id'})
-    if (error) throw error
-  } else {
-    const { error } = await db.from('job_user_matches').update({
-      is_active:false,calculated_at:new Date().toISOString(),updated_at:new Date().toISOString(),
-    }).eq('user_id',profile.user_id).eq('job_source',job.source).eq('job_id',job.id)
+function buildMatchRow(profile: Profile, job: Job) {
+  if (!isEligible(profile,job)) return null
+  const result = score(profile,job)
+  if (result.total < 20) return null
+  const now = new Date().toISOString()
+  return {
+    user_id:profile.user_id,job_source:job.source,job_id:job.id,match_score:result.total,
+    matched_skills:result.matched,match_reasons:result.reasons,is_active:true,
+    calculated_at:now,updated_at:now,
+  }
+}
+
+async function upsertInBatches(db: any, rows: any[]) {
+  for (let i = 0; i < rows.length; i += 250) {
+    const { error } = await db.from('job_user_matches')
+      .upsert(rows.slice(i,i+250),{onConflict:'user_id,job_source,job_id'})
     if (error) throw error
   }
 }
@@ -162,15 +164,22 @@ Deno.serve(async (req) => {
         if (item.event_type === 'user') {
           const profiles = await loadProfiles(db,[item.user_id])
           const profile = profiles[0]
-          if (profile) for (const job of jobs) { await upsertPair(db,profile,job); pairs++ }
+          await db.from('job_user_matches').update({is_active:false,updated_at:new Date().toISOString()})
+            .eq('user_id',item.user_id)
+          if (profile) {
+            const rows = jobs.map(job=>buildMatchRow(profile,job)).filter(Boolean)
+            await upsertInBatches(db,rows)
+            pairs += rows.length
+          }
         } else {
           const job = jobs.find(j=>j.id===item.job_id && j.source===item.job_source)
+          await db.from('job_user_matches').update({is_active:false,updated_at:new Date().toISOString()})
+            .eq('job_source',item.job_source).eq('job_id',item.job_id)
           if (job) {
             const profiles = await loadProfiles(db)
-            for (const profile of profiles) { await upsertPair(db,profile,job); pairs++ }
-          } else {
-            await db.from('job_user_matches').update({is_active:false,updated_at:new Date().toISOString()})
-              .eq('job_source',item.job_source).eq('job_id',item.job_id)
+            const rows = profiles.map(profile=>buildMatchRow(profile,job)).filter(Boolean)
+            await upsertInBatches(db,rows)
+            pairs += rows.length
           }
         }
         await db.from('job_match_queue').update({status:'done',processed_at:new Date().toISOString()}).eq('id',item.id)
