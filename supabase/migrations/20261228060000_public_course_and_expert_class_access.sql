@@ -164,7 +164,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
   SELECT CASE
     WHEN auth.uid() IS NULL THEN false
     WHEN p_user_id = auth.uid()
@@ -179,7 +179,7 @@ AS $
     )
     ELSE false
   END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.is_enrolled_in_course(uuid, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_enrolled_in_course(uuid, uuid) TO authenticated, service_role;
@@ -190,7 +190,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
   SELECT auth.uid() IS NOT NULL AND EXISTS (
     SELECT 1
     FROM public.course_enrollments e
@@ -198,7 +198,7 @@ AS $
       AND e.student_id = auth.uid()
       AND e.escrow_status <> 'refunded'
   );
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.is_course_enrolled(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_course_enrolled(uuid) TO authenticated, service_role;
