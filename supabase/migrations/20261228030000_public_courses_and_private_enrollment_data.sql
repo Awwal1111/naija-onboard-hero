@@ -50,7 +50,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 SET row_security = 'off'
-AS $
+AS $function$
   SELECT c.course_urls
   FROM public.courses c
   WHERE c.id = p_course_id
@@ -60,7 +60,7 @@ AS $
       OR public.is_course_enrolled(c.id)
       OR public.is_admin_user()
     );
-$;
+$function$;
 REVOKE ALL ON FUNCTION public.get_course_lessons(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_course_lessons(uuid) TO authenticated;
 
