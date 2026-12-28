@@ -84,7 +84,8 @@ SELECT
   course_id,
   lesson_index::integer - 1,
   lesson_data,
-  lesson_index <= GREATEST(1, CEIL(total_lessons * 0.30)::integer)
+  total_lessons > 1
+    AND lesson_index <= GREATEST(1, CEIL(total_lessons * 0.30)::integer)
 FROM expanded
 ON CONFLICT (course_id, lesson_index) DO NOTHING;
 
@@ -93,7 +94,7 @@ SET course_urls = COALESCE((
   SELECT jsonb_agg(l.lesson_data ORDER BY l.lesson_index)
   FROM public.course_lesson_content l
   WHERE l.course_id = c.id AND l.is_preview
-), '[]'::jsonb)
+), '[{"title":"Preview available after enrollment","preview_unavailable":true}]'::jsonb)
 WHERE EXISTS (
   SELECT 1 FROM public.course_lesson_content l WHERE l.course_id = c.id
 );
