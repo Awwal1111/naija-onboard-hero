@@ -51,7 +51,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.courses TO authenticated;
 -- Lesson JSON contains paid video URLs. No browser role can select it directly;
 -- authenticated users receive lesson data only through the authorization RPC below.
 REVOKE ALL PRIVILEGES ON TABLE public.course_lesson_content FROM PUBLIC, anon, authenticated;
-DO $
+DO $$
 DECLARE c record;
 BEGIN
   FOR c IN SELECT column_name FROM information_schema.columns
@@ -63,7 +63,7 @@ BEGIN
     EXECUTE format('REVOKE REFERENCES (%I) ON TABLE public.course_lesson_content FROM PUBLIC, anon, authenticated', c.column_name);
   END LOOP;
 END;
-$;
+$$;
 
 REVOKE SELECT (room_code, expert_pass, recording_url)
   ON TABLE public.expert_classes FROM PUBLIC, anon, authenticated;
