@@ -131,3 +131,67 @@ where j.status = 'published'
   and (j.expires_at is null or j.expires_at > now())
 on conflict (event_key) do update
   set status = 'pending', attempts = 0, last_error = null, created_at = now(), processed_at = null;
+
+
+-- Read-only RPC used by the existing job recommendation surface.
+create or replace function public.get_my_job_matches(p_limit integer default 20, p_offset integer default 0)
+returns table (
+  id uuid, source text, title text, description text, company_name text, location text,
+  budget_min numeric, budget_max numeric, job_type text, experience_level text,
+  required_skills text[], is_remote boolean, created_at timestamptz, user_id uuid,
+  poster_name text, poster_picture text, poster_profession text, relevance_score numeric,
+  application_url text, match_reasons jsonb, matched_skills text[]
+)
+language plpgsql stable security definer set search_path = public
+as $$
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  return query
+  with available_jobs as (
+    select j.id, 'internal'::text as source, j.title, j.description, j.company_name, j.location,
+      j.budget_min::numeric, j.budget_max::numeric, j.job_type, j.experience_level,
+      coalesce(j.required_skills, '{}'::text[]) as required_skills, coalesce(j.is_remote,false) as is_remote,
+      j.created_at, j.user_id, p.full_name as poster_name, p.profile_picture_url as poster_picture,
+      p.profession as poster_profession, j.external_url as application_url
+    from public.job_posts j
+    left join public.profiles p on p.user_id = j.user_id
+    where j.status = 'open' and j.moderation_status = 'approved'
+      and (j.application_deadline is null or j.application_deadline > now())
+    union all
+    select e.id, 'external'::text, e.title, e.description, e.company_name, e.location,
+      null::numeric, null::numeric, e.employment_type, e.experience_level,
+      e.required_skills, (e.work_arrangement ilike '%remote%'), coalesce(e.posted_at,e.created_at),
+      null::uuid, e.company_name, null::text, null::text, e.application_url
+    from public.external_job_listings e
+    where e.status = 'published'
+      and (e.deadline_at is null or e.deadline_at > now())
+      and (e.expires_at is null or e.expires_at > now())
+  )
+  select j.id, j.source, j.title, j.description, j.company_name, j.location,
+    j.budget_min, j.budget_max, j.job_type, j.experience_level, j.required_skills,
+    j.is_remote, j.created_at, j.user_id, j.poster_name, j.poster_picture, j.poster_profession,
+    m.match_score::numeric, j.application_url, m.match_reasons, m.matched_skills
+  from public.job_user_matches m
+  join available_jobs j on j.id = m.job_id and j.source = m.job_source
+  where m.user_id = auth.uid() and m.is_active = true
+  order by m.match_score desc, j.created_at desc
+  limit least(greatest(coalesce(p_limit,20),1),100)
+  offset greatest(coalesce(p_offset,0),0);
+end;
+$$;
+revoke all on function public.get_my_job_matches(integer,integer) from public, anon;
+grant execute on function public.get_my_job_matches(integer,integer) to authenticated;
+
+-- The worker drains event rows every five minutes. It authenticates using the
+-- same Vault-backed internal invocation helper as existing scheduled functions.
+do $$
+begin
+  if not exists (select 1 from cron.job where jobname = 'automatic-user-job-matching') then
+    perform cron.schedule(
+      'automatic-user-job-matching',
+      '*/5 * * * *',
+      $$select util.invoke_internal_function('match-users-and-jobs');$$
+    );
+  end if;
+end;
+$$;
