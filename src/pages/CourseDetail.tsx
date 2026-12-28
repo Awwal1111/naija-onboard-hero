@@ -248,8 +248,9 @@ export default function CourseDetail() {
                   <h2 className="text-xl font-semibold mb-3">{isEnrolled ? "Course Content" : "Free Course Preview"}</h2>
                   {lessons.length === 0 ? (
                     <Card className="p-4 text-sm text-muted-foreground">
-                      The instructor has not uploaded any lessons yet. You can request a full refund from the
-                      panel on the right while your payment is still in escrow.
+                      {course.course_urls?.[0]?.preview_unavailable
+                        ? "This course has one complete lesson, so a partial lesson preview is not available. Enroll to unlock the lesson."
+                        : "The instructor has not uploaded any preview lessons yet. You can request a full refund from the panel on the right while your payment is still in escrow."}
                     </Card>
                   ) : (
                     <div className="space-y-4">
