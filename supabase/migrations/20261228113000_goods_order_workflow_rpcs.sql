@@ -622,7 +622,7 @@ REVOKE ALL ON FUNCTION public.confirm_goods_order_receipt(uuid) FROM PUBLIC,anon
 REVOKE ALL ON FUNCTION public.open_goods_dispute(uuid,text,text,jsonb) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.admin_resolve_goods_dispute(uuid,text,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.create_goods_order(uuid,integer,text,text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.fund_goods_order(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.fund_goods_order(uuid,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.cancel_unpaid_goods_order(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.accept_goods_order(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.dispatch_goods_order(uuid,text,text,jsonb) TO authenticated;
