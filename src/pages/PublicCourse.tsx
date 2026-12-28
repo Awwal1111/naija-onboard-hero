@@ -7,10 +7,12 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, GraduationCap, Star, Clock } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function PublicCourse() {
   const { courseId } = useParams<{ courseId: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const { data: course, isLoading } = useQuery({
     queryKey: ['public-course', courseId],
@@ -156,7 +158,7 @@ export default function PublicCourse() {
             {course.description}
           </p>
 
-          <Button size="lg" onClick={() => navigate('/login')}>
+          <Button size="lg" onClick={() => navigate(user ? `/courses/${courseId}` : '/login')}>
             Enroll Now
           </Button>
         </Card>
