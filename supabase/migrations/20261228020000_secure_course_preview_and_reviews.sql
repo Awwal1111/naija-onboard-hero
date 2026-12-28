@@ -332,7 +332,9 @@ BEGIN
   END IF;
 
   UPDATE public.courses
-  SET course_urls = COALESCE(v_public_preview, '[]'::jsonb)
+  SET
+    course_urls = COALESCE(v_public_preview, '[]'::jsonb),
+    status = 'active'::public.course_status
   WHERE id = p_course_id;
 
   RETURN jsonb_build_object(
