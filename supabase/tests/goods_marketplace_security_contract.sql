@@ -78,6 +78,21 @@ BEGIN
     RAISE EXCEPTION 'Generic SafePay lifecycle guard trigger is missing';
   END IF;
 
+  IF NOT (
+    SELECT p.prosecdef FROM pg_proc p
+    WHERE p.oid=to_regprocedure('private.guard_goods_safepay_lifecycle()')
+  ) THEN
+    RAISE EXCEPTION 'Goods SafePay guard must be SECURITY DEFINER';
+  END IF;
+  IF has_function_privilege('authenticated','private.guard_goods_safepay_lifecycle()','EXECUTE') THEN
+    RAISE EXCEPTION 'Authenticated users must not call the private SafePay trigger function';
+  END IF;
+  IF has_table_privilege('service_role','private.goods_order_escrow_holds','SELECT')
+     OR has_table_privilege('service_role','private.goods_order_escrow_holds','INSERT')
+     OR has_table_privilege('service_role','private.goods_order_escrow_holds','UPDATE') THEN
+    RAISE EXCEPTION 'service_role has direct access to the private goods escrow ledger';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conrelid='public.goods_listings'::regclass
