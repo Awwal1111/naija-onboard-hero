@@ -38,10 +38,7 @@ $$;
 GRANT SELECT (
   id, title, description, price, thumbnail_url, enrollment_count, status,
   created_at, updated_at, average_rating, review_count, duration_hours, level,
-  curriculum, prerequisites, learning_objectives, target_audience,
-  certificate_included, language, subtitle_languages, materials_included,
-  instructor_name, instructor_bio, instructor_credentials, course_category,
-  lifetime_access, money_back_guarantee, is_demo, moderation_status
+  instructor_name, course_category, is_demo, moderation_status
 ) ON TABLE public.courses TO anon;
 
 -- Keep the authenticated course workflows working. Existing RLS policies remain
@@ -143,11 +140,17 @@ WITH CHECK (user_id = (SELECT auth.uid()));
 -- Public Expert Class listing allowlist. Secret room credentials and recordings
 -- remain unavailable to anon and are not part of this grant.
 GRANT SELECT (
+  id, title, description, class_type, status, scheduled_start,
+  duration_minutes, max_participants, current_participants,
+  is_free, price, category, thumbnail_url
+) ON TABLE public.expert_classes TO anon;
+
+GRANT SELECT (
   id, expert_id, title, description, class_type, status,
   scheduled_start, scheduled_end, actual_start, actual_end,
   duration_minutes, max_participants, current_participants,
   is_free, price, category, thumbnail_url, created_at, updated_at
-) ON TABLE public.expert_classes TO anon, authenticated;
+) ON TABLE public.expert_classes TO authenticated;
 
 -- Explicitly deny direct lesson-content reads and expose one authenticated RPC.
 DROP POLICY IF EXISTS "Public can read course preview lessons" ON public.course_lesson_content;
