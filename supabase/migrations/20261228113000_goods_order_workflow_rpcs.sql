@@ -413,7 +413,7 @@ BEGIN
     RAISE EXCEPTION 'Delivery evidence must be an object' USING ERRCODE='22023';
   END IF;
   UPDATE public.goods_deliveries d
-  SET status='delivered',receipt_evidence=p_evidence,
+  SET status='delivered',delivery_evidence=p_evidence,
       delivered_at=now(),updated_at=now()
   FROM public.goods_orders o
   WHERE d.order_id=p_order_id AND o.id=d.order_id
@@ -426,7 +426,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.confirm_goods_order_receipt(p_order_id uuid)
+CREATE OR REPLACE FUNCTION public.confirm_goods_order_receipt(p_order_id uuid,p_evidence jsonb DEFAULT '{}'::jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -438,6 +438,9 @@ DECLARE
   v_hold private.goods_order_escrow_holds%ROWTYPE;
 BEGIN
   IF v_buyer IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='28000'; END IF;
+  IF jsonb_typeof(COALESCE(p_evidence,'{}'::jsonb)) <> 'object' THEN
+    RAISE EXCEPTION 'Receipt evidence must be an object' USING ERRCODE='22023';
+  END IF;
   SELECT * INTO v_order FROM public.goods_orders WHERE id=p_order_id FOR UPDATE;
   IF NOT FOUND OR v_order.buyer_id IS DISTINCT FROM v_buyer THEN
     RAISE EXCEPTION 'Order not found' USING ERRCODE='P0002';
@@ -490,6 +493,9 @@ BEGIN
     ORDER BY created_at DESC LIMIT 1
   );
 
+  UPDATE public.goods_deliveries
+  SET received_by=v_buyer,receipt_evidence=COALESCE(p_evidence,'{}'::jsonb),updated_at=now()
+  WHERE order_id=p_order_id AND status='delivered';
   UPDATE private.goods_order_escrow_holds
   SET state='released',remaining_amount=0,updated_at=now()
   WHERE order_id=p_order_id;
@@ -704,7 +710,7 @@ REVOKE ALL ON FUNCTION public.cancel_unpaid_goods_order(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.accept_goods_order(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.dispatch_goods_order(uuid,text,text,jsonb) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.mark_goods_order_delivered(uuid,jsonb) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.confirm_goods_order_receipt(uuid) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.confirm_goods_order_receipt(uuid,jsonb) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.open_goods_dispute(uuid,text,text,jsonb) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.admin_resolve_goods_dispute(uuid,text,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.update_goods_listing(uuid,text,text,text,text,numeric,integer,text,text[],boolean,boolean) TO authenticated;
@@ -715,7 +721,7 @@ GRANT EXECUTE ON FUNCTION public.cancel_unpaid_goods_order(uuid) TO authenticate
 GRANT EXECUTE ON FUNCTION public.accept_goods_order(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.dispatch_goods_order(uuid,text,text,jsonb) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.mark_goods_order_delivered(uuid,jsonb) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.confirm_goods_order_receipt(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.confirm_goods_order_receipt(uuid,jsonb) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.open_goods_dispute(uuid,text,text,jsonb) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_resolve_goods_dispute(uuid,text,text) TO authenticated;
 
