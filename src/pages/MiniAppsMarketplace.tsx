@@ -113,6 +113,7 @@ const MiniAppsMarketplace = () => {
   const navigate = useNavigate()
   const location = useLocation()
 
+  const PUBLIC_MINI_APP_COLS = 'id, app_name, app_description, app_icon_url, app_url, category, rating, review_count, sdk_app_id, status, is_featured, support_email, support_phone, created_at'
   const MINI_APP_COLS = 'id, app_name, app_description, app_icon_url, app_url, category, rating, review_count, sdk_app_id, developer_id, status, is_featured, support_email, support_phone, admin_notes'
 
   // Approved external apps — cached aggressively (rarely changes)
@@ -120,17 +121,14 @@ const MiniAppsMarketplace = () => {
     queryKey: ['mini-apps', 'approved'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('mini_apps')
-        .select(MINI_APP_COLS)
+        .from('public_mini_apps' as any)
+        .select(PUBLIC_MINI_APP_COLS)
         .eq('status', 'approved')
         .order('is_featured', { ascending: false })
         .order('created_at', { ascending: false })
         .limit(100)
       if (error) throw error
-      const internalIds = new Set(['bills', 'bank_deposit', 'bank_withdrawal', 'deposit_naira', 'crypto_deposit', 'metamask_deposit', 'escrow', 'nc_converter'])
-      return (data || []).filter((a: any) =>
-        !internalIds.has(a.sdk_app_id) && !a.app_url?.startsWith('internal://')
-      ) as MiniApp[]
+      return (data || []).filter((a: any) => !a.app_url?.startsWith('internal://')) as MiniApp[]
     },
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
