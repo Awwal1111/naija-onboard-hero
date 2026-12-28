@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Download, Star, Eye, CheckCircle, FileText, Award, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { formatNCDisplay } from "@/components/CurrencyDisplay";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -60,10 +61,7 @@ export default function ProductDetail() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("product_reviews")
-        .select(`
-          *,
-          profiles:reviewer_id (full_name, profile_picture_url)
-        `)
+        .select(`id, rating, review_text, created_at, profiles:reviewer_id (full_name, profile_picture_url)`)
         .eq("product_id", id)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -233,7 +231,7 @@ export default function ProductDetail() {
           <div className="space-y-6">
             <Card className="p-6 sticky top-6">
               <div className="space-y-4">
-                <div className="text-3xl font-bold">₦{product.price?.toLocaleString()}NC</div>
+                <div className="text-3xl font-bold">{formatNCDisplay(Number(product.price || 0))}</div>
 
                 {product.file_size && (
                   <p className="text-sm text-muted-foreground">File size: {product.file_size}</p>
