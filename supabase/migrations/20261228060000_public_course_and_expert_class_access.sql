@@ -152,6 +152,47 @@ GRANT SELECT (
   is_free, price, category, thumbnail_url, created_at, updated_at
 ) ON TABLE public.expert_classes TO authenticated;
 
+-- Close legacy SECURITY DEFINER helper RPCs that were executable by PUBLIC.
+-- is_enrolled_in_course accepts a user ID, so restrict it to self-checks,
+-- course owners, and admins rather than allowing arbitrary enrollment probing.
+CREATE OR REPLACE FUNCTION public.is_enrolled_in_course(
+  p_course_id uuid,
+  p_user_id uuid
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+  SELECT CASE
+    WHEN auth.uid() IS NULL THEN false
+    WHEN p_user_id = auth.uid()
+      OR public.is_course_owner(p_course_id)
+      OR public.has_admin_access()
+    THEN EXISTS (
+      SELECT 1
+      FROM public.course_enrollments e
+      WHERE e.course_id = p_course_id
+        AND e.student_id = p_user_id
+        AND e.escrow_status <> 'refunded'
+    )
+    ELSE false
+  END;
+$;
+
+REVOKE ALL ON FUNCTION public.is_enrolled_in_course(uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_enrolled_in_course(uuid, uuid) TO authenticated, service_role;
+
+REVOKE ALL ON FUNCTION public.is_course_enrolled(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_course_enrolled(uuid) TO authenticated, service_role;
+
+REVOKE ALL ON FUNCTION public.is_course_owner(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_course_owner(uuid) TO authenticated, service_role;
+
+REVOKE ALL ON FUNCTION public.moderate_course(uuid, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.moderate_course(uuid, text, text) TO authenticated, service_role;
+
 -- Explicitly deny direct lesson-content reads and expose one authenticated RPC.
 DROP POLICY IF EXISTS "Public can read course preview lessons" ON public.course_lesson_content;
 DROP POLICY IF EXISTS "Authorized users can read course lesson content" ON public.course_lesson_content;
