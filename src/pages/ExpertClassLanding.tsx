@@ -25,7 +25,6 @@ type PublicClass = {
   price: number | null;
   category: string | null;
   thumbnail_url: string | null;
-  expert?: { full_name: string | null; profile_picture_url: string | null };
 };
 
 export default function ExpertClassLanding() {
@@ -41,15 +40,7 @@ export default function ExpertClassLanding() {
         .order('scheduled_start', { ascending: true })
         .limit(48);
       if (error) throw error;
-      const rows = data || [];
-      const expertIds = [...new Set(rows.map((item) => item.expert_id))];
-      const { data: profiles } = expertIds.length
-        ? await supabase.from('profiles').select('user_id, full_name, profile_picture_url').in('user_id', expertIds)
-        : { data: [] };
-      return rows.map((item) => ({
-        ...item,
-        expert: profiles?.find((profile) => profile.user_id === item.expert_id) || undefined,
-      })) as PublicClass[];
+      return (data || []) as PublicClass[];
     },
     staleTime: 45_000,
   });
@@ -102,7 +93,7 @@ export default function ExpertClassLanding() {
                   <p className="line-clamp-3 text-sm text-muted-foreground">{item.description || 'A practical session hosted by a NaijaLancers expert.'}</p>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  <p className="text-sm font-medium">{item.expert?.full_name || 'NaijaLancers Expert'}</p>
+                  <p className="text-sm font-medium">Hosted by a NaijaLancers expert</p>
                   <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">{item.scheduled_start && <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{new Date(item.scheduled_start).toLocaleString()}</span>}{item.duration_minutes && <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{item.duration_minutes} min</span>}<span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{item.current_participants || 0}/{item.max_participants || '—'}</span></div>
                   <p className="font-semibold text-primary">{item.is_free ? 'Free' : `₦${Number(item.price || 0).toLocaleString()}`}</p>
                 </CardContent>
