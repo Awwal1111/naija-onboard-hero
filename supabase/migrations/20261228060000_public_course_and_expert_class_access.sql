@@ -37,7 +37,7 @@ $$;
 -- In particular, course_urls and user_id are not granted to anon.
 GRANT SELECT (
   id, title, description, price, thumbnail_url, enrollment_count, status,
-  created_at, average_rating, review_count, duration_hours, level,
+  created_at, updated_at, average_rating, review_count, duration_hours, level,
   curriculum, prerequisites, learning_objectives, target_audience,
   certificate_included, language, subtitle_languages, materials_included,
   instructor_name, instructor_bio, instructor_credentials, course_category,
@@ -51,6 +51,22 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.courses TO authenticated;
 -- Lesson JSON contains paid video URLs. No browser role can select it directly;
 -- authenticated users receive lesson data only through the authorization RPC below.
 REVOKE ALL PRIVILEGES ON TABLE public.course_lesson_content FROM PUBLIC, anon, authenticated;
+DO $
+DECLARE c record;
+BEGIN
+  FOR c IN SELECT column_name FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'course_lesson_content'
+  LOOP
+    EXECUTE format('REVOKE SELECT (%I) ON TABLE public.course_lesson_content FROM PUBLIC, anon, authenticated', c.column_name);
+    EXECUTE format('REVOKE INSERT (%I) ON TABLE public.course_lesson_content FROM PUBLIC, anon, authenticated', c.column_name);
+    EXECUTE format('REVOKE UPDATE (%I) ON TABLE public.course_lesson_content FROM PUBLIC, anon, authenticated', c.column_name);
+    EXECUTE format('REVOKE REFERENCES (%I) ON TABLE public.course_lesson_content FROM PUBLIC, anon, authenticated', c.column_name);
+  END LOOP;
+END;
+$;
+
+REVOKE SELECT (room_code, expert_pass, recording_url)
+  ON TABLE public.expert_classes FROM PUBLIC, anon, authenticated;
 
 -- Course section video URLs are available only to signed-in course owners,
 -- enrolled non-refunded learners, and admins.
