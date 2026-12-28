@@ -24,7 +24,7 @@ The active database contains `public.release_safepay_funds(uuid)`. It does **not
 
 However, the currently deployed `release-escrow` and `refund-escrow` Edge Functions call those missing RPC names. The Edge Functions therefore cannot be treated as a working settlement implementation until the deployed code and database function set are reconciled and tested.
 
-The existing `release_safepay_funds(uuid)` function is buyer-authorized and checks the existing SafePay transaction and NC escrow hold. It is not a goods-specific settlement function and must not be reused to release a goods order without an explicit order-to-transaction binding, delivery checks, dispute freeze, and idempotency design.
+The existing `release_safepay_funds(uuid)` function is buyer-authorized and checks the SafePay transaction and aggregate NC escrow hold. The goods receipt RPC invokes it only after validating the goods order, private order-bound hold, delivered state and absence of an open dispute. A trigger blocks generic SafePay lifecycle RPCs from changing the status of a goods-linked transaction; the guarded goods functions set a transaction-local flag for their own state transitions. This guard and its interactions still require non-production integration/regression tests.
 
 ## Goods marketplace implementation constraints
 
