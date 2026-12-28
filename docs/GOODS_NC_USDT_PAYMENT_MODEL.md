@@ -26,7 +26,7 @@ The follow-up migration `20261228100000_goods_nc_usdt_currency_support.sql`:
 - adds an explicit preflight guard so existing non-NC records are not silently relabelled;
 - does not add USDT payment evidence fields or an on-chain goods payment path.
 
-The schema does not implement goods-specific funding, release, refund or dispute RPCs. These remain disabled until audited and tested. The migration has not been applied to any Supabase environment.
+The backend workflow migration now adds goods-specific order funding, acceptance, dispatch, delivery, receipt release, dispute and admin resolution/refund RPCs. It also guards goods-linked SafePay transactions against generic SafePay state transitions. These RPCs are committed as migration code only: they have not been applied to any Supabase environment, and they are not yet verified by authenticated integration tests.
 
 ## Required state machine and security rules
 
@@ -43,7 +43,7 @@ The schema does not implement goods-specific funding, release, refund or dispute
 ## Not included / not launch-ready
 
 - No checkout UI or money movement.
-- No goods-specific NC SafePay funding/release/refund RPCs.
+- No production migration/deployment or enabled checkout.
 - No production migration/deployment.
 - No USDT payment, custody, escrow, conversion or seller settlement for goods.
 
