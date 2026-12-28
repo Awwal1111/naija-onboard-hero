@@ -34,12 +34,12 @@ The existing `release_safepay_funds(uuid)` function is buyer-authorized and chec
 4. Implement a goods-specific transaction binding and ledger. Funding must atomically bind the verified NC payment to the order and its immutable amount/currency snapshot.
 5. Settlement must check the goods delivery record, buyer confirmation, open disputes, seller identity, and remaining held amount. All funding/release/refund transitions must be idempotent.
 6. Do not expose private escrow rows or grant direct API-role writes. Keep the existing goods-specific private ledger isolated from gig escrow.
-7. Keep the goods checkout and SafePay-protected UI feature-disabled until the payment binding and deployed RPC mismatch are resolved and tested.
+7. Keep the goods checkout and SafePay-protected UI feature-disabled until the new goods workflow migration is applied to a disposable environment, the generic SafePay guard is regression-tested, and all authenticated lifecycle/security tests pass.
 
 ## Current status
 
 - Read-only schema/function inspection: complete.
 - Production migration: not applied.
-- Goods-specific RPCs: not implemented.
+- Goods-specific order/funding/delivery/release/dispute/refund RPC migration: authored in PR #292; not applied to an environment or integration-tested.
 - Goods checkout/payment UI: not implemented.
 - Production deployment: not performed.
