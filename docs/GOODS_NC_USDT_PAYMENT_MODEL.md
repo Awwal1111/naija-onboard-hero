@@ -42,8 +42,7 @@ The backend workflow migration now adds goods-specific order funding, acceptance
 
 ## Not included / not launch-ready
 
-- No checkout UI or money movement.
-- No production migration/deployment or enabled checkout.
+- No live checkout UI or production deployment. The draft backend RPCs can move NC only after their migrations are explicitly applied; they are not active in production.
 - No USDT payment, custody, escrow, conversion or seller settlement for goods.
 
 This PR provides the NC-only currency schema and integration contract. It is not authorization to merge, deploy, or enable checkout.
