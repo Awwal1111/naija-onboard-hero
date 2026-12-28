@@ -184,6 +184,22 @@ $;
 REVOKE ALL ON FUNCTION public.is_enrolled_in_course(uuid, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_enrolled_in_course(uuid, uuid) TO authenticated, service_role;
 
+CREATE OR REPLACE FUNCTION public.is_course_enrolled(p_course_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+  SELECT auth.uid() IS NOT NULL AND EXISTS (
+    SELECT 1
+    FROM public.course_enrollments e
+    WHERE e.course_id = p_course_id
+      AND e.student_id = auth.uid()
+      AND e.escrow_status <> 'refunded'
+  );
+$;
+
 REVOKE ALL ON FUNCTION public.is_course_enrolled(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_course_enrolled(uuid) TO authenticated, service_role;
 
