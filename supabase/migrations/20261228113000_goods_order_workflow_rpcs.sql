@@ -125,6 +125,9 @@ BEGIN
   IF v_order.status <> 'awaiting_payment' THEN
     RAISE EXCEPTION 'Order is not awaiting payment' USING ERRCODE='23514';
   END IF;
+  IF v_order.payment_expires_at <= now() THEN
+    RAISE EXCEPTION 'Order payment window expired; cancel the unpaid order to return stock' USING ERRCODE='23514';
+  END IF;
   IF v_order.currency <> 'NC' OR v_order.total_amount <> trunc(v_order.total_amount)
      OR v_order.total_amount > 100000000 THEN
     RAISE EXCEPTION 'Invalid NC order amount' USING ERRCODE='23514';
@@ -193,6 +196,39 @@ BEGIN
   );
 END;
 $$;
+
+CREATE OR REPLACE FUNCTION public.cancel_unpaid_goods_order(p_order_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+  v_actor uuid := auth.uid();
+  v_order public.goods_orders%ROWTYPE;
+  v_item public.goods_order_items%ROWTYPE;
+BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='28000'; END IF;
+  SELECT * INTO v_order FROM public.goods_orders WHERE id=p_order_id FOR UPDATE;
+  IF NOT FOUND OR v_order.buyer_id IS DISTINCT FROM v_actor THEN
+    RAISE EXCEPTION 'Order not found' USING ERRCODE='P0002';
+  END IF;
+  IF v_order.status <> 'awaiting_payment' THEN
+    RAISE EXCEPTION 'Only unpaid orders can be cancelled here' USING ERRCODE='23514';
+  END IF;
+  SELECT * INTO v_item FROM public.goods_order_items WHERE order_id=p_order_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Order item snapshot is missing' USING ERRCODE='23514'; END IF;
+  UPDATE public.goods_listings
+  SET quantity=quantity+v_item.quantity,
+      status=CASE WHEN moderation_status='approved' AND status='sold' THEN 'active' ELSE status END,
+      updated_at=now()
+  WHERE id=v_item.listing_id;
+  UPDATE public.goods_orders
+  SET status='cancelled',cancelled_at=now(),updated_at=now()
+  WHERE id=p_order_id;
+  RETURN jsonb_build_object('success',true,'order_id',p_order_id,'status','cancelled','stock_restored',true);
+END;
+$;
 
 CREATE OR REPLACE FUNCTION public.accept_goods_order(p_order_id uuid)
 RETURNS jsonb
@@ -394,6 +430,7 @@ $$;
 -- so each function performs explicit auth.uid() and participant checks.
 REVOKE ALL ON FUNCTION public.create_goods_order(uuid,integer,text,text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.fund_goods_order(uuid,text) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.cancel_unpaid_goods_order(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.accept_goods_order(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.dispatch_goods_order(uuid,text,text,jsonb) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.mark_goods_order_delivered(uuid,jsonb) FROM PUBLIC,anon;
@@ -401,6 +438,7 @@ REVOKE ALL ON FUNCTION public.confirm_goods_order_receipt(uuid) FROM PUBLIC,anon
 REVOKE ALL ON FUNCTION public.open_goods_dispute(uuid,text,text,jsonb) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.create_goods_order(uuid,integer,text,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.fund_goods_order(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.cancel_unpaid_goods_order(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.accept_goods_order(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.dispatch_goods_order(uuid,text,text,jsonb) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.mark_goods_order_delivered(uuid,jsonb) TO authenticated;
