@@ -429,6 +429,126 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.admin_resolve_goods_dispute(
+  p_dispute_id uuid,
+  p_resolution text,
+  p_admin_response text DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+  v_dispute public.goods_disputes%ROWTYPE;
+  v_order public.goods_orders%ROWTYPE;
+  v_hold private.goods_order_escrow_holds%ROWTYPE;
+  v_tx public.safepay_transactions%ROWTYPE;
+  v_wallet_hold integer;
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.is_admin_user() THEN
+    RAISE EXCEPTION 'Admin access required' USING ERRCODE='42501';
+  END IF;
+  IF p_resolution NOT IN ('release_to_seller','refund_to_buyer') THEN
+    RAISE EXCEPTION 'Invalid dispute resolution' USING ERRCODE='22023';
+  END IF;
+  IF p_admin_response IS NOT NULL AND char_length(p_admin_response)>5000 THEN
+    RAISE EXCEPTION 'Admin response is too long' USING ERRCODE='22023';
+  END IF;
+
+  SELECT * INTO v_dispute FROM public.goods_disputes
+  WHERE id=p_dispute_id FOR UPDATE;
+  IF NOT FOUND OR v_dispute.status NOT IN ('pending','investigating') THEN
+    RAISE EXCEPTION 'Open goods dispute not found' USING ERRCODE='P0002';
+  END IF;
+  SELECT * INTO v_order FROM public.goods_orders
+  WHERE id=v_dispute.order_id FOR UPDATE;
+  SELECT * INTO v_hold FROM private.goods_order_escrow_holds
+  WHERE order_id=v_order.id FOR UPDATE;
+  IF NOT FOUND OR v_hold.state<>'disputed' OR v_hold.currency<>'NC'
+     OR v_hold.amount<>v_order.total_amount
+     OR v_hold.remaining_amount<>v_order.total_amount
+     OR v_hold.buyer_id<>v_order.buyer_id
+     OR v_hold.seller_id<>v_order.seller_id THEN
+    RAISE EXCEPTION 'Goods escrow does not reconcile; manual finance review required' USING ERRCODE='23514';
+  END IF;
+  SELECT * INTO v_tx FROM public.safepay_transactions
+  WHERE id=v_hold.safepay_id FOR UPDATE;
+  IF NOT FOUND OR v_tx.status<>'disputed'
+     OR v_tx.buyer_id<>v_order.buyer_id
+     OR v_tx.seller_id<>v_order.seller_id
+     OR v_tx.amount<>v_order.total_amount::integer THEN
+    RAISE EXCEPTION 'SafePay transaction does not reconcile; manual finance review required' USING ERRCODE='23514';
+  END IF;
+  SELECT escrow_hold INTO v_wallet_hold FROM public.user_wallets
+  WHERE user_id=v_order.buyer_id FOR UPDATE;
+  IF NOT FOUND OR COALESCE(v_wallet_hold,0)<v_tx.amount THEN
+    RAISE EXCEPTION 'Aggregate NC escrow hold is insufficient; manual finance review required' USING ERRCODE='23514';
+  END IF;
+
+  PERFORM pg_catalog.set_config('app.goods_order_workflow','on',true);
+  UPDATE public.user_wallets SET escrow_hold=escrow_hold-v_tx.amount,updated_at=now()
+  WHERE user_id=v_order.buyer_id;
+
+  IF p_resolution='release_to_seller' THEN
+    UPDATE public.profiles
+    SET wallet_balance=COALESCE(wallet_balance,0)+v_tx.amount,
+        balance_withdrawable=COALESCE(balance_withdrawable,0)+v_tx.amount,
+        updated_at=now()
+    WHERE user_id=v_order.seller_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Seller profile missing' USING ERRCODE='23514'; END IF;
+    INSERT INTO public.wallet_transactions(user_id,safepay_id,kind,amount,status,reference)
+    VALUES(v_order.seller_id,v_tx.id,'payment_received',v_tx.amount,'completed',
+      'Goods dispute resolved - released to seller');
+    UPDATE public.safepay_transactions
+    SET status='released',released_at=now(),admin_ruling='release_seller',updated_at=now()
+    WHERE id=v_tx.id;
+    UPDATE private.goods_order_escrow_holds
+    SET state='released',remaining_amount=0,updated_at=now()
+    WHERE order_id=v_order.id;
+    UPDATE public.goods_orders SET status='completed',completed_at=now(),updated_at=now()
+    WHERE id=v_order.id;
+    UPDATE public.goods_disputes
+    SET status='resolved_seller',admin_response=p_admin_response,
+        resolved_by=auth.uid(),resolved_at=now(),updated_at=now()
+    WHERE id=p_dispute_id;
+  ELSE
+    UPDATE public.profiles
+    SET wallet_balance=COALESCE(wallet_balance,0)+v_tx.amount,
+        balance_withdrawable=COALESCE(balance_withdrawable,0)+v_tx.amount,
+        updated_at=now()
+    WHERE user_id=v_order.buyer_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Buyer profile missing' USING ERRCODE='23514'; END IF;
+    INSERT INTO public.wallet_transactions(user_id,safepay_id,kind,amount,status,reference)
+    VALUES(v_order.buyer_id,v_tx.id,'refund',v_tx.amount,'completed',
+      'Goods dispute resolved - refunded to buyer');
+    UPDATE public.safepay_transactions
+    SET status='cancelled',cancelled_at=now(),admin_ruling='refund_buyer',updated_at=now()
+    WHERE id=v_tx.id;
+    UPDATE private.goods_order_escrow_holds
+    SET state='refunded',remaining_amount=0,updated_at=now()
+    WHERE order_id=v_order.id;
+    UPDATE public.goods_orders SET status='refunded',updated_at=now()
+    WHERE id=v_order.id;
+    UPDATE public.goods_disputes
+    SET status='resolved_buyer',admin_response=p_admin_response,
+        resolved_by=auth.uid(),resolved_at=now(),updated_at=now()
+    WHERE id=p_dispute_id;
+  END IF;
+
+  INSERT INTO public.notifications(user_id,type,title,message,data)
+  VALUES
+    (v_order.buyer_id,'goods_dispute_resolved','Goods dispute resolved',
+      CASE WHEN p_resolution='refund_to_buyer' THEN 'Your NC payment has been refunded.' ELSE 'The dispute was resolved in the seller’s favour.' END,
+      jsonb_build_object('order_id',v_order.id,'resolution',p_resolution)),
+    (v_order.seller_id,'goods_dispute_resolved','Goods dispute resolved',
+      CASE WHEN p_resolution='release_to_seller' THEN 'The held NC payment has been released to you.' ELSE 'The dispute was resolved in the buyer’s favour.' END,
+      jsonb_build_object('order_id',v_order.id,'resolution',p_resolution));
+
+  RETURN jsonb_build_object('success',true,'dispute_id',p_dispute_id,'resolution',p_resolution);
+END;
+$;
+
 -- Prevent generic SafePay RPCs from advancing or releasing goods-linked transactions.
 -- The private setting is enabled only inside the trusted goods lifecycle RPCs.
 CREATE OR REPLACE FUNCTION private.guard_goods_safepay_lifecycle()
@@ -465,6 +585,7 @@ REVOKE ALL ON FUNCTION public.dispatch_goods_order(uuid,text,text,jsonb) FROM PU
 REVOKE ALL ON FUNCTION public.mark_goods_order_delivered(uuid,jsonb) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.confirm_goods_order_receipt(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.open_goods_dispute(uuid,text,text,jsonb) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.admin_resolve_goods_dispute(uuid,text,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.create_goods_order(uuid,integer,text,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.fund_goods_order(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.cancel_unpaid_goods_order(uuid) TO authenticated;
@@ -473,6 +594,7 @@ GRANT EXECUTE ON FUNCTION public.dispatch_goods_order(uuid,text,text,jsonb) TO a
 GRANT EXECUTE ON FUNCTION public.mark_goods_order_delivered(uuid,jsonb) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.confirm_goods_order_receipt(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.open_goods_dispute(uuid,text,text,jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_resolve_goods_dispute(uuid,text,text) TO authenticated;
 
 COMMIT;
  THEN
