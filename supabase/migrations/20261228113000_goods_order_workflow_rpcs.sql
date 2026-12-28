@@ -4,6 +4,89 @@
 -- NC only. USDT is not a goods payment option.
 BEGIN;
 
+CREATE OR REPLACE FUNCTION public.update_goods_listing(
+  p_listing_id uuid,
+  p_title text,
+  p_description text,
+  p_category text,
+  p_condition text,
+  p_price numeric,
+  p_quantity integer,
+  p_location_text text,
+  p_images text[] DEFAULT '{}'::text[],
+  p_accepts_pickup boolean DEFAULT true,
+  p_offers_delivery boolean DEFAULT false
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $listing$
+DECLARE
+  v_actor uuid := auth.uid();
+BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='28000'; END IF;
+  IF char_length(btrim(COALESCE(p_title,''))) NOT BETWEEN 3 AND 140
+     OR char_length(btrim(COALESCE(p_description,''))) NOT BETWEEN 10 AND 10000
+     OR char_length(btrim(COALESCE(p_category,''))) NOT BETWEEN 2 AND 80
+     OR p_condition NOT IN ('new','used','refurbished')
+     OR p_price IS NULL OR p_price<=0 OR p_price<>trunc(p_price)
+     OR p_quantity IS NULL OR p_quantity<0 OR p_quantity>100000
+     OR char_length(btrim(COALESCE(p_location_text,''))) NOT BETWEEN 2 AND 160
+     OR COALESCE(cardinality(p_images),0)>10
+     OR (NOT COALESCE(p_accepts_pickup,false) AND NOT COALESCE(p_offers_delivery,false)) THEN
+    RAISE EXCEPTION 'Invalid goods listing details' USING ERRCODE='22023';
+  END IF;
+  UPDATE public.goods_listings
+  SET title=btrim(p_title),description=btrim(p_description),category=btrim(p_category),
+      condition=p_condition,price=p_price,currency='NC',quantity=p_quantity,
+      location_text=btrim(p_location_text),images=COALESCE(p_images,'{}'::text[]),
+      accepts_pickup=p_accepts_pickup,offers_delivery=p_offers_delivery,
+      status='draft',moderation_status='pending',
+      moderation_reviewed_at=NULL,moderation_reviewed_by=NULL,moderation_note=NULL,
+      updated_at=now()
+  WHERE id=p_listing_id AND seller_id=v_actor AND status<>'removed';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Editable listing not found' USING ERRCODE='P0002'; END IF;
+  RETURN jsonb_build_object('success',true,'listing_id',p_listing_id,'status','draft','moderation_status','pending');
+END;
+$listing$;
+
+CREATE OR REPLACE FUNCTION public.moderate_goods_listing(
+  p_listing_id uuid,
+  p_decision text,
+  p_note text DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $listing$
+DECLARE
+  v_actor uuid := auth.uid();
+  v_quantity integer;
+BEGIN
+  IF v_actor IS NULL OR NOT public.is_admin_user() THEN
+    RAISE EXCEPTION 'Admin access required' USING ERRCODE='42501';
+  END IF;
+  IF p_decision IS NULL OR p_decision NOT IN ('approve','reject')
+     OR p_note IS NOT NULL AND char_length(p_note)>2000 THEN
+    RAISE EXCEPTION 'Invalid moderation decision' USING ERRCODE='22023';
+  END IF;
+  SELECT quantity INTO v_quantity FROM public.goods_listings
+  WHERE id=p_listing_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Goods listing not found' USING ERRCODE='P0002'; END IF;
+  UPDATE public.goods_listings
+  SET moderation_status=CASE WHEN p_decision='approve' THEN 'approved' ELSE 'rejected' END,
+      status=CASE WHEN p_decision='approve' AND v_quantity>0 THEN 'active'
+                  WHEN p_decision='approve' THEN 'sold' ELSE 'removed' END,
+      moderation_reviewed_at=now(),moderation_reviewed_by=v_actor,
+      moderation_note=p_note,updated_at=now()
+  WHERE id=p_listing_id;
+  RETURN jsonb_build_object('success',true,'listing_id',p_listing_id,
+    'moderation_status',CASE WHEN p_decision='approve' THEN 'approved' ELSE 'rejected' END);
+END;
+$listing$;
+
 CREATE OR REPLACE FUNCTION public.create_goods_order(
   p_listing_id uuid,
   p_quantity integer,
