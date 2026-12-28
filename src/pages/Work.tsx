@@ -61,6 +61,7 @@ const Work: React.FC = () => {
 
   const find: WorkLink[] = [
     { label: 'Browse jobs', description: 'Open roles and projects', path: '/jobs?tab=jobs', icon: Search },
+    { label: 'Local Daily Jobs', description: 'Verified vacancies from external employers', path: '/daily-jobs', icon: Search },
     { label: 'Browse gigs', description: 'Ready-to-buy services', path: '/gigs', icon: Briefcase },
     { label: 'Find experts', description: 'Verified professionals', path: '/experts', icon: Users },
   ]

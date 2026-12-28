@@ -193,6 +193,7 @@ const PublicExperts = lazy(lazyWithRetry(() => import("./pages/PublicExperts")))
 const PublicUser = lazy(lazyWithRetry(() => import("./pages/PublicUser")));
 const PublicProfile = lazy(lazyWithRetry(() => import("./pages/PublicProfile")));
 const PublicJobs = lazy(lazyWithRetry(() => import("./pages/PublicJobs")));
+const PublicDailyJobs = lazy(lazyWithRetry(() => import("./pages/PublicDailyJobs")));
 const Sitemap = lazy(lazyWithRetry(() => import("./pages/Sitemap")));
 const RampSession = lazy(lazyWithRetry(() => import("./pages/RampSession")));
 const ChargeSession = lazy(lazyWithRetry(() => import("./pages/ChargeSession")));
@@ -271,6 +272,7 @@ const App = () => (
                 <Route path="/p/gigs" element={<PublicGigs />} />
                 <Route path="/p/experts" element={<PublicExperts />} />
                 <Route path="/p/jobs" element={<PublicJobs />} />
+                <Route path="/daily-jobs" element={<PublicDailyJobs />} />
                 {/* Signed-in marketplace routes; public SEO pages stay under /p/* */}
                 <Route path="/gigs" element={<ProtectedRoute><Jobs /></ProtectedRoute>} />
                 <Route path="/jobs" element={<ProtectedRoute><Jobs /></ProtectedRoute>} />
