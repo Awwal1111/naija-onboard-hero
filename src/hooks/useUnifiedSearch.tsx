@@ -310,7 +310,7 @@ export const useUnifiedSearch = () => {
             subtitle: `${cls.category || 'Expert Class'} • ${cls.status}`,
             description: cls.description || '',
             image: cls.thumbnail_url,
-            url: `/expert-class/${cls.id}`,
+            url: `/expert-class/room/${cls.id}`,
             metadata: { scheduled_start: cls.scheduled_start, status: cls.status },
             is_premium: premiumMap.get(cls.expert_id) || false,
           });

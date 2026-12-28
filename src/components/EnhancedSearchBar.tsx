@@ -38,7 +38,7 @@ const FREELANCER_SEARCH_OPTIONS = [
   { label: 'Open Job Listings', icon: Briefcase, path: '/p/jobs', desc: 'Find work opportunities' },
   { label: 'Active Contests', icon: Trophy, path: '/contests', desc: 'Win prize money' },
   { label: 'Learn Free Courses', icon: GraduationCap, path: '/learn', desc: 'Upgrade your skills' },
-  { label: 'Expert Classes', icon: Users, path: '/expert-classes', desc: 'Live learning sessions' },
+  { label: 'Expert Classes', icon: Users, path: '/expert-class', desc: 'Live learning sessions' },
 ];
 
 const TRENDING_SEARCHES = [
