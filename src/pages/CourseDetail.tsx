@@ -128,7 +128,7 @@ export default function CourseDetail() {
 
   const reviewMutation = useMutation({
     mutationFn: async () => {
-      if (!user || !isEnrolled) throw new Error("Purchase this course before reviewing it");
+      if (!id || !user || !isEnrolled) throw new Error("Purchase this course before reviewing it");
       const { error } = await supabase.from("course_reviews").insert({
         course_id: id,
         student_id: user.id,
