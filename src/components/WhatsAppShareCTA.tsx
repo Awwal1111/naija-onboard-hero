@@ -3,7 +3,7 @@ import { BrandButton } from '@/components/ui/brand-button'
 
 export const WhatsAppShareCTA = () => {
   const shareMessage = encodeURIComponent(
-    `🚀 I'm using NaijaLancers - a trusted freelance marketplace with secure escrow payments!\n\n` +
+    `🚀 I'm using NaijaLancers, a freelance marketplace where people can find work, offer services and hire professionals.\n\n` +
     `✅ Find jobs & earn money\n` +
     `✅ Hire verified experts\n` +
     `✅ SafePay escrow protection\n\n` +
@@ -16,7 +16,7 @@ export const WhatsAppShareCTA = () => {
 
   const handleTelegramShare = () => {
     const telegramMessage = encodeURIComponent(
-      `🚀 Join NaijaLancers - trusted freelance marketplace with secure payments!\n\nJoin free 👉 https://naijalancers.name.ng/signup`
+      `🚀 Join NaijaLancers to find work, offer services or hire professionals.\n\nJoin free 👉 https://naijalancers.name.ng/signup`
     )
     window.open(`https://t.me/share/url?url=https://naijalancers.name.ng/signup&text=${telegramMessage}`, '_blank')
   }

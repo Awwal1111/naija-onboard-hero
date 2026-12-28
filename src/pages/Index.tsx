@@ -52,52 +52,29 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background pb-16 md:pb-0">
-      {/* Sticky Navigation + Search Bar */}
-      <nav className="sticky top-0 bg-background/95 backdrop-blur-md border-b border-border z-50 shadow-sm">
-        <div className="flex items-center justify-between px-3 py-3 sm:px-6 sm:py-4">
+      {/* Clean responsive navigation */}
+      <nav className="sticky top-0 z-50 border-b border-border/70 bg-background/95 backdrop-blur">
+        <div className="container mx-auto flex min-h-16 items-center justify-between gap-4 px-4 sm:px-6">
           <Logo />
-          <div className="flex items-center gap-2 sm:gap-4">
-            <BrandButton variant="ghost" asChild className="hidden sm:inline-flex text-sm px-3">
-              <Link to="/developers" className="flex items-center gap-1.5">
-                <Code2 className="w-4 h-4" />
-                Developers
-              </Link>
-            </BrandButton>
-            <BrandButton variant="ghost" asChild className="text-sm sm:text-base px-2 sm:px-4">
-              <Link to="/login">Log In</Link>
-            </BrandButton>
-            <BrandButton asChild className="text-sm sm:text-base px-3 sm:px-4">
-              <Link to="/signup">Get Started</Link>
-            </BrandButton>
+          <div className="hidden items-center gap-6 lg:flex">
+            <Link to="/p/gigs" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Browse Gigs</Link>
+            <Link to="/p/experts" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Find Experts</Link>
+            <Link to="/p/jobs" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">View Jobs</Link>
+            <Link to="/learn" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Free Courses</Link>
+            <Link to="/blog" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">Blog</Link>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <BrandButton variant="ghost" asChild size="sm"><Link to="/login">Log In</Link></BrandButton>
+            <BrandButton asChild size="sm"><Link to="/signup">Get Started</Link></BrandButton>
           </div>
         </div>
-        
-        {/* Floating Search + Quick Actions */}
-        <div className="px-3 pb-3 sm:px-6 sm:pb-4">
-          <div className="max-w-4xl mx-auto">
-            <EnhancedSearchBar />
-          </div>
-          <div className="flex flex-wrap gap-2 justify-center mt-3">
-            <Link to="/p/gigs" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-muted hover:bg-accent transition-colors">
-              <Briefcase className="w-3.5 h-3.5" />
-              Browse Gigs
-            </Link>
-            <Link to="/p/experts" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-muted hover:bg-accent transition-colors">
-              <Users className="w-3.5 h-3.5" />
-              Find Experts
-            </Link>
-            <Link to="/p/jobs" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-muted hover:bg-accent transition-colors">
-              <DollarSign className="w-3.5 h-3.5" />
-              View Jobs
-            </Link>
-            <Link to="/learn" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
-              <Award className="w-3.5 h-3.5" />
-              Free Courses
-            </Link>
-            <Link to="/blog" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-muted hover:bg-accent transition-colors">
-              <BookOpen className="w-3.5 h-3.5" />
-              Blog
-            </Link>
+        <div className="border-t border-border/50 px-3 py-2 lg:hidden">
+          <div className="container mx-auto flex gap-2 overflow-x-auto whitespace-nowrap pb-1">
+            <Link to="/p/gigs" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Browse Gigs</Link>
+            <Link to="/p/experts" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Find Experts</Link>
+            <Link to="/p/jobs" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">View Jobs</Link>
+            <Link to="/learn" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Free Courses</Link>
+            <Link to="/blog" className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium">Blog</Link>
           </div>
         </div>
       </nav>
@@ -115,115 +92,50 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden py-12 sm:py-20 lg:py-28 bg-gradient-to-br from-primary/5 via-background to-background">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent opacity-60" />
-        
-        <div className="container mx-auto px-4 sm:px-6 relative">
-          <div className="max-w-7xl mx-auto">
-            <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-              <div className="space-y-6 sm:space-y-8">
-                <Badge variant="secondary" className="w-fit bg-primary/10 text-primary border-primary/20 text-xs sm:text-sm px-4 py-1.5 font-medium">
-                  <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2" />
-                  Trusted Worldwide • Secure Payments
-                </Badge>
-                
-                <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.1] tracking-tight">
-                  <span className="text-foreground">Hire or Get Hired</span>
-                  <span className="block bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent mt-2">
-                    With Confidence
-                  </span>
-                </h1>
-                
-                <p className="text-lg sm:text-xl lg:text-2xl text-muted-foreground leading-relaxed max-w-xl">
-                  Post a job in 2 minutes. Get matched with verified experts. Pay only when satisfied.
-                </p>
-
-                <div className="flex flex-wrap gap-4 sm:gap-8 pt-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                      <CheckCircle2 className="w-4 h-4 text-primary" />
-                    </div>
-                    <span className="text-sm sm:text-base font-medium">Verified Experts</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Shield className="w-4 h-4 text-primary" />
-                    </div>
-                    <span className="text-sm sm:text-base font-medium">SafePay Escrow</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Clock className="w-4 h-4 text-primary" />
-                    </div>
-                    <span className="text-sm sm:text-base font-medium">Fast Payouts</span>
-                  </div>
-                </div>
-
-                {/* Dual CTA */}
-                <div className="flex flex-col gap-3 sm:flex-row sm:gap-4 pt-4">
-                  <BrandButton asChild size="lg" className="text-base sm:text-lg px-6 sm:px-10 py-5 sm:py-7 w-full sm:w-auto shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all">
-                    <Link to="/signup?intent=hire">
-                      <Briefcase className="mr-2 w-5 h-5" />
-                      Hire Talent
-                    </Link>
-                  </BrandButton>
-                  <BrandButton variant="outline" asChild size="lg" className="text-base sm:text-lg px-6 sm:px-10 py-5 sm:py-7 w-full sm:w-auto border-2">
-                    <Link to="/signup?intent=earn">
-                      <DollarSign className="mr-2 w-5 h-5" />
-                      Start Earning
-                    </Link>
-                  </BrandButton>
-                </div>
-
+      {/* Clear two-sided marketplace hero */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-primary/[0.07] via-background to-background py-12 sm:py-16 lg:py-20">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-primary/10 blur-3xl" />
+        <div className="container relative mx-auto px-4 sm:px-6">
+          <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-14">
+            <div className="space-y-6">
+              <Badge variant="secondary" className="border-primary/20 bg-primary/10 px-3 py-1 text-primary">
+                <Users className="mr-2 h-4 w-4" /> A marketplace for talent and opportunity
+              </Badge>
+              <h1 className="text-4xl font-bold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+                Find opportunities.
+                <span className="mt-1 block">Showcase your skills.</span>
+                <span className="mt-1 block text-primary">Hire great talent.</span>
+              </h1>
+              <p className="max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
+                NaijaLancers connects freelancers with work opportunities and helps clients discover skilled professionals. Create your profile, explore services or find the right person for your next project.
+              </p>
+              <div className="flex flex-col gap-3 pt-1 sm:flex-row">
+                <BrandButton asChild size="lg" className="w-full sm:w-auto">
+                  <Link to="/p/jobs"><Briefcase className="mr-2 h-5 w-5" /> Explore Opportunities <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                </BrandButton>
+                <BrandButton variant="outline" asChild size="lg" className="w-full sm:w-auto">
+                  <Link to="/p/experts"><Users className="mr-2 h-5 w-5" /> Find Talent</Link>
+                </BrandButton>
               </div>
-
-              <div className="relative hidden lg:block">
-                <div className="relative">
-                  <div className="absolute -top-8 -left-8 w-72 h-72 bg-primary/10 rounded-full blur-3xl" />
-                  <div className="absolute -bottom-8 -right-8 w-72 h-72 bg-accent/10 rounded-full blur-3xl" />
-                  
-                  <div className="relative aspect-square rounded-3xl overflow-hidden shadow-2xl border border-border/50">
-                    <img src={heroImage} alt="NaijaLancers - Trusted Freelance Marketplace" className="w-full h-full object-cover" loading="eager" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent" />
+              <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-sm text-muted-foreground">
+                <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" /> Find work</span>
+                <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" /> Promote your services</span>
+                <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" /> Hire professionals</span>
+              </div>
+            </div>
+            <div className="relative mx-auto w-full max-w-xl">
+              <div className="absolute -inset-4 rounded-[2rem] bg-primary/10 blur-2xl" />
+              <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-card shadow-xl">
+                <img src={heroImage} alt="Freelancers and clients connecting through NaijaLancers" className="aspect-[5/4] w-full object-cover" loading="eager" />
+                <div className="flex items-center justify-between gap-4 border-t border-border bg-card px-4 py-3 sm:px-5">
+                  <div>
+                    <p className="font-semibold text-foreground">Your skills. Your next opportunity.</p>
+                    <p className="text-sm text-muted-foreground">Start with a free account.</p>
                   </div>
-                  
-                  {/* Floating stats card */}
-                  <div className="absolute -bottom-6 -right-6 bg-card/95 backdrop-blur-sm p-6 rounded-2xl shadow-2xl border border-border">
-                    <div className="text-3xl sm:text-4xl font-bold text-primary">SafePay</div>
-                    <div className="text-sm text-muted-foreground">Escrow Protection</div>
-                  </div>
-                  
-                  <div className="absolute -top-4 -right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full shadow-lg flex items-center gap-2">
-                    <Shield className="w-4 h-4" />
-                    <span className="text-sm font-medium">Verified</span>
-                  </div>
+                  <Link to="/signup" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline">Join now <ArrowRight className="h-4 w-4" /></Link>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Featured In / Press Section */}
-      <section className="py-8 sm:py-12 border-b border-border/50">
-        <div className="container mx-auto px-4 sm:px-6">
-          <p className="text-center text-xs sm:text-sm text-muted-foreground font-medium uppercase tracking-widest mb-6">
-            As Featured In
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10 opacity-70 hover:opacity-100 transition-opacity">
-            <a href="https://messari.io" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-foreground/70 hover:text-foreground transition-colors">
-              <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor"><path d="M3 3h4v18H3V3zm7 0h4v18h-4V3zm7 0h4v18h-4V3z"/></svg>
-              <span className="text-lg sm:text-xl font-bold tracking-tight">Messari</span>
-            </a>
-            <a href="https://forum.celo.org" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-foreground/70 hover:text-foreground transition-colors">
-              <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="12" cy="12" r="4" /></svg>
-              <span className="text-lg sm:text-xl font-bold tracking-tight">Celo Forum</span>
-            </a>
-            <a href="https://www.instagram.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-foreground/70 hover:text-foreground transition-colors">
-              <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="5"/><circle cx="17.5" cy="6.5" r="1.5" fill="currentColor" stroke="none"/></svg>
-              <span className="text-lg sm:text-xl font-bold tracking-tight">Instagram</span>
-            </a>
           </div>
         </div>
       </section>
@@ -237,108 +149,40 @@ const Index = () => {
       {/* Featured Contests Section */}
       <FeaturedContestsSection />
 
-      {/* Combined Value Props - For Both Clients and Freelancers */}
-      <section className="py-16 bg-muted/30">
-        <div className="container mx-auto px-6">
-          <div className="max-w-6xl mx-auto">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl md:text-4xl font-bold mb-4">Everything You Need to Succeed</h2>
-              <p className="text-lg text-muted-foreground">Whether you're hiring or freelancing</p>
+      {/* Practical platform benefits */}
+      <section className="bg-muted/30 py-14 sm:py-16">
+        <div className="container mx-auto px-4 sm:px-6">
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-9 max-w-2xl">
+              <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">One platform, two sides</p>
+              <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Everything you need to move forward</h2>
+              <p className="mt-3 text-muted-foreground">Whether you are looking for work or hiring for a project, NaijaLancers gives you practical tools to get started.</p>
             </div>
-
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <Card className="hover:shadow-lg transition-shadow border-primary/10">
-                <CardHeader>
-                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-3">
-                    <Users className="w-6 h-6 text-primary" />
-                  </div>
-                  <CardTitle className="text-lg">AI-Powered Matching</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
-                    Our AI matches you with the perfect talent or job based on skills, budget, and past performance.
-                  </p>
-                </CardContent>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
+                <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><Briefcase className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">Explore job opportunities</CardTitle></CardHeader>
+                <CardContent><p className="text-sm leading-6 text-muted-foreground">Browse available jobs and submit applications that match your skills and experience.</p><Link to="/p/jobs" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Find jobs <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
               </Card>
-
-              <Card className="hover:shadow-lg transition-shadow border-primary/10">
-                <CardHeader>
-                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-3">
-                    <Shield className="w-6 h-6 text-primary" />
-                  </div>
-                  <CardTitle className="text-lg">SafePay Escrow</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
-                    Funds are held securely and released only when you approve. Zero risk for both sides.
-                  </p>
-                </CardContent>
+              <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
+                <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><Users className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">Discover skilled freelancers</CardTitle></CardHeader>
+                <CardContent><p className="text-sm leading-6 text-muted-foreground">Explore professional profiles and services to find people suited to your project.</p><Link to="/p/experts" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Find experts <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
               </Card>
-
-              <Card className="hover:shadow-lg transition-shadow border-primary/10">
-                <CardHeader>
-                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-3">
-                    <UserCheck className="w-6 h-6 text-primary" />
-                  </div>
-                  <CardTitle className="text-lg">Verified Professionals</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
-                    Every expert is vetted with verified skills, portfolio reviews, and real client ratings.
-                  </p>
-                </CardContent>
+              <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
+                <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><DollarSign className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">Offer your services</CardTitle></CardHeader>
+                <CardContent><p className="text-sm leading-6 text-muted-foreground">Create service listings, show your work and make it easier for clients to find you.</p><Link to="/p/gigs" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Browse services <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
               </Card>
-
-              <Card className="hover:shadow-lg transition-shadow border-primary/10">
-                <CardHeader>
-                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-3">
-                    <Wallet className="w-6 h-6 text-primary" />
-                  </div>
-                  <CardTitle className="text-lg">Multiple Payment Options</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
-                    Bank transfers, crypto via Celo/MiniPay, and in-platform wallet. Get paid your way.
-                  </p>
-                </CardContent>
+              <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
+                <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><Shield className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">Order payment support</CardTitle></CardHeader>
+                <CardContent><p className="text-sm leading-6 text-muted-foreground">Use the platform's SafePay order process and review the payment terms before confirming an order.</p><Link to="/blog/complete-guide-secure-payments-naijalancers" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Understand payments <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
               </Card>
-
-              <Card className="hover:shadow-lg transition-shadow border-primary/10">
-                <CardHeader>
-                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-3">
-                    <Award className="w-6 h-6 text-primary" />
-                  </div>
-                  <CardTitle className="text-lg">Free Courses & Certifications</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
-                    Level up with free courses, earn certificates, and unlock higher-paying opportunities.
-                  </p>
-                </CardContent>
+              <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
+                <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><Award className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">Build your skills</CardTitle></CardHeader>
+                <CardContent><p className="text-sm leading-6 text-muted-foreground">Access learning resources and courses to keep developing your professional skills.</p><Link to="/learn" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Explore courses <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
               </Card>
-
-              <Card className="hover:shadow-lg transition-shadow border-primary/10">
-                <CardHeader>
-                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-3">
-                    <Clock className="w-6 h-6 text-primary" />
-                  </div>
-                  <CardTitle className="text-lg">Daily Earning Tasks</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
-                    Explore available surveys, build your professional network, and find paid work.
-                  </p>
-                </CardContent>
+              <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
+                <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><Building2 className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">Grow your business</CardTitle></CardHeader>
+                <CardContent><p className="text-sm leading-6 text-muted-foreground">Build your presence, connect with clients and manage your work through one marketplace.</p><Link to="/signup?intent=earn" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Create a profile <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
               </Card>
-            </div>
-            
-            <div className="text-center mt-10 flex flex-col sm:flex-row gap-4 justify-center">
-              <BrandButton asChild size="lg" variant="outline">
-                <Link to="/p/gigs">
-                  <Briefcase className="mr-2 w-5 h-5" />
-                  Browse Services
-                </Link>
-              </BrandButton>
             </div>
           </div>
         </div>
@@ -383,20 +227,14 @@ const Index = () => {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20 bg-primary text-primary-foreground">
-        <div className="container mx-auto px-6 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">Stop Waiting. Start Earning Today.</h2>
-          <p className="text-xl mb-8 opacity-90 max-w-2xl mx-auto">
-            Join thousands of professionals already growing their careers on NaijaLancers. It's free to sign up.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <BrandButton asChild size="lg" variant="secondary" className="text-lg px-8 py-6">
-              <Link to="/signup">
-                Create Free Account
-                <ArrowRight className="ml-2 w-5 h-5" />
-              </Link>
-            </BrandButton>
+      {/* Balanced closing call to action */}
+      <section className="bg-primary py-14 text-primary-foreground sm:py-16">
+        <div className="container mx-auto px-4 text-center sm:px-6">
+          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Your next opportunity starts here.</h2>
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 opacity-90 sm:text-lg">Join NaijaLancers to discover work, showcase your services or find the right professional for your next project.</p>
+          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+            <BrandButton asChild size="lg" variant="secondary"><Link to="/signup?intent=earn">Join as a freelancer <ArrowRight className="ml-2 h-4 w-4" /></Link></BrandButton>
+            <BrandButton asChild size="lg" variant="outline" className="border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10"><Link to="/signup?intent=hire">Join as a client</Link></BrandButton>
           </div>
         </div>
       </section>
@@ -409,7 +247,7 @@ const Index = () => {
               <div>
                 <Logo />
                 <p className="text-sm text-muted-foreground mt-4">
-                  Global freelance marketplace trusted by thousands worldwide.
+                  A marketplace connecting freelancers, clients and opportunities.
                 </p>
               </div>
 
