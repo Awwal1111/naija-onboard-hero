@@ -17,8 +17,8 @@ CREATE TABLE IF NOT EXISTS public.goods_listings (
   description text NOT NULL CHECK (char_length(trim(description)) BETWEEN 10 AND 10000),
   category text NOT NULL CHECK (char_length(trim(category)) BETWEEN 2 AND 80),
   condition text NOT NULL CHECK (condition IN ('new', 'used', 'refurbished')),
-  price numeric(18,2) NOT NULL CHECK (price > 0),
-  currency text NOT NULL DEFAULT 'NGN' CHECK (currency = 'NGN'),
+  price numeric(24,8) NOT NULL CHECK (price > 0 AND price = trunc(price)),
+  currency text NOT NULL DEFAULT 'NC' CHECK (currency = 'NC'),
   quantity integer NOT NULL DEFAULT 1 CHECK (quantity >= 0 AND quantity <= 100000),
   location_text text NOT NULL CHECK (char_length(trim(location_text)) BETWEEN 2 AND 160),
   images text[] NOT NULL DEFAULT '{}' CHECK (cardinality(images) <= 10),
@@ -75,10 +75,10 @@ CREATE TABLE IF NOT EXISTS public.goods_orders (
       'awaiting_payment', 'paid', 'accepted', 'dispatched',
       'delivered', 'completed', 'cancelled', 'disputed', 'refunded'
     )),
-  currency text NOT NULL DEFAULT 'NGN' CHECK (currency = 'NGN'),
-  subtotal numeric(18,2) NOT NULL CHECK (subtotal > 0),
-  delivery_fee numeric(18,2) NOT NULL DEFAULT 0 CHECK (delivery_fee >= 0),
-  total_amount numeric(18,2) NOT NULL CHECK (total_amount = subtotal + delivery_fee),
+  currency text NOT NULL DEFAULT 'NC' CHECK (currency = 'NC'),
+  subtotal numeric(24,8) NOT NULL CHECK (subtotal > 0 AND subtotal = trunc(subtotal)),
+  delivery_fee numeric(24,8) NOT NULL DEFAULT 0 CHECK (delivery_fee >= 0 AND delivery_fee = trunc(delivery_fee)),
+  total_amount numeric(24,8) NOT NULL CHECK (total_amount = subtotal + delivery_fee AND total_amount = trunc(total_amount)),
   fulfilment_method text NOT NULL CHECK (fulfilment_method IN ('pickup', 'delivery')),
   buyer_note text CHECK (buyer_note IS NULL OR char_length(buyer_note) <= 2000),
   accepted_at timestamptz,
@@ -103,9 +103,9 @@ CREATE TABLE IF NOT EXISTS public.goods_order_items (
   title_snapshot text NOT NULL,
   condition_snapshot text NOT NULL
     CHECK (condition_snapshot IN ('new', 'used', 'refurbished')),
-  unit_price numeric(18,2) NOT NULL CHECK (unit_price > 0),
+  unit_price numeric(24,8) NOT NULL CHECK (unit_price > 0 AND unit_price = trunc(unit_price)),
   quantity integer NOT NULL CHECK (quantity > 0),
-  line_total numeric(18,2) NOT NULL CHECK (line_total = unit_price * quantity),
+  line_total numeric(24,8) NOT NULL CHECK (line_total = unit_price * quantity AND line_total = trunc(line_total)),
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -151,9 +151,9 @@ CREATE TABLE IF NOT EXISTS private.goods_order_escrow_holds (
   safepay_id uuid UNIQUE REFERENCES public.safepay_transactions(id) ON DELETE RESTRICT,
   buyer_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   seller_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
-  amount numeric(18,2) NOT NULL CHECK (amount > 0),
-  remaining_amount numeric(18,2) NOT NULL CHECK (remaining_amount >= 0 AND remaining_amount <= amount),
-  currency text NOT NULL DEFAULT 'NGN' CHECK (currency = 'NGN'),
+  amount numeric(24,8) NOT NULL CHECK (amount > 0 AND amount = trunc(amount)),
+  remaining_amount numeric(24,8) NOT NULL CHECK (remaining_amount >= 0 AND remaining_amount <= amount AND remaining_amount = trunc(remaining_amount)),
+  currency text NOT NULL DEFAULT 'NC' CHECK (currency = 'NC'),
   state text NOT NULL DEFAULT 'pending_funding'
     CHECK (state IN ('pending_funding', 'held', 'released', 'refunded', 'disputed', 'manual_review')),
   created_at timestamptz NOT NULL DEFAULT now(),
