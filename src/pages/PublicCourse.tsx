@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, GraduationCap, Star, Clock } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
+import { formatNCDisplay } from '@/components/CurrencyDisplay';
 
 export default function PublicCourse() {
   const { courseId } = useParams<{ courseId: string }>();
@@ -69,11 +70,6 @@ export default function PublicCourse() {
       "@type": "Person",
       "name": course.instructor_name
     } : undefined,
-    "offers": {
-      "@type": "Offer",
-      "price": course.price,
-      "priceCurrency": "NGN"
-    },
     "aggregateRating": course.average_rating ? {
       "@type": "AggregateRating",
       "ratingValue": course.average_rating,
@@ -151,7 +147,7 @@ export default function PublicCourse() {
           </div>
 
           <div className="text-3xl font-bold text-primary mb-6">
-            ₦{course.price?.toLocaleString()}
+            {formatNCDisplay(Number(course.price || 0))}
           </div>
 
           <p className="text-muted-foreground mb-6 whitespace-pre-wrap">
