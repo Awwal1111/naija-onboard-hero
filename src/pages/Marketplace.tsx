@@ -43,7 +43,7 @@ export default function Marketplace() {
             <h1 className="text-3xl font-bold">Buy and sell physical goods</h1>
             <p className="mt-2 max-w-2xl text-muted-foreground">Browse approved listings from sellers. Viewing products is open to everyone; checkout will be enabled after the marketplace payment and delivery workflows complete their rollout checks.</p>
           </div>
-          <Button asChild variant="outline"><Link to="/login">Sign in</Link></Button>
+          <Button asChild variant="outline"><Link to="/marketplace/manage">Sell on marketplace</Link></Button>
         </div>
         <div className="relative mb-6 max-w-xl">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
