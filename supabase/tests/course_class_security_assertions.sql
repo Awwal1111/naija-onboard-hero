@@ -41,6 +41,16 @@ BEGIN
     RAISE EXCEPTION 'Lesson content must be RPC-only for authenticated users';
   END IF;
 
+  IF has_function_privilege('anon', 'public.is_enrolled_in_course(uuid, uuid)', 'EXECUTE')
+    OR has_function_privilege('anon', 'public.is_course_enrolled(uuid)', 'EXECUTE')
+    OR has_function_privilege('anon', 'public.is_course_owner(uuid)', 'EXECUTE')
+    OR has_function_privilege('anon', 'public.moderate_course(uuid, text, text)', 'EXECUTE')
+    OR NOT has_function_privilege('authenticated', 'public.is_enrolled_in_course(uuid, uuid)', 'EXECUTE')
+    OR NOT has_function_privilege('authenticated', 'public.moderate_course(uuid, text, text)', 'EXECUTE')
+  THEN
+    RAISE EXCEPTION 'Legacy course helper RPC permissions are too broad or block authenticated workflows';
+  END IF;
+
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
