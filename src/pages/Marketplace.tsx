@@ -12,6 +12,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 
 const demoExamples = [
   { category: "Electronics", title: "Demo smartphone", description: "Illustrative phone listing with charger and protective case.", price: "Example price: 85 NC" },
+  { category: "Fashion", title: "Demo sneakers", description: "Illustrative casual shoes with example size and colour options.", price: "Example price: 28 NC" },
+  { category: "Home", title: "Demo study desk", description: "Illustrative compact desk and home workspace furniture listing.", price: "Example price: 95 NC" },
+  { category: "Digital products", title: "Demo CV template pack", description: "Illustrative downloadable templates for job applications and portfolios.", price: "Example price: 8 NC" },
 ];
 
 export default function Marketplace() {
