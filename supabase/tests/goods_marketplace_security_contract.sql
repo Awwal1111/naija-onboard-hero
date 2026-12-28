@@ -125,7 +125,7 @@ BEGIN
   END IF;
   SELECT pg_get_functiondef(to_regprocedure('public.fund_goods_order(uuid,text)'))
   INTO v_definition;
-  IF position('extensions.crypt(p_pin, v_pin_hash)' IN v_definition) = 0
+  IF position('extensions.crypt(p_pin,v_pin_hash)' IN v_definition) = 0
      OR position('public.crypt' IN v_definition) > 0 THEN
     RAISE EXCEPTION 'Goods PIN verification does not use extensions.crypt';
   END IF;
