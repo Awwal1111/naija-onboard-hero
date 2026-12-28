@@ -162,9 +162,9 @@ const Index = () => {
                 <CardHeader>
                   <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><ShoppingBag className="h-5 w-5 text-primary" /></div>
                   <CardTitle className="text-lg">Marketplace</CardTitle>
-                  <CardDescription>Buy and sell physical products on NaijaLancers.</CardDescription>
+                  <CardDescription>Browse physical products listed by sellers on NaijaLancers.</CardDescription>
                 </CardHeader>
-                <CardContent><span className="inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">Coming soon</span></CardContent>
+                <CardContent><Link to="/marketplace" className="inline-flex items-center text-sm font-semibold text-primary hover:underline">Browse marketplace <ArrowRight className="ml-1 h-4 w-4" /></Link><p className="mt-2 text-xs text-muted-foreground">Checkout is being prepared.</p></CardContent>
               </Card>
               <Card className="h-full border-border/70 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
                 <CardHeader>
@@ -311,7 +311,7 @@ const Index = () => {
                 <h4 className="font-semibold mb-4">Products</h4>
                 <ul className="space-y-2 text-sm text-muted-foreground">
                   <li><Link to="/daily-jobs" className="hover:text-primary">Local Jobs</Link></li>
-                  <li><span className="text-muted-foreground/80">Marketplace <span className="text-xs">(coming soon)</span></span></li>
+                  <li><Link to="/marketplace" className="hover:text-primary">Marketplace</Link></li>
                   <li><Link to="/digital-products" className="hover:text-primary">Digital Products</Link></li>
                   <li><Link to="/courses" className="hover:text-primary">Courses</Link></li>
                 </ul>
