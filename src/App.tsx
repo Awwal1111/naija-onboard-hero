@@ -151,6 +151,8 @@ const SpinWheelGame = lazy(lazyWithRetry(() => import("./components/SpinWheelGam
 
 // Commerce
 const DigitalProducts = lazy(lazyWithRetry(() => import("./pages/DigitalProducts")));
+const PublicDigitalProducts = lazy(lazyWithRetry(() => import("./pages/PublicDigitalProducts")));
+const Marketplace = lazy(lazyWithRetry(() => import("./pages/Marketplace")));
 const ProductDetail = lazy(lazyWithRetry(() => import("./pages/ProductDetail")));
 const Courses = lazy(lazyWithRetry(() => import("./pages/Courses")));
 const CourseDetail = lazy(lazyWithRetry(() => import("./pages/CourseDetail")));
@@ -366,8 +368,10 @@ const App = () => (
                 <Route path="/tasks" element={<Navigate to="/earn" replace />} />
                 <Route path="/referral-tasks" element={<Navigate to="/earn" replace />} />
                 <Route path="/earn/referral-tasks" element={<Navigate to="/earn" replace />} />
-                <Route path="/digital-products" element={<ProtectedRoute><DigitalProducts /></ProtectedRoute>} />
-                <Route path="/products/:id" element={<ProtectedRoute><ProductDetail /></ProtectedRoute>} />
+                <Route path="/digital-products" element={<PublicDigitalProducts />} />
+                <Route path="/digital-products/manage" element={<ProtectedRoute><DigitalProducts /></ProtectedRoute>} />
+                <Route path="/products/:id" element={<ProductDetail />} />
+                <Route path="/marketplace" element={<Marketplace />} />
                 <Route path="/courses" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
                 <Route path="/courses/:id" element={<ProtectedRoute><CourseDetail /></ProtectedRoute>} />
                 <Route path="/jobs/:id" element={<ProtectedRoute><JobDetail /></ProtectedRoute>} />
