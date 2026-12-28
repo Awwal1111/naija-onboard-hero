@@ -86,6 +86,7 @@ CREATE TABLE IF NOT EXISTS public.goods_orders (
   delivered_at timestamptz,
   completed_at timestamptz,
   cancelled_at timestamptz,
+  payment_expires_at timestamptz NOT NULL DEFAULT (now() + interval '30 minutes'),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CHECK (buyer_id <> seller_id)
