@@ -15,7 +15,7 @@ export default function Marketplace() {
   const { data: listings = [], isLoading, error } = useQuery({
     queryKey: ["public-goods-listings"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("goods_listings")
         .select("id, title, description, category, condition, price, currency, quantity, location_text, images, accepts_pickup, offers_delivery, created_at")
         .eq("status", "active")
