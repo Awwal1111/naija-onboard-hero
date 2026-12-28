@@ -62,7 +62,7 @@ begin
     set status = 'pending', attempts = 0, last_error = null, created_at = now(), processed_at = null;
   return coalesce(new, old);
 end;
-$$;
+$do$;
 
 create or replace function public.enqueue_internal_job_matching()
 returns trigger language plpgsql security definer set search_path = public
@@ -184,7 +184,7 @@ grant execute on function public.get_my_job_matches(integer,integer) to authenti
 
 -- The worker drains event rows every five minutes. It authenticates using the
 -- same Vault-backed internal invocation helper as existing scheduled functions.
-do $$
+do $do$
 begin
   if not exists (select 1 from cron.job where jobname = 'automatic-user-job-matching') then
     perform cron.schedule(
