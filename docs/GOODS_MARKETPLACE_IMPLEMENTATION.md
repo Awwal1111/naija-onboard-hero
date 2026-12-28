@@ -37,7 +37,7 @@ The goods checkout must use the existing SafePay funding and wallet infrastructu
 
 ## Delivery and dispute rules
 
-- Support pickup, seller delivery and third-party carrier tracking as separate methods.
+- Support pickup and seller delivery; carrier name and tracking reference can be recorded for a delivery.
 - Record dispatch and receipt evidence with timestamps and the actor identity.
 - Buyer receipt confirmation must be an explicit authenticated action.
 - Only a buyer or seller on the order may open a dispute; admins resolve it through a separately audited admin RPC.
@@ -48,7 +48,7 @@ The goods checkout must use the existing SafePay funding and wallet infrastructu
 
 - Add a dedicated Goods route and pages/components; do not rename or repurpose `/digital-products`.
 - Reuse the current AuthProvider, profile identity, seller profile and existing image upload conventions.
-- Add listing creation/editing, product detail, seller storefront, cart/checkout, order detail, delivery timeline and dispute UI.
+- Add listing creation/editing, product detail, seller storefront, single-listing checkout (one listing per order), order detail, delivery timeline and dispute UI.
 - Show a clear SafePay-protected badge only after the order is actually funded and the private hold is verified.
 - Offer direct-contact listings only as a clearly labelled, unprotected option; do not represent direct transfers as SafePay-protected.
 
