@@ -81,7 +81,7 @@ export default function EnhancedCourseDialog({ trigger }: EnhancedCourseDialogPr
         learning_objectives: objectives,
         curriculum: curriculumList,
         materials_included: materials,
-        status: "active",
+        status: "draft",
       } as any).select("id").single();
 
       if (error) throw error;
@@ -92,7 +92,6 @@ export default function EnhancedCourseDialog({ trigger }: EnhancedCourseDialogPr
         p_lessons: urls,
       });
       if (lessonError) {
-        await supabase.from("courses").delete().eq("id", insertedCourse.id);
         throw lessonError;
       }
     },
