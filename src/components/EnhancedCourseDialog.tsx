@@ -53,6 +53,7 @@ export default function EnhancedCourseDialog({ trigger }: EnhancedCourseDialogPr
       }
 
       const urls = data.course_urls.split("\n").filter(u => u.trim()).map(u => ({ url: u.trim() }));
+      const previewCount = urls.length ? Math.max(1, Math.ceil(urls.length * 0.30)) : 0;
       const objectives = data.learning_objectives.filter(o => o.item).map(o => o.item);
       const curriculumList = data.curriculum.filter(c => c.title);
       const materials = data.materials_included.filter(m => m.item).map(m => m.item);
@@ -62,7 +63,9 @@ export default function EnhancedCourseDialog({ trigger }: EnhancedCourseDialogPr
         title: data.title,
         description: data.description,
         price: parseFloat(data.price),
-        course_urls: urls,
+        // Only the public preview remains on the course row. Full lesson URLs
+        // are stored in course_lesson_content and protected by row-level security.
+        course_urls: urls.slice(0, previewCount),
         thumbnail_url: data.thumbnail_url || null,
         duration_hours: data.duration_hours ? parseInt(data.duration_hours) : null,
         level: data.level,
@@ -80,9 +83,24 @@ export default function EnhancedCourseDialog({ trigger }: EnhancedCourseDialogPr
         curriculum: curriculumList,
         materials_included: materials,
         status: "active",
-      } as any);
+      } as any).select("id").single();
 
       if (error) throw error;
+      if (!data?.id) throw new Error("Course was created but its identifier was not returned");
+
+      const lessonRows = urls.map((lesson, index) => ({
+        course_id: data.id,
+        lesson_index: index,
+        lesson_data: lesson,
+        is_preview: index < previewCount,
+      }));
+
+      const { error: lessonError } = await (supabase.from("course_lesson_content" as any) as any)
+        .insert(lessonRows);
+      if (lessonError) {
+        await supabase.from("courses").delete().eq("id", data.id);
+        throw lessonError;
+      }
     },
     onSuccess: () => {
       toast({ title: "Course created successfully!" });
