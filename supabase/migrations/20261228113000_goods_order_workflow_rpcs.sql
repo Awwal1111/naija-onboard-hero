@@ -34,6 +34,7 @@ BEGIN
      OR p_quantity IS NULL OR p_quantity<0 OR p_quantity>100000
      OR char_length(btrim(COALESCE(p_location_text,''))) NOT BETWEEN 2 AND 160
      OR COALESCE(cardinality(p_images),0)>10
+     OR p_accepts_pickup IS NULL OR p_offers_delivery IS NULL
      OR (NOT COALESCE(p_accepts_pickup,false) AND NOT COALESCE(p_offers_delivery,false)) THEN
     RAISE EXCEPTION 'Invalid goods listing details' USING ERRCODE='22023';
   END IF;
@@ -695,6 +696,8 @@ EXECUTE FUNCTION private.guard_goods_safepay_lifecycle();
 
 -- All RPCs are authenticated-only. They execute with their owner privileges,
 -- so each function performs explicit auth.uid() and participant checks.
+REVOKE ALL ON FUNCTION public.update_goods_listing(uuid,text,text,text,text,numeric,integer,text,text[],boolean,boolean) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.moderate_goods_listing(uuid,text,text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.create_goods_order(uuid,integer,text,text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.fund_goods_order(uuid,text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.cancel_unpaid_goods_order(uuid) FROM PUBLIC,anon;
@@ -704,6 +707,8 @@ REVOKE ALL ON FUNCTION public.mark_goods_order_delivered(uuid,jsonb) FROM PUBLIC
 REVOKE ALL ON FUNCTION public.confirm_goods_order_receipt(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.open_goods_dispute(uuid,text,text,jsonb) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.admin_resolve_goods_dispute(uuid,text,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.update_goods_listing(uuid,text,text,text,text,numeric,integer,text,text[],boolean,boolean) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.moderate_goods_listing(uuid,text,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.create_goods_order(uuid,integer,text,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.fund_goods_order(uuid,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.cancel_unpaid_goods_order(uuid) TO authenticated;
