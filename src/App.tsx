@@ -152,12 +152,9 @@ const SpinWheelGame = lazy(lazyWithRetry(() => import("./components/SpinWheelGam
 
 // Commerce
 const DigitalProducts = lazy(lazyWithRetry(() => import("./pages/DigitalProducts")));
-const PublicDigitalProducts = lazy(lazyWithRetry(() => import("./pages/PublicDigitalProducts")));
-const Marketplace = lazy(lazyWithRetry(() => import("./pages/Marketplace")));
-const MarketplaceManage = lazy(lazyWithRetry(() => import("./pages/MarketplaceManage")));
-const MarketplaceOrders = lazy(lazyWithRetry(() => import("./pages/MarketplaceOrders")));
 const ProductDetail = lazy(lazyWithRetry(() => import("./pages/ProductDetail")));
 const Courses = lazy(lazyWithRetry(() => import("./pages/Courses")));
+const CoursesLanding = lazy(lazyWithRetry(() => import("./pages/CoursesLanding")));
 const CourseDetail = lazy(lazyWithRetry(() => import("./pages/CourseDetail")));
 const Orders = lazy(lazyWithRetry(() => import("./pages/Orders")));
 const OrderDetail = lazy(lazyWithRetry(() => import("./pages/OrderDetail")));
@@ -372,12 +369,8 @@ const App = () => (
                 <Route path="/tasks" element={<Navigate to="/earn" replace />} />
                 <Route path="/referral-tasks" element={<Navigate to="/earn" replace />} />
                 <Route path="/earn/referral-tasks" element={<Navigate to="/earn" replace />} />
-                <Route path="/digital-products" element={<PublicDigitalProducts />} />
-                <Route path="/digital-products/manage" element={<ProtectedRoute><DigitalProducts /></ProtectedRoute>} />
-                <Route path="/products/:id" element={<ProductDetail />} />
-                <Route path="/marketplace" element={<Marketplace />} />
-                <Route path="/marketplace/manage" element={<ProtectedRoute><MarketplaceManage /></ProtectedRoute>} />
-                <Route path="/marketplace/orders" element={<ProtectedRoute><MarketplaceOrders /></ProtectedRoute>} />
+                <Route path="/digital-products" element={<ProtectedRoute><DigitalProducts /></ProtectedRoute>} />
+                <Route path="/products/:id" element={<ProtectedRoute><ProductDetail /></ProtectedRoute>} />
                 <Route path="/courses" element={<CoursesLanding />} />
                 <Route path="/courses/manage" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
                 <Route path="/courses/:id" element={<ProtectedRoute><CourseDetail /></ProtectedRoute>} />
