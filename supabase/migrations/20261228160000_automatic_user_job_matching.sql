@@ -62,7 +62,7 @@ begin
     set status = 'pending', attempts = 0, last_error = null, created_at = now(), processed_at = null;
   if tg_op = 'DELETE' then return old; else return new; end if;
 end;
-$;
+$$;
 
 create or replace function public.enqueue_internal_job_matching()
 returns trigger language plpgsql security definer set search_path = public
@@ -74,7 +74,7 @@ begin
     set status = 'pending', attempts = 0, last_error = null, created_at = now(), processed_at = null;
   return new;
 end;
-$;
+$$;
 
 create or replace function public.enqueue_external_job_matching()
 returns trigger language plpgsql security definer set search_path = public
@@ -86,7 +86,7 @@ begin
     set status = 'pending', attempts = 0, last_error = null, created_at = now(), processed_at = null;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists profiles_enqueue_job_matching on public.profiles;
 create trigger profiles_enqueue_job_matching
