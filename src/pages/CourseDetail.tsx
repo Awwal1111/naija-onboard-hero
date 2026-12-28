@@ -29,7 +29,11 @@ export default function CourseDetail() {
       const { data, error } = await supabase
         .from("courses")
         .select(`
-          *,
+          id, user_id, title, description, price, thumbnail_url, enrollment_count,
+          status, average_rating, review_count, duration_hours, level, course_category,
+          prerequisites, target_audience, learning_objectives, curriculum,
+          instructor_name, instructor_bio, instructor_credentials, lifetime_access,
+          certificate_included, language, materials_included,
           profiles:user_id (full_name, profile_picture_url)
         `)
         .eq("id", id)
@@ -57,14 +61,13 @@ export default function CourseDetail() {
   const { data: lessonContent } = useQuery({
     queryKey: ["course-lessons", id, user?.id, enrollment?.id],
     queryFn: async () => {
-      const { data, error } = await (supabase.from("course_lesson_content" as any) as any)
-        .select("lesson_index, lesson_data, is_preview")
-        .eq("course_id", id)
-        .order("lesson_index", { ascending: true });
+      const { data, error } = await (supabase.rpc as any)("get_course_lesson_content", {
+        p_course_id: id,
+      });
       if (error) throw error;
       return data || [];
     },
-    enabled: !!id,
+    enabled: !!id && !!user,
   });
 
   const isEnrolled = !!enrollment && enrollment.escrow_status !== "refunded";
@@ -112,7 +115,7 @@ export default function CourseDetail() {
         title: "Enrollment successful",
         description: "Your payment is held in escrow for 7 days. Start learning below.",
       });
-      queryClient.invalidateQueries({ queryKey: ["course-enrollment", id] });
+      queryClient.invalidateQueries({ queryKey: ["course-enrollment", id] });\n      queryClient.invalidateQueries({ queryKey: ["course-lessons", id] });
       queryClient.invalidateQueries({ queryKey: ["course", id] });
       setEnrollOpen(false);
       setTimeout(() => document.getElementById("lessons")?.scrollIntoView({ behavior: "smooth" }), 300);
@@ -245,12 +248,12 @@ export default function CourseDetail() {
               )}
 
               <div id="lessons" className="mb-6 scroll-mt-20">
-                  <h2 className="text-xl font-semibold mb-3">{isEnrolled ? "Course Content" : "Free Course Preview"}</h2>
+                  <h2 className="text-xl font-semibold mb-3">{isEnrolled || course.user_id === user?.id ? "Course Content" : "Course Lessons"}</h2>
                   {lessons.length === 0 ? (
                     <Card className="p-4 text-sm text-muted-foreground">
-                      {course.course_urls?.[0]?.preview_unavailable
-                        ? "This course has one complete lesson, so a partial lesson preview is not available. Enroll to unlock the lesson."
-                        : "The instructor has not uploaded any preview lessons yet. You can request a full refund from the panel on the right while your payment is still in escrow."}
+                      {isEnrolled || course.user_id === user?.id
+                        ? "The instructor has not uploaded lesson content yet."
+                        : "Enroll in this course to unlock the lesson videos and course materials."}
                     </Card>
                   ) : (
                     <div className="space-y-4">
@@ -265,7 +268,7 @@ export default function CourseDetail() {
                                 <PlayCircle className="w-4 h-4 text-primary" />
                                 <span className="font-medium">{title}</span>
                               </div>
-                              {!isEnrolled && <Badge variant="outline">Free preview</Badge>}
+                              {lesson.is_preview && <Badge variant="outline">Preview lesson</Badge>}
                             </div>
                             {embed ? (
                               <div className="aspect-video w-full overflow-hidden rounded-lg">
@@ -289,12 +292,10 @@ export default function CourseDetail() {
                       })}
                     </div>
                   )}
-                  {!isEnrolled && lessons.length > 0 && (
+                  {!isEnrolled && course.user_id !== user?.id && lessons.length > 0 && (
                     <Card className="p-4 mt-4 border-primary/30 bg-primary/5">
-                      <p className="font-medium">You're viewing the free 30% preview.</p>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        Enroll to unlock the remaining lessons. Your payment is held in escrow for 7 days.
-                      </p>
+                      <p className="font-medium">You're viewing the available course preview.</p>
+                      <p className="text-sm text-muted-foreground mt-1">Enroll to unlock the full course. Your payment is held in escrow for 7 days.</p>
                     </Card>
                   )}
                 </div>
