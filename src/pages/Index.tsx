@@ -180,7 +180,7 @@ const Index = () => {
                 <CardContent><p className="text-sm leading-6 text-muted-foreground">Browse self-paced courses, compare instructors and prices, and enroll to access lessons.</p><Link to="/courses" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Explore Courses <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
               </Card>
               <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
-                <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><Video className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">Expert Classes</CardTitle></CardHeader>
+                <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><BookOpen className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">Expert Classes</CardTitle></CardHeader>
                 <CardContent><p className="text-sm leading-6 text-muted-foreground">Discover live and upcoming sessions taught by experts. Sign in when you are ready to join.</p><Link to="/expert-class" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Explore Expert Classes <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
               </Card>
               <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
