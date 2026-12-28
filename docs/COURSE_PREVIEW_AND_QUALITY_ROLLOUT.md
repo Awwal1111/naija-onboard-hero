@@ -29,14 +29,15 @@ For stronger post-purchase protection, paid video files should eventually use pr
 
 ## Deployment order
 
-1. Review this PR and the SQL migration.
-2. Apply the migration to a disposable/staging Supabase project first.
+1. Confirm this migration is ordered after the latest production migration (`20261228030308_create_external_job_listings`); the corrected filename is `20261228040000_secure_course_preview_and_reviews.sql`.
+2. Review the SQL migration and verify that every existing permissive policy on the affected classroom tables is accounted for; adding a restrictive-looking policy does not neutralize other permissive policies.
+3. Apply the migration to a disposable/staging Supabase project first. No disposable staging project has been identified yet; do not use the inactive project or production as a substitute.
 3. Test with an anonymous visitor, a signed-in non-buyer, the course owner, an enrolled student, a refunded student, and an administrator.
 4. Verify old lesson rows are backfilled and that only preview lessons remain in `courses.course_urls`.
 5. Verify the existing enrollment and escrow RPC still work with the preview-only course row. The current enrollment RPC only checks that the public course array is non-empty; single-lesson courses use a non-URL preview marker to preserve that precondition.
 6. Verify admin moderation can open and inspect paid lesson links.
-7. Run the repository build, type checks, and manual acceptance tests before merge.
-8. Deploy only after approval. This PR does not change the live Supabase project.
+7. Run the repository build, type checks, and manual acceptance tests before merge. Do not mark this PR ready until those checks pass.
+8. Deploy only after approval and a coordinated frontend/database rollout. This PR does not change the live Supabase project.
 
 ## Manual acceptance checks
 
