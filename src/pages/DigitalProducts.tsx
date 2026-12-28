@@ -40,8 +40,8 @@ export default function DigitalProducts() {
 
   const fetchMyData = async () => {
     const [createdRes, purchasedRes, salesRes] = await Promise.all([
-      supabase.from('digital_products').select('*').eq('user_id', user?.id).order('created_at', { ascending: false }),
-      supabase.from('digital_product_purchases').select('*, digital_products(*)').eq('buyer_id', user?.id),
+      supabase.from('digital_products').select('id, user_id, title, description, category, price, preview_url, download_count, status, created_at, average_rating, review_count, is_verified, detailed_description, features, requirements, compatibility, version, license_type, file_size, file_format, demo_url, update_history, refund_policy, support_included, instant_download, is_demo').eq('user_id', user?.id).order('created_at', { ascending: false }),
+      supabase.from('digital_product_purchases').select('id, product_id, buyer_id, amount, created_at, digital_products(id, title)').eq('buyer_id', user?.id),
       supabase.from('digital_product_purchases').select('amount, digital_products!inner(user_id)').eq('digital_products.user_id', user?.id)
     ]);
     setMyProducts(createdRes.data || []);
@@ -78,6 +78,18 @@ export default function DigitalProducts() {
     onError: (error: any) => {
       toast({ title: "Purchase failed", description: error.message, variant: "destructive" });
     },
+  });
+
+  const downloadMutation = useMutation({
+    mutationFn: async (productId: string) => {
+      const { data, error } = await supabase.functions.invoke("download-digital-product", {
+        body: { product_id: productId },
+      });
+      if (error) throw error;
+      if (!data?.download_url) throw new Error(data?.error || "A secure download is not available yet");
+      window.location.assign(data.download_url);
+    },
+    onError: (error: any) => toast({ title: "Download unavailable", description: error.message, variant: "destructive" }),
   });
 
   const filteredProducts = products.filter((p: any) =>
@@ -235,11 +247,14 @@ export default function DigitalProducts() {
                     <CardContent className="pt-4">
                       <h3 className="font-semibold mb-1">{purchase.digital_products?.title}</h3>
                       <p className="text-xs text-muted-foreground mb-3">Purchased {new Date(purchase.created_at).toLocaleDateString()}</p>
-                      {purchase.digital_products?.file_url && (
-                        <Button size="sm" className="w-full" asChild>
-                          <a href={purchase.digital_products.file_url} target="_blank" rel="noopener noreferrer">Download</a>
-                        </Button>
-                      )}
+                      <Button
+                        size="sm"
+                        className="w-full"
+                        disabled={downloadMutation.isPending}
+                        onClick={() => downloadMutation.mutate(purchase.product_id)}
+                      >
+                        Download
+                      </Button>
                     </CardContent>
                   </Card>
                 ))}

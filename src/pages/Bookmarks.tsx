@@ -30,7 +30,7 @@ const Bookmarks = () => {
       if (jobBookmarks.length === 0) return [];
       const { data } = await supabase
         .from('job_posts')
-        .select('*, profiles:user_id(*)')
+        .select('id, user_id, title, description, category, price, preview_url, average_rating, review_count, download_count, is_verified, is_demo, profiles:user_id(full_name, profile_picture_url)')
         .in('id', jobBookmarks.map(b => b.itemId));
       return data || [];
     },

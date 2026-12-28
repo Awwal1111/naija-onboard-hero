@@ -286,7 +286,7 @@ export const usePersonalizedProducts = (limit = 20, offset = 0) => {
       if (!user) {
         const { data: basic } = await supabase
           .from('digital_products')
-          .select('*')
+          .select('id, user_id, title, description, category, price, preview_url, download_count, average_rating, review_count, is_verified, is_demo')
           .eq('status', 'active')
           .order('average_rating', { ascending: false })
           .limit(limit)
@@ -304,7 +304,7 @@ export const usePersonalizedProducts = (limit = 20, offset = 0) => {
         console.error('[Products] Personalized fetch error:', error)
         const { data: fallback } = await supabase
           .from('digital_products')
-          .select('*')
+          .select('id, user_id, title, description, category, price, preview_url, download_count, average_rating, review_count, is_verified, is_demo')
           .eq('status', 'active')
           .order('average_rating', { ascending: false })
           .limit(limit)
