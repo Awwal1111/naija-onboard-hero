@@ -16,7 +16,7 @@ export const WhatsAppShareCTA = () => {
 
   const handleTelegramShare = () => {
     const telegramMessage = encodeURIComponent(
-      `🚀 Join NaijaLancers - trusted freelance marketplace with secure payments!\n\nJoin free 👉 https://naijalancers.name.ng/signup`
+      `🚀 Join NaijaLancers to find work, offer services or hire professionals.\n\nJoin free 👉 https://naijalancers.name.ng/signup`
     )
     window.open(`https://t.me/share/url?url=https://naijalancers.name.ng/signup&text=${telegramMessage}`, '_blank')
   }
