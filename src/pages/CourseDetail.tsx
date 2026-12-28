@@ -115,7 +115,8 @@ export default function CourseDetail() {
         title: "Enrollment successful",
         description: "Your payment is held in escrow for 7 days. Start learning below.",
       });
-      queryClient.invalidateQueries({ queryKey: ["course-enrollment", id] });\n      queryClient.invalidateQueries({ queryKey: ["course-lessons", id] });
+      queryClient.invalidateQueries({ queryKey: ["course-enrollment", id] });
+      queryClient.invalidateQueries({ queryKey: ["course-lessons", id] });
       queryClient.invalidateQueries({ queryKey: ["course", id] });
       setEnrollOpen(false);
       setTimeout(() => document.getElementById("lessons")?.scrollIntoView({ behavior: "smooth" }), 300);
