@@ -100,14 +100,14 @@ async function loadProfiles(db: any, ids?: string[]): Promise<Profile[]> {
   if (ids?.length) {
     const { data, error } = await db.from('profiles')
       .select('user_id,profession,bio,state_name,lga_name,country_code,user_mode')
-      .in('user_mode',['freelancer','both']).in('user_id',ids)
+      .or('user_mode.is.null,user_mode.in.(freelancer,both)').in('user_id',ids)
     if (error) throw error
     profiles.push(...(data ?? []))
   } else {
     for (let from = 0; ; from += 500) {
       const { data, error } = await db.from('profiles')
         .select('user_id,profession,bio,state_name,lga_name,country_code,user_mode')
-        .in('user_mode',['freelancer','both']).order('user_id').range(from,from+499)
+        .or('user_mode.is.null,user_mode.in.(freelancer,both)').order('user_id').range(from,from+499)
       if (error) throw error
       profiles.push(...(data ?? []))
       if (!data || data.length < 500) break
