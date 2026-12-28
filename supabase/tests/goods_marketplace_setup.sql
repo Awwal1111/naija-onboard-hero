@@ -111,7 +111,7 @@ RETURNS jsonb LANGUAGE sql SECURITY DEFINER
 AS $$ SELECT jsonb_build_object('success', false, 'error', 'test fixture only') $$;
 
 CREATE OR REPLACE FUNCTION public.accept_safepay(uuid)
-RETURNS void LANGUAGE sql SECURITY DEFINER AS $$ SELECT $$;
+RETURNS void LANGUAGE sql SECURITY DEFINER AS $ SELECT NULL::void $;
 
 CREATE OR REPLACE FUNCTION public.release_safepay_funds(uuid)
 RETURNS void LANGUAGE sql SECURITY DEFINER AS $$ SELECT $$;
