@@ -3,7 +3,7 @@ import { BrandButton } from '@/components/ui/brand-button'
 
 export const WhatsAppShareCTA = () => {
   const shareMessage = encodeURIComponent(
-    `🚀 I'm using NaijaLancers - a trusted freelance marketplace with secure escrow payments!\n\n` +
+    `🚀 I'm using NaijaLancers, a freelance marketplace where people can find work, offer services and hire professionals.\n\n` +
     `✅ Find jobs & earn money\n` +
     `✅ Hire verified experts\n` +
     `✅ SafePay escrow protection\n\n` +
