@@ -25,7 +25,7 @@ export default function Marketplace() {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("goods_listings")
-        .select("id, title, description, category, condition, price, currency, quantity, location_text, images, accepts_pickup, offers_delivery, created_at")
+        .select("id, title, description, category, condition, price, currency, quantity, location_text, accepts_pickup, offers_delivery, created_at")
         .eq("status", "active")
         .eq("moderation_status", "approved")
         .gt("quantity", 0)
@@ -61,7 +61,7 @@ export default function Marketplace() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 id="demo-marketplace-heading" className="text-xl font-bold">Explore example listings</h2>
-              <p className="text-sm text-muted-foreground">Examples across electronics, fashion, home, digital products, services and courses.</p>
+              <p className="text-sm text-muted-foreground">A few simple text-only examples. Real seller listings appear below.</p>
             </div>
             <Badge variant="destructive">DEMO / EXAMPLE — NOT FOR SALE</Badge>
           </div>
@@ -87,7 +87,6 @@ export default function Marketplace() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((item: any) => (
               <Card key={item.id} className="overflow-hidden">
-                {item.images?.[0] && <img src={item.images[0]} alt={item.title} loading="lazy" className="h-44 w-full object-cover" />}
                 <CardHeader className="space-y-2 p-4 pb-2">
                   <div className="flex items-center justify-between gap-2"><Badge variant="outline" className="capitalize">{item.condition}</Badge><Badge variant="secondary">{item.category}</Badge></div>
                   <h2 className="line-clamp-2 font-semibold">{item.title}</h2>
@@ -107,7 +106,6 @@ export default function Marketplace() {
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
           {selected && <>
             <DialogHeader><DialogTitle>{selected.title}</DialogTitle></DialogHeader>
-            {selected.images?.[0] && <img src={selected.images[0]} alt={selected.title} className="max-h-64 w-full rounded-md object-cover" />}
             <p className="text-xl font-bold text-primary">{Number(selected.price).toLocaleString()} {selected.currency || "NC"}</p>
             <p className="whitespace-pre-wrap text-sm">{selected.description}</p>
             <p className="text-sm text-muted-foreground"><MapPin className="mr-1 inline h-4 w-4" />{selected.location_text}</p>
