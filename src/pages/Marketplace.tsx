@@ -41,7 +41,7 @@ export default function Marketplace() {
           <div>
             <Badge variant="secondary" className="mb-2">NaijaLancers Marketplace</Badge>
             <h1 className="text-3xl font-bold">Buy and sell physical goods</h1>
-            <p className="mt-2 max-w-2xl text-muted-foreground">Browse approved listings from sellers. Viewing products is open to everyone; checkout will be enabled after the marketplace payment and delivery workflows complete their rollout checks.</p>
+            <p className="mt-2 max-w-2xl text-muted-foreground">Browse approved listings from sellers. Viewing products is open to everyone. Sign in when you are ready to sell, manage orders or take part in a transaction.</p>
           </div>
           <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/marketplace/orders">My orders</Link></Button><Button asChild><Link to="/marketplace/manage">Sell on marketplace</Link></Button></div>
         </div>
