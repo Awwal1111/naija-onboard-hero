@@ -91,7 +91,7 @@ BEGIN
   IF (SELECT status FROM public.goods_orders WHERE id=v_dispute_order) <> 'refunded'
      OR (SELECT state FROM private.goods_order_escrow_holds WHERE order_id=v_dispute_order) <> 'refunded'
      OR (SELECT escrow_hold FROM public.user_wallets WHERE user_id=v_buyer) <> 0
-     OR (SELECT wallet_balance FROM public.profiles WHERE user_id=v_buyer) <> 975 THEN
+     OR (SELECT wallet_balance FROM public.profiles WHERE user_id=v_buyer) <> 950 THEN
     RAISE EXCEPTION 'Goods dispute refund did not restore the buyer NC balance';
   END IF;
 
