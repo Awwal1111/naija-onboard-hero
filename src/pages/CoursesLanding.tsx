@@ -9,6 +9,7 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { formatNCDisplay } from '@/components/CurrencyDisplay';
 
 type PublicCourse = {
   id: string;
@@ -92,7 +93,7 @@ export default function CoursesLanding() {
                   <p className="line-clamp-3 text-sm text-muted-foreground">{course.description}</p>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  <div className="flex items-center justify-between gap-2"><span className="text-lg font-bold text-primary">₦{Number(course.price || 0).toLocaleString()}</span><span className="flex items-center gap-1 text-xs text-muted-foreground">{course.average_rating ? <><Star className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />{Number(course.average_rating).toFixed(1)} ({course.review_count || 0})</> : 'New course'}</span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-lg font-bold text-primary">{formatNCDisplay(Number(course.price || 0))}</span><span className="flex items-center gap-1 text-xs text-muted-foreground">{course.average_rating ? <><Star className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />{Number(course.average_rating).toFixed(1)} ({course.review_count || 0})</> : 'New course'}</span></div>
                   <div className="flex items-center gap-3 text-xs text-muted-foreground">{course.duration_hours ? <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{course.duration_hours} hours</span> : null}{course.instructor_name && <span className="truncate">By {course.instructor_name}</span>}</div>
                 </CardContent>
                 <CardFooter><Button asChild className="w-full"><Link to={`/p/course/${course.id}`}>View course <ArrowRight className="ml-2 h-4 w-4" /></Link></Button></CardFooter>
