@@ -238,12 +238,25 @@ SET search_path = ''
 AS $$
 DECLARE
   v_actor uuid := auth.uid();
+  v_order public.goods_orders%ROWTYPE;
+  v_hold private.goods_order_escrow_holds%ROWTYPE;
 BEGIN
   IF v_actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='28000'; END IF;
+  SELECT * INTO v_order FROM public.goods_orders WHERE id=p_order_id FOR UPDATE;
+  IF NOT FOUND OR v_order.seller_id IS DISTINCT FROM v_actor OR v_order.status<>'paid' THEN
+    RAISE EXCEPTION 'Paid order not found or not actionable' USING ERRCODE='P0002';
+  END IF;
+  SELECT * INTO v_hold FROM private.goods_order_escrow_holds
+  WHERE order_id=p_order_id FOR UPDATE;
+  IF NOT FOUND OR v_hold.state<>'held' OR v_hold.currency<>'NC'
+     OR v_hold.amount<>v_order.total_amount OR v_hold.remaining_amount<>v_order.total_amount THEN
+    RAISE EXCEPTION 'NC escrow hold is missing or does not match the order' USING ERRCODE='23514';
+  END IF;
+  PERFORM pg_catalog.set_config('app.goods_order_workflow','on',true);
+  PERFORM public.accept_safepay(v_hold.safepay_id);
   UPDATE public.goods_orders
   SET status='accepted',accepted_at=now(),updated_at=now()
-  WHERE id=p_order_id AND seller_id=v_actor AND status='paid';
-  IF NOT FOUND THEN RAISE EXCEPTION 'Paid order not found or not actionable' USING ERRCODE='P0002'; END IF;
+  WHERE id=p_order_id;
   RETURN jsonb_build_object('success',true,'order_id',p_order_id,'status','accepted');
 END;
 $$;
@@ -364,7 +377,7 @@ BEGIN
   SET status='complete',completed_at=now(),updated_at=now()
   WHERE id=v_hold.safepay_id AND buyer_id=v_buyer
     AND seller_id=v_order.seller_id AND amount=v_order.total_amount::integer
-    AND status='proposed';
+    AND status='active';
   IF NOT FOUND THEN
     RAISE EXCEPTION 'SafePay transaction mismatch; manual review required' USING ERRCODE='23514';
   END IF;
