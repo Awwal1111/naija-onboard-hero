@@ -43,14 +43,14 @@ GRANT SELECT ON TABLE public.public_mini_apps TO anon, authenticated;
 
 -- Remove every direct anonymous privilege, including the broad column-level
 -- grants that can otherwise survive a table-level REVOKE.
-REVOKE ALL PRIVILEGES ON TABLE public.mini_apps FROM anon;
+REVOKE ALL PRIVILEGES ON TABLE public.mini_apps FROM PUBLIC, anon;
 REVOKE ALL PRIVILEGES (
   id, developer_id, app_name, app_description, app_icon_url, app_url,
   category, status, admin_notes, sdk_app_id, is_featured, install_count,
   rating, review_count, created_at, updated_at, approved_at, approved_by,
   is_internal, internal_action, total_earnings, commission_rate,
   webhook_url, webhook_secret, support_email, support_phone
-) ON TABLE public.mini_apps FROM anon;
+) ON TABLE public.mini_apps FROM PUBLIC, anon;
 
 -- Authenticated clients retain table access only behind RLS. This supports
 -- developers' own submissions and admin workflows; it does not grant access
