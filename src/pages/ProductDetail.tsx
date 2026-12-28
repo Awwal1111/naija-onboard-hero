@@ -25,7 +25,11 @@ export default function ProductDetail() {
       const { data, error } = await supabase
         .from("digital_products")
         .select(`
-          *,
+          id, user_id, title, description, category, price, preview_url, download_count,
+          status, created_at, updated_at, average_rating, review_count, is_verified,
+          detailed_description, features, requirements, compatibility, version,
+          license_type, file_size, file_format, demo_url, update_history, refund_policy,
+          support_included, instant_download, is_demo,
           profiles:user_id (full_name, profile_picture_url)
         `)
         .eq("id", id)
@@ -101,22 +105,16 @@ export default function ProductDetail() {
 
   const downloadMutation = useMutation({
     mutationFn: async () => {
-      if (!hasPurchased) throw new Error("Product not purchased");
+      if (!hasPurchased || !user) throw new Error("Product not purchased");
 
-      if (!product.file_url) throw new Error("The seller has not added a download file yet");
-
-      const { error } = await supabase
-        .from("product_downloads")
-        .update({
-          download_count: 1,
-          last_downloaded_at: new Date().toISOString(),
-        })
-        .eq("product_id", id)
-        .eq("buyer_id", user!.id);
+      const { data, error } = await supabase.functions.invoke("download-digital-product", {
+        body: { product_id: id },
+      });
       if (error) throw error;
+      if (!data?.download_url) throw new Error(data?.error || "A secure download is not available yet");
 
-      // Open file URL only after confirming the purchase record can be updated.
-      window.open(product.file_url, "_blank", "noopener,noreferrer");
+      // The server checks the purchase and returns a short-lived download URL.
+      window.location.assign(data.download_url);
     },
     onSuccess: () => {
       toast({
@@ -244,7 +242,7 @@ export default function ProductDetail() {
                 )}
 
                 {hasPurchased ? (
-                  <Button onClick={() => downloadMutation.mutate()} className="w-full" size="lg">
+                  <Button onClick={() => downloadMutation.mutate()} disabled={downloadMutation.isPending} className="w-full" size="lg">
                     <Download className="w-4 h-4 mr-2" />
                     Download Now
                   </Button>
