@@ -4,7 +4,7 @@ import { Logo } from '@/components/ui/logo'
 import { BrandButton } from '@/components/ui/brand-button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Facebook, Youtube, Linkedin, MessageSquare, Phone, Users, Shield, ArrowRight, Briefcase, DollarSign, Clock, Award, Wallet, UserCheck, CheckCircle2, Building2, Code2, BookOpen } from 'lucide-react'
+import { Facebook, Youtube, Linkedin, MessageSquare, Phone, Users, Shield, ArrowRight, Briefcase, DollarSign, Clock, Award, Wallet, UserCheck, CheckCircle2, Building2, Code2, BookOpen, MapPin, ShoppingBag, Download, GraduationCap } from 'lucide-react'
 import heroImage from '@/assets/hero-image.jpg'
 
 import { SocialProofSection } from '@/components/SocialProofSection'
@@ -135,6 +135,53 @@ const Index = () => {
                   <Link to="/signup" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline">Join now <ArrowRight className="h-4 w-4" /></Link>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Product discovery: the four NaijaLancers products */}
+      <section aria-labelledby="products-heading" className="border-b border-border bg-background py-12 sm:py-14">
+        <div className="container mx-auto px-4 sm:px-6">
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-7">
+              <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">Explore NaijaLancers</p>
+              <h2 id="products-heading" className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">More ways to find opportunities</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Explore jobs, shop from the marketplace, discover digital products and build new skills with courses.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Card className="h-full border-border/70 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+                <CardHeader>
+                  <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><MapPin className="h-5 w-5 text-primary" /></div>
+                  <CardTitle className="text-lg">Local Jobs</CardTitle>
+                  <CardDescription>Find local and online job opportunities.</CardDescription>
+                </CardHeader>
+                <CardContent><Link to="/daily-jobs" className="inline-flex items-center text-sm font-semibold text-primary hover:underline">Explore jobs <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
+              </Card>
+              <Card className="h-full border-border/70 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+                <CardHeader>
+                  <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><ShoppingBag className="h-5 w-5 text-primary" /></div>
+                  <CardTitle className="text-lg">Marketplace</CardTitle>
+                  <CardDescription>Browse physical products listed by sellers on NaijaLancers.</CardDescription>
+                </CardHeader>
+                <CardContent><Link to="/marketplace" className="inline-flex items-center text-sm font-semibold text-primary hover:underline">Browse marketplace <ArrowRight className="ml-1 h-4 w-4" /></Link><p className="mt-2 text-xs text-muted-foreground">Checkout is being prepared.</p></CardContent>
+              </Card>
+              <Card className="h-full border-border/70 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+                <CardHeader>
+                  <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><Download className="h-5 w-5 text-primary" /></div>
+                  <CardTitle className="text-lg">Digital Products</CardTitle>
+                  <CardDescription>Discover useful digital products and resources.</CardDescription>
+                </CardHeader>
+                <CardContent><Link to="/digital-products" className="inline-flex items-center text-sm font-semibold text-primary hover:underline">Explore products <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
+              </Card>
+              <Card className="h-full border-border/70 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+                <CardHeader>
+                  <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><GraduationCap className="h-5 w-5 text-primary" /></div>
+                  <CardTitle className="text-lg">Courses</CardTitle>
+                  <CardDescription>Learn new skills and grow your knowledge.</CardDescription>
+                </CardHeader>
+                <CardContent><Link to="/courses" className="inline-flex items-center text-sm font-semibold text-primary hover:underline">Explore courses <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
+              </Card>
             </div>
           </div>
         </div>
