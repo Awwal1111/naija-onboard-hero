@@ -218,7 +218,7 @@ const Dashboard = () => {
     { label: 'My Jobs', path: '/client-dashboard', icon: Briefcase, count: stats.jobsPosted, color: 'bg-blue-500/10 text-blue-500' },
     { label: 'My Courses', path: '/courses', icon: GraduationCap, count: stats.coursesCreated, color: 'bg-orange-500/10 text-orange-500' },
     { label: 'My Products', path: '/digital-products', icon: ShoppingBag, count: stats.productsCreated, color: 'bg-green-500/10 text-green-500' },
-    { label: 'My Classes', path: '/expert-class', icon: Video, count: stats.classesCreated, color: 'bg-purple-500/10 text-purple-500' },
+    { label: 'My Classes', path: '/expert-class/manage', icon: Video, count: stats.classesCreated, color: 'bg-purple-500/10 text-purple-500' },
     { label: 'Wallet', path: '/wallet', icon: Wallet, count: stats.walletBalance, color: 'bg-emerald-500/10 text-emerald-500' },
     { label: 'Promote Services', path: '/promote', icon: Megaphone, count: 0, color: 'bg-primary/10 text-primary' }
   ];
