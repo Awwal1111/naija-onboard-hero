@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useAuthContext as useAuth } from "@/contexts/AuthContext";
 
 
 const demoExamples = [
@@ -18,6 +19,7 @@ const demoExamples = [
 ];
 
 export default function Marketplace() {
+  const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<any>(null);
   const { data: listings = [], isLoading, error } = useQuery({
@@ -51,7 +53,7 @@ export default function Marketplace() {
             <h1 className="text-3xl font-bold">Buy and sell physical goods</h1>
             <p className="mt-2 max-w-2xl text-muted-foreground">Browse approved listings from sellers. Viewing products is open to everyone. Sign in when you are ready to sell, manage orders or take part in a transaction.</p>
           </div>
-          <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/marketplace/orders">My orders</Link></Button><Button asChild><Link to="/marketplace/manage">Sell on marketplace</Link></Button></div>
+          <div className="flex flex-wrap gap-2">{user && <Button asChild variant="outline"><Link to="/marketplace/orders">My orders</Link></Button>}<Button asChild><Link to="/marketplace/manage">{user ? "Manage my listings" : "Sign in to sell"}</Link></Button></div>
         </div>
         <div className="relative mb-6 max-w-xl">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
