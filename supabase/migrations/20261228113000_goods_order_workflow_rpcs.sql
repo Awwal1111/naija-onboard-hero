@@ -97,7 +97,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.fund_goods_order(p_order_id uuid)
+CREATE OR REPLACE FUNCTION public.fund_goods_order(p_order_id uuid,p_pin text)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -108,8 +108,309 @@ DECLARE
   v_order public.goods_orders%ROWTYPE;
   v_funding jsonb;
   v_safepay_id uuid;
+  v_pin_hash text;
+  v_attempts public.withdrawal_pin_attempts%ROWTYPE;
+  v_profile public.profiles%ROWTYPE;
+  v_created_at timestamptz;
 BEGIN
   IF v_buyer IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='28000'; END IF;
+  IF p_pin IS NULL OR p_pin !~ '^[0-9]{4}
+  SELECT * INTO v_order FROM public.goods_orders WHERE id=p_order_id FOR UPDATE;
+  IF NOT FOUND OR v_order.buyer_id IS DISTINCT FROM v_buyer THEN
+    RAISE EXCEPTION 'Order not found' USING ERRCODE='P0002';
+  END IF;
+  IF v_order.status='paid' THEN
+    RETURN jsonb_build_object('success',true,'order_id',p_order_id,'status','paid','already_funded',true);
+  END IF;
+  IF v_order.status <> 'awaiting_payment' THEN
+    RAISE EXCEPTION 'Order is not awaiting payment' USING ERRCODE='23514';
+  END IF;
+  IF v_order.currency <> 'NC' OR v_order.total_amount <> trunc(v_order.total_amount)
+     OR v_order.total_amount > 100000000 THEN
+    RAISE EXCEPTION 'Invalid NC order amount' USING ERRCODE='23514';
+  END IF;
+
+  -- Preserve SafePay's existing PIN throttling and account-risk checks.
+  INSERT INTO public.withdrawal_pin_attempts(user_id)
+  VALUES(v_buyer) ON CONFLICT(user_id) DO NOTHING;
+  SELECT * INTO v_attempts FROM public.withdrawal_pin_attempts
+  WHERE user_id=v_buyer FOR UPDATE;
+  IF v_attempts.locked_until > now() THEN
+    RAISE EXCEPTION 'Too many incorrect PIN attempts. Try again in 15 minutes.' USING ERRCODE='23514';
+  END IF;
+  IF v_attempts.locked_until IS NOT NULL AND v_attempts.locked_until <= now() THEN
+    UPDATE public.withdrawal_pin_attempts SET failed_attempts=0,locked_until=NULL,updated_at=now()
+    WHERE user_id=v_buyer;
+  END IF;
+  SELECT transaction_pin_hash INTO v_pin_hash
+  FROM public.user_secrets WHERE user_id=v_buyer;
+  IF v_pin_hash IS NULL OR v_pin_hash='' THEN
+    RAISE EXCEPTION 'Set up your transaction PIN in Settings first' USING ERRCODE='23514';
+  END IF;
+  IF public.crypt(p_pin,v_pin_hash) <> v_pin_hash THEN
+    UPDATE public.withdrawal_pin_attempts
+    SET failed_attempts=failed_attempts+1,
+        locked_until=CASE WHEN failed_attempts+1 >= 5 THEN now()+interval '15 minutes' ELSE NULL END,
+        updated_at=now()
+    WHERE user_id=v_buyer;
+    RAISE EXCEPTION 'Incorrect PIN' USING ERRCODE='23514';
+  END IF;
+  SELECT p.* INTO v_profile
+  FROM public.profiles p
+  JOIN auth.users u ON u.id=p.user_id
+  WHERE p.user_id=v_buyer AND u.deleted_at IS NULL
+    AND (u.banned_until IS NULL OR u.banned_until <= now())
+  FOR UPDATE OF p;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Your account is unavailable' USING ERRCODE='23514'; END IF;
+  SELECT created_at INTO v_created_at FROM auth.users WHERE id=v_buyer;
+  IF v_created_at > now()-interval '24 hours' THEN
+    RAISE EXCEPTION 'Payments are available after your account is at least 24 hours old' USING ERRCODE='23514';
+  END IF;
+  IF COALESCE(v_profile.risk_score,0)>20 THEN
+    RAISE EXCEPTION 'Payments are temporarily restricted while we review account security' USING ERRCODE='23514';
+  END IF;
+
+  v_funding := public.propose_safepay(v_buyer,v_order.seller_id,v_order.total_amount::integer);
+  IF COALESCE((v_funding->>'success')::boolean,false) IS NOT TRUE THEN
+    RAISE EXCEPTION '%',COALESCE(v_funding->>'error','NC funding failed') USING ERRCODE='23514';
+  END IF;
+  v_safepay_id := (v_funding->>'safepay_id')::uuid;
+
+  INSERT INTO private.goods_order_escrow_holds(
+    order_id,safepay_id,buyer_id,seller_id,amount,remaining_amount,currency,state
+  ) VALUES (
+    p_order_id,v_safepay_id,v_buyer,v_order.seller_id,
+    v_order.total_amount,v_order.total_amount,'NC','held'
+  );
+
+  UPDATE public.withdrawal_pin_attempts
+  SET failed_attempts=0,locked_until=NULL,updated_at=now()
+  WHERE user_id=v_buyer;
+  UPDATE public.goods_orders SET status='paid',updated_at=now() WHERE id=p_order_id;
+  RETURN jsonb_build_object(
+    'success',true,'order_id',p_order_id,'safepay_id',v_safepay_id,
+    'amount',v_order.total_amount,'currency','NC','status','paid'
+  );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.accept_goods_order(p_order_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_actor uuid := auth.uid();
+BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='28000'; END IF;
+  UPDATE public.goods_orders
+  SET status='accepted',accepted_at=now(),updated_at=now()
+  WHERE id=p_order_id AND seller_id=v_actor AND status='paid';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Paid order not found or not actionable' USING ERRCODE='P0002'; END IF;
+  RETURN jsonb_build_object('success',true,'order_id',p_order_id,'status','accepted');
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.dispatch_goods_order(
+  p_order_id uuid,
+  p_carrier text DEFAULT NULL,
+  p_tracking_reference text DEFAULT NULL,
+  p_evidence jsonb DEFAULT '{}'::jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_actor uuid := auth.uid();
+BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='28000'; END IF;
+  IF jsonb_typeof(COALESCE(p_evidence,'{}'::jsonb)) <> 'object' THEN
+    RAISE EXCEPTION 'Dispatch evidence must be an object' USING ERRCODE='22023';
+  END IF;
+  IF COALESCE(char_length(p_carrier),0)>100 OR COALESCE(char_length(p_tracking_reference),0)>160 THEN
+    RAISE EXCEPTION 'Delivery reference is too long' USING ERRCODE='22023';
+  END IF;
+
+  UPDATE public.goods_deliveries d
+  SET status='dispatched',carrier=NULLIF(btrim(p_carrier), ''),
+      tracking_reference=NULLIF(btrim(p_tracking_reference), ''),
+      dispatch_evidence=p_evidence,dispatched_by=v_actor,
+      dispatched_at=now(),updated_at=now()
+  FROM public.goods_orders o
+  WHERE d.order_id=p_order_id AND o.id=d.order_id
+    AND o.seller_id=v_actor AND o.status='accepted'
+    AND d.status='pending';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Accepted order not found or already dispatched' USING ERRCODE='P0002'; END IF;
+  UPDATE public.goods_orders SET status='dispatched',dispatched_at=now(),updated_at=now()
+  WHERE id=p_order_id;
+  RETURN jsonb_build_object('success',true,'order_id',p_order_id,'status','dispatched');
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.mark_goods_order_delivered(
+  p_order_id uuid,
+  p_evidence jsonb DEFAULT '{}'::jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_actor uuid := auth.uid();
+BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='28000'; END IF;
+  IF jsonb_typeof(COALESCE(p_evidence,'{}'::jsonb)) <> 'object' THEN
+    RAISE EXCEPTION 'Delivery evidence must be an object' USING ERRCODE='22023';
+  END IF;
+  UPDATE public.goods_deliveries d
+  SET status='delivered',receipt_evidence=p_evidence,
+      delivered_at=now(),updated_at=now()
+  FROM public.goods_orders o
+  WHERE d.order_id=p_order_id AND o.id=d.order_id
+    AND o.seller_id=v_actor AND o.status='dispatched'
+    AND d.status='dispatched';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Dispatched order not found' USING ERRCODE='P0002'; END IF;
+  UPDATE public.goods_orders SET status='delivered',delivered_at=now(),updated_at=now()
+  WHERE id=p_order_id;
+  RETURN jsonb_build_object('success',true,'order_id',p_order_id,'status','delivered','buyer_confirmation_required',true);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.confirm_goods_order_receipt(p_order_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_buyer uuid := auth.uid();
+  v_order public.goods_orders%ROWTYPE;
+  v_hold private.goods_order_escrow_holds%ROWTYPE;
+BEGIN
+  IF v_buyer IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='28000'; END IF;
+  SELECT * INTO v_order FROM public.goods_orders WHERE id=p_order_id FOR UPDATE;
+  IF NOT FOUND OR v_order.buyer_id IS DISTINCT FROM v_buyer THEN
+    RAISE EXCEPTION 'Order not found' USING ERRCODE='P0002';
+  END IF;
+  IF v_order.status='completed' THEN
+    RETURN jsonb_build_object('success',true,'order_id',p_order_id,'status','completed','already_released',true);
+  END IF;
+  IF v_order.status <> 'delivered' THEN
+    RAISE EXCEPTION 'Seller delivery must be recorded before receipt confirmation' USING ERRCODE='23514';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.goods_disputes
+    WHERE order_id=p_order_id AND status IN ('pending','investigating')
+  ) THEN
+    RAISE EXCEPTION 'An open dispute freezes payment release' USING ERRCODE='23514';
+  END IF;
+
+  SELECT * INTO v_hold FROM private.goods_order_escrow_holds
+  WHERE order_id=p_order_id FOR UPDATE;
+  IF NOT FOUND OR v_hold.state <> 'held'
+     OR v_hold.buyer_id <> v_buyer
+     OR v_hold.seller_id <> v_order.seller_id
+     OR v_hold.amount <> v_order.total_amount
+     OR v_hold.remaining_amount <> v_order.total_amount
+     OR v_hold.currency <> 'NC' THEN
+    RAISE EXCEPTION 'Goods escrow hold mismatch; manual review required' USING ERRCODE='23514';
+  END IF;
+
+  -- The existing release RPC remains the single NC wallet settlement path.
+  -- It requires buyer auth and a completed SafePay transaction.
+  UPDATE public.safepay_transactions
+  SET status='complete',completed_at=now(),updated_at=now()
+  WHERE id=v_hold.safepay_id AND buyer_id=v_buyer
+    AND seller_id=v_order.seller_id AND amount=v_order.total_amount::integer
+    AND status='proposed';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'SafePay transaction mismatch; manual review required' USING ERRCODE='23514';
+  END IF;
+
+  PERFORM public.release_safepay_funds(v_hold.safepay_id);
+
+  UPDATE private.goods_order_escrow_holds
+  SET state='released',remaining_amount=0,updated_at=now()
+  WHERE order_id=p_order_id;
+  UPDATE public.goods_orders
+  SET status='completed',completed_at=now(),updated_at=now()
+  WHERE id=p_order_id;
+
+  RETURN jsonb_build_object('success',true,'order_id',p_order_id,'status','completed','currency','NC');
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.open_goods_dispute(
+  p_order_id uuid,
+  p_reason text,
+  p_details text,
+  p_evidence jsonb DEFAULT '[]'::jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_actor uuid := auth.uid();
+  v_order public.goods_orders%ROWTYPE;
+  v_dispute_id uuid;
+BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='28000'; END IF;
+  IF char_length(btrim(COALESCE(p_reason,''))) NOT BETWEEN 5 AND 200
+     OR char_length(btrim(COALESCE(p_details,''))) NOT BETWEEN 10 AND 5000
+     OR jsonb_typeof(COALESCE(p_evidence,'[]'::jsonb)) <> 'array' THEN
+    RAISE EXCEPTION 'Invalid dispute details' USING ERRCODE='22023';
+  END IF;
+  SELECT * INTO v_order FROM public.goods_orders WHERE id=p_order_id FOR UPDATE;
+  IF NOT FOUND OR v_actor NOT IN (v_order.buyer_id,v_order.seller_id) THEN
+    RAISE EXCEPTION 'Order not found' USING ERRCODE='P0002';
+  END IF;
+  IF v_order.status NOT IN ('paid','accepted','dispatched','delivered','disputed') THEN
+    RAISE EXCEPTION 'This order cannot be disputed' USING ERRCODE='23514';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.goods_disputes WHERE order_id=p_order_id) THEN
+    RAISE EXCEPTION 'A dispute already exists for this order' USING ERRCODE='23505';
+  END IF;
+  INSERT INTO public.goods_disputes(order_id,opened_by,reason,details,evidence)
+  VALUES(p_order_id,v_actor,btrim(p_reason),btrim(p_details),COALESCE(p_evidence,'[]'::jsonb))
+  RETURNING id INTO v_dispute_id;
+  UPDATE public.goods_orders SET status='disputed',updated_at=now() WHERE id=p_order_id;
+  UPDATE private.goods_order_escrow_holds SET state='disputed',updated_at=now()
+  WHERE order_id=p_order_id AND state='held';
+  UPDATE public.safepay_transactions st
+  SET status='disputed',disputed_at=now(),dispute_reason=btrim(p_reason),updated_at=now()
+  FROM private.goods_order_escrow_holds h
+  WHERE h.order_id=p_order_id AND h.safepay_id=st.id AND st.status='proposed';
+  RETURN jsonb_build_object('success',true,'dispute_id',v_dispute_id,'order_id',p_order_id,'status','disputed','funds_frozen',true);
+END;
+$$;
+
+-- All RPCs are authenticated-only. They execute with their owner privileges,
+-- so each function performs explicit auth.uid() and participant checks.
+REVOKE ALL ON FUNCTION public.create_goods_order(uuid,integer,text,text) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.fund_goods_order(uuid,text) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.accept_goods_order(uuid) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.dispatch_goods_order(uuid,text,text,jsonb) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.mark_goods_order_delivered(uuid,jsonb) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.confirm_goods_order_receipt(uuid) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.open_goods_dispute(uuid,text,text,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.create_goods_order(uuid,integer,text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.fund_goods_order(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.accept_goods_order(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.dispatch_goods_order(uuid,text,text,jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.mark_goods_order_delivered(uuid,jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.confirm_goods_order_receipt(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.open_goods_dispute(uuid,text,text,jsonb) TO authenticated;
+
+COMMIT;
+ THEN
+    RAISE EXCEPTION 'Enter your 4-digit transaction PIN' USING ERRCODE='22023';
+  END IF;
   SELECT * INTO v_order FROM public.goods_orders WHERE id=p_order_id FOR UPDATE;
   IF NOT FOUND OR v_order.buyer_id IS DISTINCT FROM v_buyer THEN
     RAISE EXCEPTION 'Order not found' USING ERRCODE='P0002';
