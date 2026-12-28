@@ -70,7 +70,7 @@ export default function CoursesLanding() {
               <p className="mt-4 max-w-2xl text-muted-foreground">Explore courses shared by instructors, strengthen your skills and take the next step in your career or freelance journey.</p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Button asChild><Link to="/signup">Become a learner <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
-                <Button asChild variant="outline"><Link to="/login">Instructor sign in</Link></Button>
+                <Button asChild variant="outline"><Link to="/courses/manage">Instructor dashboard</Link></Button>
               </div>
             </div>
           </div>
