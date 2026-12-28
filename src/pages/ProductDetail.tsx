@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Download, Star, Eye, CheckCircle, FileText, Award, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { formatNCDisplay } from "@/components/CurrencyDisplay";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -33,6 +34,7 @@ export default function ProductDetail() {
           profiles:user_id (full_name, profile_picture_url)
         `)
         .eq("id", id)
+        .eq("status", "active")
         .single();
       if (error) throw error;
       return data;
@@ -59,10 +61,7 @@ export default function ProductDetail() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("product_reviews")
-        .select(`
-          *,
-          profiles:reviewer_id (full_name, profile_picture_url)
-        `)
+        .select(`id, rating, review_text, created_at, profiles:reviewer_id (full_name, profile_picture_url)`)
         .eq("product_id", id)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -130,7 +129,7 @@ export default function ProductDetail() {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8 max-w-6xl">
-        <Button onClick={() => navigate("/products")} variant="ghost" className="mb-6">
+        <Button onClick={() => navigate("/digital-products")} variant="ghost" className="mb-6">
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Products
         </Button>
@@ -232,7 +231,7 @@ export default function ProductDetail() {
           <div className="space-y-6">
             <Card className="p-6 sticky top-6">
               <div className="space-y-4">
-                <div className="text-3xl font-bold">₦{product.price?.toLocaleString()}NC</div>
+                <div className="text-3xl font-bold">{formatNCDisplay(Number(product.price || 0))}</div>
 
                 {product.file_size && (
                   <p className="text-sm text-muted-foreground">File size: {product.file_size}</p>
@@ -247,7 +246,7 @@ export default function ProductDetail() {
                     Download Now
                   </Button>
                 ) : (
-                  <Button onClick={() => setPurchaseOpen(true)} className="w-full" size="lg">
+                  <Button onClick={() => user ? setPurchaseOpen(true) : navigate("/login", { state: { from: `/products/${id}` } })} className="w-full" size="lg">
                     Purchase Now
                   </Button>
                 )}
