@@ -71,6 +71,10 @@ export interface PersonalizedJobPost {
   poster_picture: string | null
   poster_profession: string | null
   relevance_score: number
+  source?: 'internal' | 'external'
+  application_url?: string | null
+  match_reasons?: string[]
+  matched_skills?: string[]
 }
 
 export const usePersonalizedJobPosts = (limit = 20, offset = 0) => {
@@ -80,8 +84,7 @@ export const usePersonalizedJobPosts = (limit = 20, offset = 0) => {
     queryKey: ['personalized-job-posts', user?.id, limit, offset],
     queryFn: async () => {
       if (user?.id) {
-        const { data: jobPosts, error } = await supabase.rpc('get_personalized_job_posts', {
-          p_user_id: user.id,
+        const { data: jobPosts, error } = await supabase.rpc('get_my_job_matches', {
           p_limit: limit,
           p_offset: offset
         })
