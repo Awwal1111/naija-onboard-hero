@@ -6,6 +6,7 @@ DECLARE
   v_student uuid := '20000000-0000-0000-0000-000000000002';
   v_unenrolled uuid := '20000000-0000-0000-0000-000000000003';
   v_refunded uuid := '20000000-0000-0000-0000-000000000004';
+  v_other uuid := '20000000-0000-0000-0000-000000000006';
   v_admin uuid := '20000000-0000-0000-0000-000000000005';
 BEGIN
   -- Anonymous roles cannot read private tables or the legacy lesson URL column.
@@ -66,7 +67,7 @@ BEGIN
   INSERT INTO public.course_lesson_content (course_id, lesson_index, lesson_data, is_preview)
   VALUES (v_course_id, 0, '{"title":"Paid lesson","url":"https://example.invalid/lesson"}'::jsonb, false);
   INSERT INTO public.course_enrollments (course_id, student_id, escrow_status)
-  VALUES (v_course_id, v_student, 'held'), (v_course_id, v_refunded, 'refunded');
+  VALUES (v_course_id, v_student, 'held'), (v_course_id, v_refunded, 'refunded'), (v_course_id, v_other, 'held');
 
   PERFORM set_config('app.test_admin', 'false', true);
 
@@ -85,11 +86,15 @@ BEGIN
   IF NOT public.is_course_enrolled(v_course_id)
     OR NOT public.is_enrolled_in_course(v_course_id, v_student)
     OR public.is_enrolled_in_course(v_course_id, v_refunded)
+    OR public.is_enrolled_in_course(v_course_id, v_other)
   THEN
     RAISE EXCEPTION 'Enrollment helper RPCs did not enforce the current user and non-refunded state';
   END IF;
 
   PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  IF NOT public.is_enrolled_in_course(v_course_id, v_other) THEN
+    RAISE EXCEPTION 'The course owner could not verify an active learner';
+  END IF;
   SELECT count(*) INTO v_count FROM public.get_course_lesson_content(v_course_id);
   IF v_count <> 1 THEN RAISE EXCEPTION 'The course owner could not retrieve course lessons'; END IF;
 
