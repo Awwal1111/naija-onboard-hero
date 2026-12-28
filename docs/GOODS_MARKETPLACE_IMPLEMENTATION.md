@@ -17,7 +17,7 @@ Use the existing Supabase Auth user identity and `profiles` seller identity. Do 
 
 - Additive schema for physical-goods listings, orders, immutable order-item snapshots, delivery records, disputes and a private goods escrow ledger.
 - Public browsing is limited to active, moderation-approved listings.
-- Sellers can create and delete their own draft listings. Listing edits and publishing require a trusted moderation-aware RPC in the next implementation stage.
+- Sellers can create and delete their own draft listings. Listing edits and publishing still require a trusted moderation-aware RPC.
 - Orders, order items, delivery records and disputes are readable only by the buyer/seller participants.
 - No API role can directly insert/update/delete financial or order lifecycle rows.
 - Existing gig and digital-product tables/functions are not altered.
@@ -67,9 +67,22 @@ The goods checkout must use the existing SafePay funding and wallet infrastructu
 - Amount/currency mismatch or missing hold fails closed and creates an auditable manual-review case.
 - Regression tests confirm gigs, gig escrow, digital-product purchase/download, and existing SafePay flows are unchanged.
 
+## Backend workflow added in this PR
+
+The migration `20261228113000_goods_order_workflow_rpcs.sql` adds authenticated, SECURITY DEFINER RPCs for:
+- Creating an order from an approved active listing, locking the listing row, snapshotting NC price/title/condition, and reserving stock atomically.
+- Funding the order with NC through SafePay after transaction-PIN, failed-attempt throttling, account-age, account-status and risk checks.
+- Cancelling an unpaid order and restoring reserved stock.
+- Seller acceptance, dispatch evidence and delivery marking.
+- Buyer receipt confirmation, which checks the matching private NC hold and absence of an open dispute before releasing funds.
+- Buyer/seller dispute creation and admin-only dispute resolution, including seller release or buyer NC refund.
+- A database trigger blocks generic SafePay lifecycle RPCs from changing the status of a goods-linked SafePay transaction. Goods lifecycle RPCs use a transaction-local internal flag for their guarded transitions.
+
+The security contract assertions are in `supabase/tests/goods_marketplace_security_contract.sql`. They must be run after applying the migrations to a disposable test database. The PR still needs authenticated integration tests with seeded buyer/seller profiles and wallets, concurrency tests, and full regression tests before merge.
+
 ## Known blockers discovered during inspection
 
-- SafePay transaction amounts are integer-valued NC units. Goods listings and orders are NC-only whole-unit amounts; there is no NGN/NC conversion in this design.
+- The generic SafePay settlement functions have legacy behavior and must be regression-tested against the new goods-specific guard before production rollout.
 - The deployed SafePay release/refund edge functions and RPC names need a focused reconciliation against the active database before adding another settlement path.
 - Existing gig escrow has a private per-order hold pattern. Goods must use a separate ledger and dedicated RPCs; do not reuse the gig ledger.
 - Provider custody/settlement semantics and return/refund policy must be confirmed before describing escrow as legally or operationally protected.
