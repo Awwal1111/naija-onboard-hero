@@ -144,5 +144,10 @@ BEGIN
      OR position('auth.uid()' IN v_definition) = 0 THEN
     RAISE EXCEPTION 'Goods moderation queue is missing its server-side admin and auth checks';
   END IF;
+  SELECT pg_get_functiondef(to_regprocedure('public.update_goods_listing(uuid,text,text,text,text,numeric,integer,text,text[],boolean,boolean)'))
+  INTO v_definition;
+  IF position('moderation_status=''rejected''' IN v_definition) = 0 THEN
+    RAISE EXCEPTION 'Rejected seller listings cannot be corrected and resubmitted';
+  END IF;
 END;
 $$;
