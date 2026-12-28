@@ -23,6 +23,8 @@ BEGIN
   END LOOP;
 
   FOREACH v_signature IN ARRAY ARRAY[
+    'public.update_goods_listing(uuid,text,text,text,text,numeric,integer,text,text[],boolean,boolean)',
+    'public.moderate_goods_listing(uuid,text,text)',
     'public.create_goods_order(uuid,integer,text,text)',
     'public.fund_goods_order(uuid,text)',
     'public.cancel_unpaid_goods_order(uuid)',
