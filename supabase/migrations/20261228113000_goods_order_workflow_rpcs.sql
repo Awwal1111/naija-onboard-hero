@@ -199,7 +199,9 @@ DECLARE
   v_created_at timestamptz;
 BEGIN
   IF v_buyer IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='28000'; END IF;
-  IF p_pin IS NULL OR p_pin !~ '^[0-9]{4}
+  IF p_pin IS NULL OR length(p_pin) <> 4 OR p_pin !~ '^[0-9]{4}' THEN
+    RAISE EXCEPTION 'Enter your 4-digit transaction PIN' USING ERRCODE='22023';
+  END IF;
   SELECT * INTO v_order FROM public.goods_orders WHERE id=p_order_id FOR UPDATE;
   IF NOT FOUND OR v_order.buyer_id IS DISTINCT FROM v_buyer THEN
     RAISE EXCEPTION 'Order not found' USING ERRCODE='P0002';
@@ -256,6 +258,13 @@ BEGIN
   END IF;
   IF COALESCE(v_profile.risk_score,0)>20 THEN
     RAISE EXCEPTION 'Payments are temporarily restricted while we review account security' USING ERRCODE='23514';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM auth.users u JOIN public.profiles p ON p.user_id=u.id
+    WHERE u.id=v_order.seller_id AND u.deleted_at IS NULL
+      AND (u.banned_until IS NULL OR u.banned_until <= now())
+  ) THEN
+    RAISE EXCEPTION 'Seller account is unavailable' USING ERRCODE='23514';
   END IF;
 
   v_funding := public.propose_safepay(v_buyer,v_order.seller_id,v_order.total_amount::integer);
