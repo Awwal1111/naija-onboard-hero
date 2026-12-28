@@ -42,7 +42,7 @@ CREATE INDEX IF NOT EXISTS goods_listings_seller_created_idx
 ALTER TABLE public.goods_listings ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.goods_listings FROM PUBLIC;
 GRANT SELECT ON public.goods_listings TO anon, authenticated;
-GRANT INSERT, UPDATE, DELETE ON public.goods_listings TO authenticated;
+GRANT INSERT, DELETE ON public.goods_listings TO authenticated;
 
 DROP POLICY IF EXISTS goods_listings_read_active_or_owner ON public.goods_listings;
 CREATE POLICY goods_listings_read_active_or_owner
@@ -59,15 +59,6 @@ CREATE POLICY goods_listings_insert_owner_draft
     seller_id = auth.uid()
     AND status = 'draft'
     AND moderation_status = 'pending'
-  );
-
-DROP POLICY IF EXISTS goods_listings_update_owner ON public.goods_listings;
-CREATE POLICY goods_listings_update_owner
-  ON public.goods_listings FOR UPDATE TO authenticated
-  USING (seller_id = auth.uid())
-  WITH CHECK (
-    seller_id = auth.uid()
-    AND moderation_status IN ('pending', 'approved', 'rejected')
   );
 
 DROP POLICY IF EXISTS goods_listings_delete_owner_draft ON public.goods_listings;
