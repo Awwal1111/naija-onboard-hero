@@ -89,12 +89,12 @@ The security contract assertions are in `supabase/tests/goods_marketplace_securi
 
 ## Rollout
 
-1. Review this schema and the SafePay integration contract.
-2. Apply the additive migration to a non-production environment only.
-3. Run the security contract and authenticated listing/order/delivery/dispute RPC tests.
-4. Run the security contract and authenticated lifecycle, concurrency, dispute/refund and existing SafePay regression tests.
-5. Build the frontend behind a feature flag and run regression/security tests.
-6. Enable behind a feature flag for internal testing.
+1. Review the schema, RPCs and SafePay lifecycle guard.
+2. Apply the additive migrations to a disposable/non-production Supabase project only.
+3. Run `supabase/tests/goods_marketplace_security_contract.sql`.
+4. Run authenticated lifecycle, concurrency, dispute/refund and existing SafePay/gig/digital-product regression tests.
+5. Build the frontend behind a feature flag and test end-to-end.
+6. Enable only for internal testing after all checks pass.
 7. Launch only after finance, security and consumer-policy review.
 
 ## Required integration test scenarios before merge
