@@ -8,20 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useAuthContext as useAuth } from "@/contexts/AuthContext";
 
 
 const demoExamples = [
   { category: "Electronics", title: "Demo smartphone", description: "Illustrative phone listing with charger and protective case.", price: "Example price: 85 NC" },
-  { category: "Electronics", title: "Demo laptop", description: "Illustrative laptop listing for study and everyday work.", price: "Example price: 320 NC" },
   { category: "Fashion", title: "Demo sneakers", description: "Illustrative casual shoes with example size and colour options.", price: "Example price: 28 NC" },
-  { category: "Fashion", title: "Demo clothing set", description: "Illustrative everyday clothing and accessories listing.", price: "Example price: 22 NC" },
   { category: "Home", title: "Demo study desk", description: "Illustrative compact desk and home workspace furniture listing.", price: "Example price: 95 NC" },
   { category: "Digital products", title: "Demo CV template pack", description: "Illustrative downloadable templates for job applications and portfolios.", price: "Example price: 8 NC" },
-  { category: "Services", title: "Demo logo design service", description: "Illustrative freelancer offer showing how a designer can present a service.", price: "Example price: 40 NC" },
-  { category: "Courses", title: "Demo beginner web development course", description: "Illustrative learning opportunity covering HTML, CSS and JavaScript basics.", price: "Example price: 60 NC" },
 ];
 
 export default function Marketplace() {
+  const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<any>(null);
   const { data: listings = [], isLoading, error } = useQuery({
@@ -29,7 +27,7 @@ export default function Marketplace() {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("goods_listings")
-        .select("id, title, description, category, condition, price, currency, quantity, location_text, images, accepts_pickup, offers_delivery, created_at")
+        .select("id, title, description, category, condition, price, currency, quantity, location_text, accepts_pickup, offers_delivery, created_at")
         .eq("status", "active")
         .eq("moderation_status", "approved")
         .gt("quantity", 0)
@@ -55,7 +53,7 @@ export default function Marketplace() {
             <h1 className="text-3xl font-bold">Buy and sell physical goods</h1>
             <p className="mt-2 max-w-2xl text-muted-foreground">Browse approved listings from sellers. Viewing products is open to everyone. Sign in when you are ready to sell, manage orders or take part in a transaction.</p>
           </div>
-          <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/marketplace/orders">My orders</Link></Button><Button asChild><Link to="/marketplace/manage">Sell on marketplace</Link></Button></div>
+          <div className="flex flex-wrap gap-2">{user && <Button asChild variant="outline"><Link to="/marketplace/orders">My orders</Link></Button>}<Button asChild><Link to="/marketplace/manage">{user ? "Manage my listings" : "Sign in to sell"}</Link></Button></div>
         </div>
         <div className="relative mb-6 max-w-xl">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -65,7 +63,7 @@ export default function Marketplace() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 id="demo-marketplace-heading" className="text-xl font-bold">Explore example listings</h2>
-              <p className="text-sm text-muted-foreground">Examples across electronics, fashion, home, digital products, services and courses.</p>
+              <p className="text-sm text-muted-foreground">A few simple text-only examples. Real seller listings appear below.</p>
             </div>
             <Badge variant="destructive">DEMO / EXAMPLE — NOT FOR SALE</Badge>
           </div>
@@ -91,7 +89,6 @@ export default function Marketplace() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((item: any) => (
               <Card key={item.id} className="overflow-hidden">
-                {item.images?.[0] && <img src={item.images[0]} alt={item.title} loading="lazy" className="h-44 w-full object-cover" />}
                 <CardHeader className="space-y-2 p-4 pb-2">
                   <div className="flex items-center justify-between gap-2"><Badge variant="outline" className="capitalize">{item.condition}</Badge><Badge variant="secondary">{item.category}</Badge></div>
                   <h2 className="line-clamp-2 font-semibold">{item.title}</h2>
@@ -111,7 +108,6 @@ export default function Marketplace() {
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
           {selected && <>
             <DialogHeader><DialogTitle>{selected.title}</DialogTitle></DialogHeader>
-            {selected.images?.[0] && <img src={selected.images[0]} alt={selected.title} className="max-h-64 w-full rounded-md object-cover" />}
             <p className="text-xl font-bold text-primary">{Number(selected.price).toLocaleString()} {selected.currency || "NC"}</p>
             <p className="whitespace-pre-wrap text-sm">{selected.description}</p>
             <p className="text-sm text-muted-foreground"><MapPin className="mr-1 inline h-4 w-4" />{selected.location_text}</p>

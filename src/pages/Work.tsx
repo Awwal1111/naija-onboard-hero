@@ -8,6 +8,8 @@ import {
   FolderKanban,
   PlusCircle,
   Search,
+  ShoppingBag,
+  Download,
   Sparkles,
   Target,
   Users,
@@ -64,6 +66,8 @@ const Work: React.FC = () => {
     { label: 'Local Daily Jobs', description: 'Verified vacancies from external employers', path: '/daily-jobs', icon: Search },
     { label: 'Browse gigs', description: 'Ready-to-buy services', path: '/gigs', icon: Briefcase },
     { label: 'Find experts', description: 'Verified professionals', path: '/experts', icon: Users },
+    { label: 'Marketplace', description: 'Browse physical goods and seller listings', path: '/marketplace', icon: ShoppingBag },
+    { label: 'Digital products', description: 'Browse ebooks, templates and downloads', path: '/digital-products', icon: Download },
   ]
 
   const hire: WorkLink[] = [
