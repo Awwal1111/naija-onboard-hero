@@ -215,7 +215,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $goods$
 DECLARE
   v_actor uuid := auth.uid();
   v_order public.goods_orders%ROWTYPE;
@@ -241,7 +241,7 @@ BEGIN
   WHERE id=p_order_id;
   RETURN jsonb_build_object('success',true,'order_id',p_order_id,'status','cancelled','stock_restored',true);
 END;
-$;
+$goods$;
 
 CREATE OR REPLACE FUNCTION public.accept_goods_order(p_order_id uuid)
 RETURNS jsonb
@@ -473,7 +473,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $goods$
 DECLARE
   v_dispute public.goods_disputes%ROWTYPE;
   v_order public.goods_orders%ROWTYPE;
@@ -582,7 +582,7 @@ BEGIN
 
   RETURN jsonb_build_object('success',true,'dispute_id',p_dispute_id,'resolution',p_resolution);
 END;
-$;
+$goods$;
 
 -- Prevent generic SafePay RPCs from advancing or releasing goods-linked transactions.
 -- The private setting is enabled only inside the trusted goods lifecycle RPCs.
@@ -602,7 +602,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$goods$;
 REVOKE ALL ON FUNCTION private.guard_goods_safepay_lifecycle() FROM PUBLIC,anon,authenticated,service_role;
 DROP TRIGGER IF EXISTS guard_goods_safepay_lifecycle ON public.safepay_transactions;
 CREATE TRIGGER guard_goods_safepay_lifecycle
