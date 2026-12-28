@@ -221,7 +221,7 @@ export const usePersonalizedCourses = (limit = 20, offset = 0) => {
         // Non-authenticated users get basic ordering
         const { data: basic } = await supabase
           .from('courses')
-          .select('*')
+          .select('id, title, description, price, thumbnail_url, enrollment_count, status, created_at, average_rating, review_count, duration_hours, level, course_category, instructor_name, is_demo')
           .eq('status', 'active')
           .order('average_rating', { ascending: false })
           .limit(limit)
@@ -239,7 +239,7 @@ export const usePersonalizedCourses = (limit = 20, offset = 0) => {
         console.error('[Courses] Personalized fetch error:', error)
         const { data: fallback } = await supabase
           .from('courses')
-          .select('*')
+          .select('id, title, description, price, thumbnail_url, enrollment_count, status, created_at, average_rating, review_count, duration_hours, level, course_category, instructor_name, is_demo')
           .eq('status', 'active')
           .order('created_at', { ascending: false })
           .limit(limit)
