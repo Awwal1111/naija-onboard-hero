@@ -47,7 +47,9 @@ For stronger post-purchase protection, paid video files should eventually use pr
 - A non-refunded enrollee can read all lesson rows.
 - A refunded enrollee receives preview-only access.
 - A one-lesson course does not expose its only lesson URL before enrollment.
-- Course creation stores the full list in `course_lesson_content` and only the preview subset on `courses.course_urls`.
+- Course creation calls the server-side lesson RPC; the full list is stored in `course_lesson_content` and only the calculated preview subset is written to `courses.course_urls`.
+- Direct client INSERT/UPDATE/DELETE attempts on `course_lesson_content` are denied.
+- Direct attempts to replace `courses.course_urls` with the full paid lesson list are rejected by the database guard.
 - Review insertion is rejected for non-enrollees and refunded enrolments.
 - A second review from the same student for the same course is rejected.
 - Course average and review count match the rows in `course_reviews`.
