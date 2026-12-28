@@ -126,7 +126,7 @@ export const QUICK_ACTION_FEATURES: FeatureItem[] = [
   { 
     id: 'expert-class', 
     label: 'Teach', 
-    path: '/expert-class', 
+    path: '/expert-class/manage', 
     icon: Video, 
     roles: ['freelancer', 'both'],
     description: 'Create live classes'
