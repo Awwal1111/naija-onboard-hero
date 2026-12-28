@@ -86,10 +86,10 @@ export default function EnhancedCourseDialog({ trigger }: EnhancedCourseDialogPr
       } as any).select("id").single();
 
       if (error) throw error;
-      if (!data?.id) throw new Error("Course was created but its identifier was not returned");
+      if (!insertedCourse?.id) throw new Error("Course was created but its identifier was not returned");
 
       const lessonRows = urls.map((lesson, index) => ({
-        course_id: data.id,
+        course_id: insertedCourse.id,
         lesson_index: index,
         lesson_data: lesson,
         is_preview: index < previewCount,
@@ -98,7 +98,7 @@ export default function EnhancedCourseDialog({ trigger }: EnhancedCourseDialogPr
       const { error: lessonError } = await (supabase.from("course_lesson_content" as any) as any)
         .insert(lessonRows);
       if (lessonError) {
-        await supabase.from("courses").delete().eq("id", data.id);
+        await supabase.from("courses").delete().eq("id", insertedCourse.id);
         throw lessonError;
       }
     },
