@@ -57,6 +57,9 @@ const ExternalJobCard: React.FC<{ job: ExternalJob }> = ({ job }) => (
             <Badge variant={job.eligibility === 'unknown' ? 'outline' : 'default'}>
               {eligibilityLabel[job.eligibility]}
             </Badge>
+            {job.eligibility === 'selected_countries' && job.selected_countries?.length ? (
+              <span className="text-xs text-muted-foreground">Eligible countries: {job.selected_countries.join(', ')}</span>
+            ) : null}
           </div>
           <h2 className="text-lg font-semibold leading-snug">{job.title}</h2>
           <p className="mt-1 text-sm font-medium text-muted-foreground">{job.company_name}</p>
