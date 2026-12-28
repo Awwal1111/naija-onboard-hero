@@ -150,12 +150,14 @@ const SmartJobRecommendations: React.FC<SmartJobRecommendationsProps> = ({
           // Job card
           <div 
             className="p-4 bg-background rounded-xl border cursor-pointer hover:shadow-md transition-all"
-            onClick={() => navigate(`/job/${currentItem.id}`)}
+            onClick={() => currentItem.source === 'external' && currentItem.application_url
+              ? window.open(currentItem.application_url, '_blank', 'noopener,noreferrer')
+              : navigate(`/job/${currentItem.id}`)}
           >
             <div className="flex items-start justify-between mb-3">
               <div className="flex-1">
                 <Badge variant="outline" className="text-[10px] mb-2 border-blue-500/30 text-blue-600 dark:text-blue-400">
-                  HIRING — JOB POST
+                  {currentItem.source === 'external' ? 'EXTERNAL VACANCY' : 'HIRING — JOB POST'}
                 </Badge>
                 <h3 className="font-semibold text-sm line-clamp-2 mb-1">
                   {currentItem.title}
