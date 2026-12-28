@@ -46,7 +46,8 @@ BEGIN
       status='draft',moderation_status='pending',
       moderation_reviewed_at=NULL,moderation_reviewed_by=NULL,moderation_note=NULL,
       updated_at=now()
-  WHERE id=p_listing_id AND seller_id=v_actor AND status<>'removed';
+  WHERE id=p_listing_id AND seller_id=v_actor
+    AND (status<>'removed' OR moderation_status='rejected');
   IF NOT FOUND THEN RAISE EXCEPTION 'Editable listing not found' USING ERRCODE='P0002'; END IF;
   RETURN jsonb_build_object('success',true,'listing_id',p_listing_id,'status','draft','moderation_status','pending');
 END;
