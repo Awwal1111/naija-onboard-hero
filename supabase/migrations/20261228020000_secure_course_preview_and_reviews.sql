@@ -31,7 +31,7 @@ USING (
   )
   OR EXISTS (
     SELECT 1 FROM public.course_enrollments e
-    WHERE e.course_id = course_id
+    WHERE e.course_id = course_lesson_content.course_id
       AND e.student_id = auth.uid()
       AND e.escrow_status <> 'refunded'
   )
