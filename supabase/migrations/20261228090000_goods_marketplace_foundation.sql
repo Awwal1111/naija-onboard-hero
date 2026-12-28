@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS public.goods_listings (
     CHECK (status IN ('draft', 'active', 'paused', 'sold', 'removed')),
   moderation_status text NOT NULL DEFAULT 'pending'
     CHECK (moderation_status IN ('pending', 'approved', 'rejected')),
+  moderation_reviewed_at timestamptz,
+  moderation_reviewed_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
+  moderation_note text CHECK (moderation_note IS NULL OR char_length(moderation_note) <= 2000),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CHECK (accepts_pickup OR offers_delivery)
