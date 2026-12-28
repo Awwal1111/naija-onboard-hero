@@ -591,7 +591,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $goods$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM private.goods_order_escrow_holds h
