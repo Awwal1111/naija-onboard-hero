@@ -12,7 +12,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 type PublicClass = {
   id: string;
-  expert_id: string;
   title: string;
   description: string | null;
   class_type: string;
@@ -35,7 +34,7 @@ export default function ExpertClassLanding() {
       const now = new Date().toISOString();
       const { data, error } = await supabase
         .from('expert_classes')
-        .select('id, expert_id, title, description, class_type, status, scheduled_start, duration_minutes, max_participants, current_participants, is_free, price, category, thumbnail_url')
+        .select('id, title, description, class_type, status, scheduled_start, duration_minutes, max_participants, current_participants, is_free, price, category, thumbnail_url')
         .or(`status.eq.live,and(status.eq.scheduled,scheduled_start.gt.${now})`)
         .order('scheduled_start', { ascending: true })
         .limit(48);
