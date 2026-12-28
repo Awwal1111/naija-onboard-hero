@@ -259,7 +259,9 @@ const Index = () => {
                 <h4 className="font-semibold mb-4">Platform</h4>
                 <ul className="space-y-2 text-sm text-muted-foreground">
                   <li><Link to="/jobs" className="hover:text-primary">Find Jobs</Link></li>
-                  <li><Link to="/experts" className="hover:text-primary">Hire Experts</Link></li>\n                  <li><Link to="/courses" className="hover:text-primary">Courses</Link></li>\n                  <li><Link to="/expert-class" className="hover:text-primary">Expert Classes</Link></li>
+                  <li><Link to="/experts" className="hover:text-primary">Hire Experts</Link></li>
+                  <li><Link to="/courses" className="hover:text-primary">Courses</Link></li>
+                  <li><Link to="/expert-class" className="hover:text-primary">Expert Classes</Link></li>
                   <li><Link to="/earn" className="hover:text-primary">Earn Money</Link></li>
                 </ul>
               </div>
