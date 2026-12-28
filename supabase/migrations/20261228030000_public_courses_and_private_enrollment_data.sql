@@ -24,9 +24,52 @@ BEGIN
   END LOOP;
 END $$;
 
--- Anonymous discovery is restricted to course metadata. Lesson URLs remain private.
-GRANT SELECT (id,title,description,price,thumbnail_url,enrollment_count,status,created_at,average_rating,review_count,duration_hours,level,course_category,instructor_name,is_demo)
+-- Remove table-level SELECT from authenticated users as well: a table grant would
+-- override the intended lesson-column boundary. Re-grant all non-secret course
+-- columns individually so course URLs are available only through the checked RPC.
+REVOKE SELECT ON TABLE public.courses FROM authenticated;
+
+GRANT SELECT (
+  id, user_id, title, description, price, thumbnail_url, enrollment_count,
+  status, created_at, updated_at, average_rating, review_count, duration_hours,
+  level, curriculum, prerequisites, learning_objectives, target_audience,
+  certificate_included, language, subtitle_languages, materials_included,
+  instructor_name, instructor_bio, instructor_credentials, course_category,
+  lifetime_access, money_back_guarantee, is_demo, moderation_status, moderated_at, moderation_note
+) ON TABLE public.courses TO authenticated;
+
+-- Anonymous discovery is restricted to the fields used by the public product pages.
+GRANT SELECT (id,title,description,price,thumbnail_url,enrollment_count,status,created_at,average_rating,review_count,duration_hours,level,course_category,instructor_name,is_demo,moderation_status)
 ON TABLE public.courses TO anon;
+
+-- Lesson URLs are returned only to the course owner, an enrolled learner, or an admin.
+CREATE OR REPLACE FUNCTION public.get_course_lessons(p_course_id uuid)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+SET row_security = 'off'
+AS $
+  SELECT c.course_urls
+  FROM public.courses c
+  WHERE c.id = p_course_id
+    AND auth.uid() IS NOT NULL
+    AND (
+      c.user_id = auth.uid()
+      OR public.is_course_enrolled(c.id)
+      OR public.is_admin_user()
+    );
+$;
+REVOKE ALL ON FUNCTION public.get_course_lessons(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_course_lessons(uuid) TO authenticated;
+
+-- Course section video URLs are also paid content: remove the public policy and
+-- allow only authenticated owners and enrolled students to read them.
+DROP POLICY IF EXISTS "Course sections are viewable by all" ON public.course_sections;
+CREATE POLICY "Enrolled students and course owners can view sections"
+ON public.course_sections FOR SELECT TO authenticated
+USING (public.is_course_owner(course_id) OR public.is_course_enrolled(course_id));
 
 -- Public class cards may show descriptive and scheduling fields, never room codes,
 -- expert passwords, recordings, or participant records.
@@ -36,3 +79,6 @@ ON TABLE public.expert_classes TO anon;
 -- No anonymous access is granted to course_sections, course_enrollments,
 -- course_progress, or class_participants. Authenticated workflows keep their
 -- pre-existing grants and remain governed by their RLS policies.
+
+-- Direct course_urls access is intentionally unavailable; use get_course_lessons().
+REVOKE SELECT (course_urls) ON TABLE public.courses FROM PUBLIC, anon, authenticated;
