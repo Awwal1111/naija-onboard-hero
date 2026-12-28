@@ -29,10 +29,10 @@ The existing `release_safepay_funds(uuid)` function is buyer-authorized and chec
 ## Goods marketplace implementation constraints
 
 1. Goods listings, order totals and escrow holds are NC-only whole-unit amounts.
-2. Do not fund a goods order through the current generic SafePay payment-link flow until a trusted goods-order binding is implemented.
+2. Do not fund a goods order through the generic SafePay payment-link flow. Use only the goods-specific NC funding RPC and its order-bound private hold.
 3. Do not add NC↔USDT or NC↔NGN conversion to the goods checkout.
-4. Implement a goods-specific transaction binding and ledger. Funding must atomically bind the verified NC payment to the order and its immutable amount/currency snapshot.
-5. Settlement must check the goods delivery record, buyer confirmation, open disputes, seller identity, and remaining held amount. All funding/release/refund transitions must be idempotent.
+4. The goods workflow migration now creates a goods-specific transaction binding and private ledger. Funding binds the NC debit to the order and immutable amount/currency snapshot.
+5. The goods receipt and admin dispute RPCs check delivery, buyer confirmation, open disputes, seller identity and the remaining held amount. Their transitions are locked and state-checked for idempotency.
 6. Do not expose private escrow rows or grant direct API-role writes. Keep the existing goods-specific private ledger isolated from gig escrow.
 7. Keep the goods checkout and SafePay-protected UI feature-disabled until the new goods workflow migration is applied to a disposable environment, the generic SafePay guard is regression-tested, and all authenticated lifecycle/security tests pass.
 
