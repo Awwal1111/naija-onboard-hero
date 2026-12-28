@@ -47,3 +47,12 @@ jobs:
         DATABASE_URL: postgresql://postgres:postgres@localhost:5432/naija_test
       run: |
         psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/promotion_targeting_setup.sql -f supabase/pending/20261222_promotion_targeting_atomic_delivery.sql -f supabase/migrations/20261223010715_add_job_post_boost.sql -f supabase/tests/promotion_targeting_assertions.sql -f supabase/tests/job_post_boost_assertions.sql
+
+    - name: Test public course and Expert Class access controls in disposable PostgreSQL
+      run: |
+        PGPASSWORD=postgres createdb -h localhost -U postgres course_security_test
+        COURSE_TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/course_security_test
+        psql "$COURSE_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 \
+          -f supabase/tests/course_class_security_setup.sql \
+          -f supabase/migrations/20261228060000_public_course_and_expert_class_access.sql \
+          -f supabase/tests/course_class_security_assertions.sql
