@@ -356,6 +356,8 @@ BEGIN
     RAISE EXCEPTION 'Goods escrow hold mismatch; manual review required' USING ERRCODE='23514';
   END IF;
 
+  -- Mark this transaction as being advanced only by the trusted goods workflow.
+  PERFORM pg_catalog.set_config('app.goods_order_workflow','on',true);
   -- The existing release RPC remains the single NC wallet settlement path.
   -- It requires buyer auth and a completed SafePay transaction.
   UPDATE public.safepay_transactions
@@ -418,6 +420,7 @@ BEGIN
   UPDATE public.goods_orders SET status='disputed',updated_at=now() WHERE id=p_order_id;
   UPDATE private.goods_order_escrow_holds SET state='disputed',updated_at=now()
   WHERE order_id=p_order_id AND state='held';
+  PERFORM pg_catalog.set_config('app.goods_order_workflow','on',true);
   UPDATE public.safepay_transactions st
   SET status='disputed',disputed_at=now(),dispute_reason=btrim(p_reason),updated_at=now()
   FROM private.goods_order_escrow_holds h
@@ -425,6 +428,32 @@ BEGIN
   RETURN jsonb_build_object('success',true,'dispute_id',v_dispute_id,'order_id',p_order_id,'status','disputed','funds_frozen',true);
 END;
 $$;
+
+-- Prevent generic SafePay RPCs from advancing or releasing goods-linked transactions.
+-- The private setting is enabled only inside the trusted goods lifecycle RPCs.
+CREATE OR REPLACE FUNCTION private.guard_goods_safepay_lifecycle()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM private.goods_order_escrow_holds h
+    WHERE h.safepay_id=OLD.id
+  ) AND COALESCE(pg_catalog.current_setting('app.goods_order_workflow',true),'') <> 'on' THEN
+    RAISE EXCEPTION 'Goods-linked SafePay must use the goods order workflow'
+      USING ERRCODE='42501';
+  END IF;
+  RETURN NEW;
+END;
+$;
+REVOKE ALL ON FUNCTION private.guard_goods_safepay_lifecycle() FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS guard_goods_safepay_lifecycle ON public.safepay_transactions;
+CREATE TRIGGER guard_goods_safepay_lifecycle
+BEFORE UPDATE OF status ON public.safepay_transactions
+FOR EACH ROW
+EXECUTE FUNCTION private.guard_goods_safepay_lifecycle();
 
 -- All RPCs are authenticated-only. They execute with their owner privileges,
 -- so each function performs explicit auth.uid() and participant checks.
