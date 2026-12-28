@@ -27,7 +27,12 @@ export default function CourseDetail() {
       const { data, error } = await supabase
         .from("courses")
         .select(`
-          *,
+          id, user_id, title, description, price, thumbnail_url, enrollment_count,
+          status, created_at, updated_at, average_rating, review_count, duration_hours,
+          level, curriculum, prerequisites, learning_objectives, target_audience,
+          certificate_included, language, subtitle_languages, materials_included,
+          instructor_name, instructor_bio, instructor_credentials, course_category,
+          lifetime_access, money_back_guarantee, is_demo, moderation_status,
           profiles:user_id (full_name, profile_picture_url)
         `)
         .eq("id", id)
@@ -54,6 +59,16 @@ export default function CourseDetail() {
 
   const isEnrolled = !!enrollment && enrollment.escrow_status !== "refunded";
 
+  const { data: lessonData } = useQuery({
+    queryKey: ["course-lessons", id, user?.id],
+    queryFn: async () => {
+      if (!user || !isEnrolled) return [];
+      const { data, error } = await supabase.rpc("get_course_lessons", { p_course_id: id });
+      if (error) throw error;
+      return Array.isArray(data) ? data : [];
+    },
+    enabled: !!user && isEnrolled,
+  });
 
   const { data: progress } = useQuery({
     queryKey: ["course-progress", id],
@@ -128,7 +143,7 @@ export default function CourseDetail() {
       toast({ title: "Refund failed", description: error.message, variant: "destructive" }),
   });
 
-  const lessons: any[] = Array.isArray((course as any)?.course_urls) ? (course as any).course_urls : [];
+  const lessons: any[] = Array.isArray(lessonData) ? lessonData : [];
   const canRefund = enrollment?.escrow_status === "held" && (progress?.progress_percentage ?? 0) <= 25;
 
   const toEmbed = (url: string) => {

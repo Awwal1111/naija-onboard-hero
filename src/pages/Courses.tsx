@@ -72,7 +72,7 @@ export default function Courses() {
       <CardHeader className="p-3 pb-1">
         <div className="flex items-center gap-2 mb-1">
           {course.is_demo && <Badge variant="outline" className="text-yellow-600 border-yellow-500/50 text-xs">DEMO</Badge>}
-          <Badge className="text-xs"><Video className="h-3 w-3 mr-1" />{course.course_urls?.length || 0}</Badge>
+          <Badge className="text-xs"><Video className="h-3 w-3 mr-1" />Course</Badge>
           {course.level && <Badge variant="outline" className="text-xs capitalize">{course.level}</Badge>}
         </div>
         <h3 className="font-semibold text-sm line-clamp-2">{course.title}</h3>

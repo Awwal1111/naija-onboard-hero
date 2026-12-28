@@ -176,8 +176,12 @@ const Index = () => {
                 <CardContent><p className="text-sm leading-6 text-muted-foreground">Use the platform's SafePay order process and review the payment terms before confirming an order.</p><Link to="/blog/complete-guide-secure-payments-naijalancers" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Understand payments <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
               </Card>
               <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
-                <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><Award className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">Build your skills</CardTitle></CardHeader>
-                <CardContent><p className="text-sm leading-6 text-muted-foreground">Access learning resources and courses to keep developing your professional skills.</p><Link to="/learn" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Explore courses <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
+                <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><Award className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">NaijaLancers Courses</CardTitle></CardHeader>
+                <CardContent><p className="text-sm leading-6 text-muted-foreground">Browse self-paced courses, compare instructors and prices, and enroll to access lessons.</p><Link to="/courses" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Explore Courses <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
+              </Card>
+              <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
+                <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><BookOpen className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">Expert Classes</CardTitle></CardHeader>
+                <CardContent><p className="text-sm leading-6 text-muted-foreground">Discover live and upcoming sessions taught by experts. Sign in when you are ready to join.</p><Link to="/expert-class" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">Explore Expert Classes <ArrowRight className="ml-1 h-4 w-4" /></Link></CardContent>
               </Card>
               <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
                 <CardHeader><div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10"><Building2 className="h-5 w-5 text-primary" /></div><CardTitle className="text-lg">Grow your business</CardTitle></CardHeader>

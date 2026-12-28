@@ -153,6 +153,8 @@ const SpinWheelGame = lazy(lazyWithRetry(() => import("./components/SpinWheelGam
 const DigitalProducts = lazy(lazyWithRetry(() => import("./pages/DigitalProducts")));
 const ProductDetail = lazy(lazyWithRetry(() => import("./pages/ProductDetail")));
 const Courses = lazy(lazyWithRetry(() => import("./pages/Courses")));
+const PublicCourses = lazy(lazyWithRetry(() => import("./pages/PublicCourses")));
+const PublicExpertClasses = lazy(lazyWithRetry(() => import("./pages/PublicExpertClasses")));
 const CourseDetail = lazy(lazyWithRetry(() => import("./pages/CourseDetail")));
 const Orders = lazy(lazyWithRetry(() => import("./pages/Orders")));
 const OrderDetail = lazy(lazyWithRetry(() => import("./pages/OrderDetail")));
@@ -351,7 +353,8 @@ const App = () => (
                 <Route path="/post-gig" element={<ProtectedRoute><PostGig /></ProtectedRoute>} />
                 <Route path="/scan" element={<ProtectedRoute><ScanCode /></ProtectedRoute>} />
                 <Route path="/expert-verification" element={<Navigate to="/expert-application" replace />} />
-                <Route path="/expert-class" element={<ProtectedRoute><ExpertClass /></ProtectedRoute>} />
+                <Route path="/expert-class" element={<PublicExpertClasses />} />
+                <Route path="/expert-class/manage" element={<ProtectedRoute><ExpertClass /></ProtectedRoute>} />
                 <Route path="/expert-class/room/:classId" element={<ProtectedRoute><ClassRoom /></ProtectedRoute>} />
                 <Route path="/my-gigs" element={<ProtectedRoute><MyGigs /></ProtectedRoute>} />
                 <Route path="/edit-gig/:gigId" element={<ProtectedRoute><EditGig /></ProtectedRoute>} />
@@ -368,7 +371,8 @@ const App = () => (
                 <Route path="/earn/referral-tasks" element={<Navigate to="/earn" replace />} />
                 <Route path="/digital-products" element={<ProtectedRoute><DigitalProducts /></ProtectedRoute>} />
                 <Route path="/products/:id" element={<ProtectedRoute><ProductDetail /></ProtectedRoute>} />
-                <Route path="/courses" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
+                <Route path="/courses" element={<PublicCourses />} />
+                <Route path="/courses/manage" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
                 <Route path="/courses/:id" element={<ProtectedRoute><CourseDetail /></ProtectedRoute>} />
                 <Route path="/jobs/:id" element={<ProtectedRoute><JobDetail /></ProtectedRoute>} />
                 <Route path="/emergency" element={<Navigate to="/mini-apps" replace />} />

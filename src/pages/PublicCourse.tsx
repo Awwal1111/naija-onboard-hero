@@ -17,7 +17,7 @@ export default function PublicCourse() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('courses')
-        .select('*')
+        .select('id, title, description, price, thumbnail_url, average_rating, review_count, duration_hours, level, instructor_name, course_category, created_at, enrollment_count')
         .eq('id', courseId)
         .eq('status', 'active')
         .single();
