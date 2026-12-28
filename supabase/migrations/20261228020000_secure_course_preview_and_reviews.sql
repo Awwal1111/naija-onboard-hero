@@ -99,6 +99,130 @@ WHERE EXISTS (
   SELECT 1 FROM public.course_lesson_content l WHERE l.course_id = c.id
 );
 
+
+-- Newly created tables receive explicit API grants; RLS remains the authority.
+GRANT SELECT ON public.course_lesson_content TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.course_lesson_content TO authenticated;
+
+-- Legacy classroom tables also contained public read policies for paid lesson
+-- URLs and assessment material. Restrict them to the instructor, enrolled
+-- students with non-refunded access, and administrators.
+DROP POLICY IF EXISTS "Course sections are viewable by all" ON public.course_sections;
+CREATE POLICY "Authorized users can read course sections"
+ON public.course_sections FOR SELECT TO anon, authenticated
+USING (
+  EXISTS (
+    SELECT 1 FROM public.courses c
+    WHERE c.id = course_sections.course_id
+      AND (c.user_id = auth.uid() OR public.has_admin_access())
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.course_enrollments e
+    WHERE e.course_id = course_sections.course_id
+      AND e.student_id = auth.uid()
+      AND e.escrow_status <> 'refunded'
+  )
+);
+
+DROP POLICY IF EXISTS "Section quizzes are viewable by all" ON public.section_quizzes;
+CREATE POLICY "Authorized users can read section quizzes"
+ON public.section_quizzes FOR SELECT TO authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.course_sections s
+    JOIN public.courses c ON c.id = s.course_id
+    WHERE s.id = section_quizzes.section_id
+      AND (c.user_id = auth.uid() OR public.has_admin_access())
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM public.course_sections s
+    JOIN public.course_enrollments e ON e.course_id = s.course_id
+    WHERE s.id = section_quizzes.section_id
+      AND e.student_id = auth.uid()
+      AND e.escrow_status <> 'refunded'
+  )
+);
+
+DROP POLICY IF EXISTS "Quiz questions viewable by enrolled users" ON public.quiz_questions;
+CREATE POLICY "Authorized users can read quiz questions"
+ON public.quiz_questions FOR SELECT TO authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.section_quizzes q
+    JOIN public.course_sections s ON s.id = q.section_id
+    JOIN public.courses c ON c.id = s.course_id
+    WHERE q.id = quiz_questions.quiz_id
+      AND (c.user_id = auth.uid() OR public.has_admin_access())
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM public.section_quizzes q
+    JOIN public.course_sections s ON s.id = q.section_id
+    JOIN public.course_enrollments e ON e.course_id = s.course_id
+    WHERE q.id = quiz_questions.quiz_id
+      AND e.student_id = auth.uid()
+      AND e.escrow_status <> 'refunded'
+  )
+);
+
+DROP POLICY IF EXISTS "Final exams viewable by all" ON public.course_final_exams;
+CREATE POLICY "Authorized users can read course final exams"
+ON public.course_final_exams FOR SELECT TO authenticated
+USING (
+  EXISTS (
+    SELECT 1 FROM public.courses c
+    WHERE c.id = course_final_exams.course_id
+      AND (c.user_id = auth.uid() OR public.has_admin_access())
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.course_enrollments e
+    WHERE e.course_id = course_final_exams.course_id
+      AND e.student_id = auth.uid()
+      AND e.escrow_status <> 'refunded'
+  )
+);
+
+DROP POLICY IF EXISTS "Exam questions viewable by enrolled users" ON public.final_exam_questions;
+CREATE POLICY "Authorized users can read final exam questions"
+ON public.final_exam_questions FOR SELECT TO authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.course_final_exams x
+    JOIN public.courses c ON c.id = x.course_id
+    WHERE x.id = final_exam_questions.exam_id
+      AND (c.user_id = auth.uid() OR public.has_admin_access())
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM public.course_final_exams x
+    JOIN public.course_enrollments e ON e.course_id = x.course_id
+    WHERE x.id = final_exam_questions.exam_id
+      AND e.student_id = auth.uid()
+      AND e.escrow_status <> 'refunded'
+  )
+);
+
+DROP POLICY IF EXISTS "Practical tasks viewable by all" ON public.course_practical_tasks;
+CREATE POLICY "Authorized users can read course practical tasks"
+ON public.course_practical_tasks FOR SELECT TO authenticated
+USING (
+  EXISTS (
+    SELECT 1 FROM public.courses c
+    WHERE c.id = course_practical_tasks.course_id
+      AND (c.user_id = auth.uid() OR public.has_admin_access())
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.course_enrollments e
+    WHERE e.course_id = course_practical_tasks.course_id
+      AND e.student_id = auth.uid()
+      AND e.escrow_status <> 'refunded'
+  )
+);
+
 -- Keep review eligibility tied to a non-refunded enrollment.
 DROP POLICY IF EXISTS "Enrolled students can create reviews" ON public.course_reviews;
 CREATE POLICY "Enrolled students can create reviews"
