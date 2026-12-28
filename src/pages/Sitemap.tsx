@@ -19,7 +19,9 @@ export default function Sitemap() {
         { loc: '/faq', lastmod: new Date().toISOString().split('T')[0], priority: '0.7' },
         { loc: '/terms-conditions', lastmod: new Date().toISOString().split('T')[0], priority: '0.5' },
         { loc: '/privacy-policy', lastmod: new Date().toISOString().split('T')[0], priority: '0.5' },
-        { loc: '/daily-jobs', lastmod: new Date().toISOString().split('T')[0], priority: '0.8' }
+        { loc: '/daily-jobs', lastmod: new Date().toISOString().split('T')[0], priority: '0.8' },
+        { loc: '/courses', lastmod: new Date().toISOString().split('T')[0], priority: '0.9' },
+        { loc: '/expert-class', lastmod: new Date().toISOString().split('T')[0], priority: '0.8' }
       );
 
       // Public expert profiles (using /p/ prefix for SEO - no redirects)
@@ -72,6 +74,7 @@ export default function Sitemap() {
         .from('courses')
         .select('id, updated_at')
         .eq('status', 'active')
+        .eq('moderation_status', 'approved')
         .limit(500);
 
       courses?.forEach(course => {
