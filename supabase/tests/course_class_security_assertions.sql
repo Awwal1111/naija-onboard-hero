@@ -82,6 +82,13 @@ BEGIN
   SELECT count(*) INTO v_count FROM public.get_course_lesson_content(v_course_id);
   IF v_count <> 1 THEN RAISE EXCEPTION 'A non-refunded learner could not retrieve course lessons'; END IF;
 
+  IF NOT public.is_course_enrolled(v_course_id)
+    OR NOT public.is_enrolled_in_course(v_course_id, v_student)
+    OR public.is_enrolled_in_course(v_course_id, v_refunded)
+  THEN
+    RAISE EXCEPTION 'Enrollment helper RPCs did not enforce the current user and non-refunded state';
+  END IF;
+
   PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
   SELECT count(*) INTO v_count FROM public.get_course_lesson_content(v_course_id);
   IF v_count <> 1 THEN RAISE EXCEPTION 'The course owner could not retrieve course lessons'; END IF;
