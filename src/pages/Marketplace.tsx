@@ -9,6 +9,18 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
+
+const demoExamples = [
+  { category: "Electronics", title: "Demo smartphone", description: "Illustrative phone listing with charger and protective case.", price: "Example price: 85 NC" },
+  { category: "Electronics", title: "Demo laptop", description: "Illustrative laptop listing for study and everyday work.", price: "Example price: 320 NC" },
+  { category: "Fashion", title: "Demo sneakers", description: "Illustrative casual shoes with example size and colour options.", price: "Example price: 28 NC" },
+  { category: "Fashion", title: "Demo clothing set", description: "Illustrative everyday clothing and accessories listing.", price: "Example price: 22 NC" },
+  { category: "Home", title: "Demo study desk", description: "Illustrative compact desk and home workspace furniture listing.", price: "Example price: 95 NC" },
+  { category: "Digital products", title: "Demo CV template pack", description: "Illustrative downloadable templates for job applications and portfolios.", price: "Example price: 8 NC" },
+  { category: "Services", title: "Demo logo design service", description: "Illustrative freelancer offer showing how a designer can present a service.", price: "Example price: 40 NC" },
+  { category: "Courses", title: "Demo beginner web development course", description: "Illustrative learning opportunity covering HTML, CSS and JavaScript basics.", price: "Example price: 60 NC" },
+];
+
 export default function Marketplace() {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<any>(null);
@@ -49,6 +61,30 @@ export default function Marketplace() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search items or location..." className="pl-9" />
         </div>
+        <section aria-labelledby="demo-marketplace-heading" className="mb-8">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="demo-marketplace-heading" className="text-xl font-bold">Explore example listings</h2>
+              <p className="text-sm text-muted-foreground">Examples across electronics, fashion, home, digital products, services and courses.</p>
+            </div>
+            <Badge variant="destructive">DEMO / EXAMPLE — NOT FOR SALE</Badge>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {demoExamples.filter(item => `${item.title} ${item.category} ${item.description}`.toLowerCase().includes(search.toLowerCase())).map(item => (
+              <Card key={item.title} className="h-full border-dashed">
+                <CardHeader className="space-y-2 p-4 pb-2">
+                  <Badge variant="outline" className="w-fit">{item.category}</Badge>
+                  <h3 className="font-semibold">{item.title}</h3>
+                  <p className="text-sm text-muted-foreground">{item.description}</p>
+                </CardHeader>
+                <CardContent className="space-y-2 p-4 pt-2">
+                  <p className="font-semibold">{item.price}</p>
+                  <p className="text-xs font-bold text-destructive">DEMO / EXAMPLE — NOT FOR SALE</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
         {isLoading ? <p className="py-12 text-center text-muted-foreground">Loading marketplace...</p> :
           error ? <Card><CardContent className="py-10 text-center"><Store className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="font-medium">Marketplace listings are not available yet</p><p className="mt-1 text-sm text-muted-foreground">The catalogue will appear after its database setup is deployed.</p></CardContent></Card> :
           filtered.length === 0 ? <Card><CardContent className="py-12 text-center"><Store className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="font-medium">No listings found</p><p className="mt-1 text-sm text-muted-foreground">Try another search or check back soon.</p></CardContent></Card> :
