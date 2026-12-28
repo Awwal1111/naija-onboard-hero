@@ -31,7 +31,7 @@ BEGIN
     'public.accept_goods_order(uuid)',
     'public.dispatch_goods_order(uuid,text,text,jsonb)',
     'public.mark_goods_order_delivered(uuid,jsonb)',
-    'public.confirm_goods_order_receipt(uuid)',
+    'public.confirm_goods_order_receipt(uuid,jsonb)',
     'public.open_goods_dispute(uuid,text,text,jsonb)',
     'public.admin_resolve_goods_dispute(uuid,text,text)'
   ] LOOP
