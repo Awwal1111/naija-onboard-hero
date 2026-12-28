@@ -46,6 +46,7 @@ import { Briefcase as BriefcaseIcon } from 'lucide-react'
 import { AdminJobModeration } from '@/components/admin/AdminJobModeration'
 import { AdminQuickJobPoster } from '@/components/admin/AdminQuickJobPoster'
 import { AdminCourseModeration } from '@/components/admin/AdminCourseModeration'
+import { AdminGoodsModeration } from '@/components/admin/AdminGoodsModeration'
 import { AdminPartnersSection } from '@/components/admin/AdminPartnersSection'
 
 
@@ -1389,6 +1390,10 @@ const EnhancedAdminDashboard = () => {
                     <BookOpen className="h-4 w-4 mr-2" />
                     Courses
                   </TabsTrigger>
+                  <TabsTrigger value="goods">
+                    <Package className="h-4 w-4 mr-2" />
+                    Physical Goods
+                  </TabsTrigger>
                 </TabsList>
               </div>
 
@@ -1438,6 +1443,10 @@ const EnhancedAdminDashboard = () => {
                     <DigitalProductsSection />
                   </CardContent>
                 </Card>
+              </TabsContent>
+
+              <TabsContent value="goods" className="mt-0">
+                <AdminGoodsModeration />
               </TabsContent>
 
               <TabsContent value="courses" className="mt-0 space-y-6">

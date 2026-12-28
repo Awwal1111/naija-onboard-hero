@@ -56,3 +56,17 @@ jobs:
           -f supabase/tests/course_class_security_setup.sql \
           -f supabase/migrations/20261228060000_public_course_and_expert_class_access.sql \
           -f supabase/tests/course_class_security_assertions.sql
+
+    - name: Test physical goods marketplace migrations in disposable PostgreSQL
+      env:
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/naija_test
+      run: |
+        psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE goods_marketplace_test"
+        GOODS_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/goods_marketplace_test
+        psql "$GOODS_DATABASE_URL" -v ON_ERROR_STOP=1 \
+          -f supabase/tests/goods_marketplace_setup.sql \
+          -f supabase/migrations/20261228090000_goods_marketplace_foundation.sql \
+          -f supabase/migrations/20261228100000_goods_nc_usdt_currency_support.sql \
+          -f supabase/migrations/20261228113000_goods_order_workflow_rpcs.sql \
+          -f supabase/tests/goods_marketplace_security_contract.sql \
+          -f supabase/tests/goods_marketplace_lifecycle_assertions.sql
