@@ -29,6 +29,9 @@ Allow: /install
 Allow: /login
 Allow: /signup
 
+Allow: /courses$
+Allow: /expert-class$
+
 # ===========================================
 # PUBLIC SEO-OPTIMIZED CONTENT PAGES
 # These use /p/ prefix for clean indexing - NO AUTH REQUIRED
@@ -101,13 +104,12 @@ Disallow: /post-job
 Disallow: /activity-log
 Disallow: /expert-application
 Disallow: /expert-verification
-Disallow: /expert-class
+Disallow: /expert-class/
 Disallow: /groups/
 Disallow: /call-history
 Disallow: /search
 Disallow: /leaderboard
 Disallow: /digital-products
-Disallow: /courses
 Disallow: /courses/
 Disallow: /products/
 Disallow: /jobs-enhanced
@@ -174,13 +176,12 @@ Disallow: /post-job
 Disallow: /activity-log
 Disallow: /expert-application
 Disallow: /expert-verification
-Disallow: /expert-class
+Disallow: /expert-class/
 Disallow: /groups/
 Disallow: /call-history
 Disallow: /search
 Disallow: /leaderboard
 Disallow: /digital-products
-Disallow: /courses
 Disallow: /courses/
 Disallow: /products/
 Disallow: /jobs-enhanced
