@@ -80,7 +80,7 @@ export default function ExpertClassLanding() {
               <p className="mt-4 max-w-2xl text-muted-foreground">Find practical live and upcoming sessions hosted by experts. Sign in to join a class or manage the sessions you teach.</p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Button asChild><Link to="/signup">Join NaijaLancers <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
-                <Button asChild variant="outline"><Link to="/login">Expert sign in</Link></Button>
+                <Button asChild variant="outline"><Link to="/expert-class/manage">Teach or manage classes</Link></Button>
               </div>
             </div>
           </div>
