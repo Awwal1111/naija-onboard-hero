@@ -17,7 +17,7 @@ Use the existing Supabase Auth user identity and `profiles` seller identity. Do 
 
 - Additive schema for physical-goods listings, orders, immutable order-item snapshots, delivery records, disputes and a private goods escrow ledger.
 - Public browsing is limited to active, moderation-approved listings.
-- Sellers can create their own draft listings and update their own listings.
+- Sellers can create and delete their own draft listings. Listing edits and publishing require a trusted moderation-aware RPC in the next implementation stage.
 - Orders, order items, delivery records and disputes are readable only by the buyer/seller participants.
 - No API role can directly insert/update/delete financial or order lifecycle rows.
 - Existing gig and digital-product tables/functions are not altered.
@@ -56,6 +56,7 @@ The goods checkout must use the existing SafePay funding and wallet infrastructu
 
 - Anonymous users can read only approved active listings.
 - A seller cannot read or mutate another seller's drafts or listings.
+- Sellers cannot directly change listing status or moderation status; publishing/moderation is server-controlled.
 - A user cannot read another user's orders, order items, delivery records or disputes.
 - API roles cannot directly create orders, alter order states, write delivery evidence, settle/refund, or access private escrow rows.
 - Two buyers racing for the last unit cannot both purchase it.
