@@ -108,6 +108,7 @@ DECLARE
   v_order public.goods_orders%ROWTYPE;
   v_funding jsonb;
   v_safepay_id uuid;
+  v_funding_wallet_tx_id uuid;
   v_pin_hash text;
   v_attempts public.withdrawal_pin_attempts%ROWTYPE;
   v_profile public.profiles%ROWTYPE;
@@ -178,6 +179,18 @@ BEGIN
     RAISE EXCEPTION '%',COALESCE(v_funding->>'error','NC funding failed') USING ERRCODE='23514';
   END IF;
   v_safepay_id := (v_funding->>'safepay_id')::uuid;
+
+  SELECT id INTO v_funding_wallet_tx_id
+  FROM public.wallet_transactions
+  WHERE safepay_id=v_safepay_id AND user_id=v_buyer AND kind='escrow_hold'
+  ORDER BY created_at DESC LIMIT 1;
+  IF v_funding_wallet_tx_id IS NULL THEN
+    RAISE EXCEPTION 'NC funding ledger record missing; manual review required' USING ERRCODE='23514';
+  END IF;
+  UPDATE public.wallet_transactions
+  SET currency='NC',reference='Goods order NC funds locked',
+      metadata=COALESCE(metadata,'{}'::jsonb) || jsonb_build_object('goods_order_id',p_order_id,'currency','NC')
+  WHERE id=v_funding_wallet_tx_id;
 
   INSERT INTO private.goods_order_escrow_holds(
     order_id,safepay_id,buyer_id,seller_id,amount,remaining_amount,currency,state
@@ -383,6 +396,15 @@ BEGIN
   END IF;
 
   PERFORM public.release_safepay_funds(v_hold.safepay_id);
+  UPDATE public.wallet_transactions
+  SET currency='NC',reference='Goods order NC payment released',
+      metadata=COALESCE(metadata,'{}'::jsonb) || jsonb_build_object('goods_order_id',p_order_id,'currency','NC')
+  WHERE id=(
+    SELECT id FROM public.wallet_transactions
+    WHERE safepay_id=v_hold.safepay_id AND user_id=v_order.seller_id
+      AND kind='payment_received'
+    ORDER BY created_at DESC LIMIT 1
+  );
 
   UPDATE private.goods_order_escrow_holds
   SET state='released',remaining_amount=0,updated_at=now()
@@ -462,7 +484,7 @@ BEGIN
   IF auth.uid() IS NULL OR NOT public.is_admin_user() THEN
     RAISE EXCEPTION 'Admin access required' USING ERRCODE='42501';
   END IF;
-  IF p_resolution NOT IN ('release_to_seller','refund_to_buyer') THEN
+  IF p_resolution IS NULL OR p_resolution NOT IN ('release_to_seller','refund_to_buyer') THEN
     RAISE EXCEPTION 'Invalid dispute resolution' USING ERRCODE='22023';
   END IF;
   IF p_admin_response IS NOT NULL AND char_length(p_admin_response)>5000 THEN
@@ -510,8 +532,8 @@ BEGIN
         updated_at=now()
     WHERE user_id=v_order.seller_id;
     IF NOT FOUND THEN RAISE EXCEPTION 'Seller profile missing' USING ERRCODE='23514'; END IF;
-    INSERT INTO public.wallet_transactions(user_id,safepay_id,kind,amount,status,reference)
-    VALUES(v_order.seller_id,v_tx.id,'payment_received',v_tx.amount,'completed',
+    INSERT INTO public.wallet_transactions(user_id,safepay_id,kind,amount,currency,status,reference)
+    VALUES(v_order.seller_id,v_tx.id,'payment_received',v_tx.amount,'NC','completed',
       'Goods dispute resolved - released to seller');
     UPDATE public.safepay_transactions
     SET status='released',released_at=now(),admin_ruling='release_seller',updated_at=now()
@@ -532,8 +554,8 @@ BEGIN
         updated_at=now()
     WHERE user_id=v_order.buyer_id;
     IF NOT FOUND THEN RAISE EXCEPTION 'Buyer profile missing' USING ERRCODE='23514'; END IF;
-    INSERT INTO public.wallet_transactions(user_id,safepay_id,kind,amount,status,reference)
-    VALUES(v_order.buyer_id,v_tx.id,'refund',v_tx.amount,'completed',
+    INSERT INTO public.wallet_transactions(user_id,safepay_id,kind,amount,currency,status,reference)
+    VALUES(v_order.buyer_id,v_tx.id,'refund',v_tx.amount,'NC','completed',
       'Goods dispute resolved - refunded to buyer');
     UPDATE public.safepay_transactions
     SET status='cancelled',cancelled_at=now(),admin_ruling='refund_buyer',updated_at=now()
