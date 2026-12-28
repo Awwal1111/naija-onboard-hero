@@ -96,19 +96,32 @@ async function loadJobs(db: any): Promise<Job[]> {
 }
 
 async function loadProfiles(db: any, ids?: string[]): Promise<Profile[]> {
-  let query = db.from('profiles')
-    .select('user_id,profession,bio,state_name,lga_name,country_code,user_mode')
-    .in('user_mode',['freelancer','both']).limit(1000)
-  if (ids?.length) query = query.in('user_id', ids)
-  const { data, error } = await query
-  if (error) throw error
-  const profiles: Profile[] = data ?? []
+  const profiles: Profile[] = []
+  if (ids?.length) {
+    const { data, error } = await db.from('profiles')
+      .select('user_id,profession,bio,state_name,lga_name,country_code,user_mode')
+      .in('user_mode',['freelancer','both']).in('user_id',ids)
+    if (error) throw error
+    profiles.push(...(data ?? []))
+  } else {
+    for (let from = 0; ; from += 500) {
+      const { data, error } = await db.from('profiles')
+        .select('user_id,profession,bio,state_name,lga_name,country_code,user_mode')
+        .in('user_mode',['freelancer','both']).order('user_id').range(from,from+499)
+      if (error) throw error
+      profiles.push(...(data ?? []))
+      if (!data || data.length < 500) break
+    }
+  }
   if (!profiles.length) return profiles
-  const skills = await db.from('skills').select('user_id,skill_name').in('user_id', profiles.map(p=>p.user_id))
-  if (skills.error) throw skills.error
-  const byUser = new Map<string,string[]>()
-  for (const row of skills.data ?? []) byUser.set(row.user_id,[...(byUser.get(row.user_id) ?? []),row.skill_name])
-  for (const p of profiles) p.skills = byUser.get(p.user_id) ?? []
+  for (let from = 0; from < profiles.length; from += 500) {
+    const batch = profiles.slice(from,from+500)
+    const skills = await db.from('skills').select('user_id,skill_name').in('user_id',batch.map(p=>p.user_id))
+    if (skills.error) throw skills.error
+    const byUser = new Map<string,string[]>()
+    for (const row of skills.data ?? []) byUser.set(row.user_id,[...(byUser.get(row.user_id) ?? []),row.skill_name])
+    for (const p of batch) p.skills = byUser.get(p.user_id) ?? []
+  }
   return profiles
 }
 
