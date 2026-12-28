@@ -125,6 +125,7 @@ CREATE TABLE IF NOT EXISTS public.goods_deliveries (
   carrier text CHECK (carrier IS NULL OR char_length(carrier) <= 100),
   tracking_reference text CHECK (tracking_reference IS NULL OR char_length(tracking_reference) <= 160),
   dispatch_evidence jsonb NOT NULL DEFAULT '{}'::jsonb,
+  delivery_evidence jsonb NOT NULL DEFAULT '{}'::jsonb,
   receipt_evidence jsonb NOT NULL DEFAULT '{}'::jsonb,
   dispatched_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
   received_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
