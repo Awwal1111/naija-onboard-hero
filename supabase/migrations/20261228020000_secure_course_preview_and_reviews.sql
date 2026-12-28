@@ -249,3 +249,146 @@ SET
     SELECT count(*)::integer
     FROM public.course_reviews r WHERE r.course_id = c.id
   );
+
+
+-- The preview percentage must be calculated on the server, not trusted from
+-- the browser. Remove direct seller writes and expose one validated RPC.
+DROP POLICY IF EXISTS "Course owners can add lesson content" ON public.course_lesson_content;
+DROP POLICY IF EXISTS "Course owners can update lesson content" ON public.course_lesson_content;
+DROP POLICY IF EXISTS "Course owners can delete lesson content" ON public.course_lesson_content;
+REVOKE INSERT, UPDATE, DELETE ON public.course_lesson_content FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.save_course_lessons(
+  p_course_id uuid,
+  p_lessons jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_owner uuid;
+  v_total integer;
+  v_preview_count integer;
+  v_public_preview jsonb;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required';
+  END IF;
+
+  IF p_lessons IS NULL OR jsonb_typeof(p_lessons) <> 'array' THEN
+    RAISE EXCEPTION 'Lessons must be supplied as an array';
+  END IF;
+
+  v_total := jsonb_array_length(p_lessons);
+  IF v_total < 1 OR v_total > 100 THEN
+    RAISE EXCEPTION 'A course must contain between 1 and 100 lessons';
+  END IF;
+
+  SELECT c.user_id INTO v_owner
+  FROM public.courses c
+  WHERE c.id = p_course_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Course not found';
+  END IF;
+
+  IF v_owner <> auth.uid() AND NOT public.has_admin_access() THEN
+    RAISE EXCEPTION 'Only the course owner can add lessons';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.course_lesson_content l
+    WHERE l.course_id = p_course_id
+  ) THEN
+    RAISE EXCEPTION 'Course lessons have already been saved';
+  END IF;
+
+  -- One lesson cannot be split into a meaningful 30% preview, so it stays locked.
+  v_preview_count := CASE
+    WHEN v_total > 1 THEN GREATEST(1, CEIL(v_total * 0.30)::integer)
+    ELSE 0
+  END;
+
+  INSERT INTO public.course_lesson_content(
+    course_id, lesson_index, lesson_data, is_preview
+  )
+  SELECT
+    p_course_id,
+    item.ordinality::integer - 1,
+    item.lesson_data,
+    item.ordinality <= v_preview_count
+  FROM jsonb_array_elements(p_lessons) WITH ORDINALITY AS item(lesson_data, ordinality);
+
+  IF v_preview_count > 0 THEN
+    SELECT jsonb_agg(l.lesson_data ORDER BY l.lesson_index)
+    INTO v_public_preview
+    FROM public.course_lesson_content l
+    WHERE l.course_id = p_course_id AND l.is_preview;
+  ELSE
+    v_public_preview := '[{"title":"Preview available after enrollment","preview_unavailable":true}]'::jsonb;
+  END IF;
+
+  UPDATE public.courses
+  SET course_urls = COALESCE(v_public_preview, '[]'::jsonb)
+  WHERE id = p_course_id;
+
+  RETURN jsonb_build_object(
+    'course_id', p_course_id,
+    'lesson_count', v_total,
+    'preview_count', v_preview_count
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.save_course_lessons(uuid, jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.save_course_lessons(uuid, jsonb) TO authenticated;
+
+-- Prevent direct course-row writes from putting the full paid lesson list back
+-- into the publicly readable course_urls column.
+CREATE OR REPLACE FUNCTION public.guard_course_public_preview()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_expected jsonb;
+  v_has_lessons boolean;
+BEGIN
+  IF auth.uid() IS NOT NULL
+     AND NEW.user_id = auth.uid()
+     AND NOT public.has_admin_access() THEN
+    IF TG_OP = 'INSERT' THEN
+      NEW.course_urls := '[]'::jsonb;
+    ELSIF NEW.course_urls IS DISTINCT FROM OLD.course_urls THEN
+      SELECT EXISTS (
+        SELECT 1 FROM public.course_lesson_content l
+        WHERE l.course_id = NEW.id
+      ) INTO v_has_lessons;
+
+      SELECT COALESCE(jsonb_agg(l.lesson_data ORDER BY l.lesson_index), '[]'::jsonb)
+      INTO v_expected
+      FROM public.course_lesson_content l
+      WHERE l.course_id = NEW.id AND l.is_preview;
+
+      IF v_has_lessons AND v_expected = '[]'::jsonb THEN
+        v_expected := '[{"title":"Preview available after enrollment","preview_unavailable":true}]'::jsonb;
+      END IF;
+
+      IF NEW.course_urls IS DISTINCT FROM COALESCE(v_expected, '[]'::jsonb) THEN
+        RAISE EXCEPTION 'Course lesson URLs must be saved through the secure lesson workflow';
+      END IF;
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS guard_course_public_preview_trigger ON public.courses;
+CREATE TRIGGER guard_course_public_preview_trigger
+BEFORE INSERT OR UPDATE OF course_urls ON public.courses
+FOR EACH ROW EXECUTE FUNCTION public.guard_course_public_preview();
