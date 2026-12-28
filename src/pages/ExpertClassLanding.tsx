@@ -9,6 +9,7 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
 
 type PublicClass = {
   id: string;
@@ -28,6 +29,7 @@ type PublicClass = {
 
 export default function ExpertClassLanding() {
   const [search, setSearch] = useState('');
+  const { user } = useAuth();
   const { data: classes = [], isLoading, isError } = useQuery({
     queryKey: ['public-expert-class-listing'],
     queryFn: async () => {
@@ -96,7 +98,7 @@ export default function ExpertClassLanding() {
                   <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">{item.scheduled_start && <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{new Date(item.scheduled_start).toLocaleString()}</span>}{item.duration_minutes && <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{item.duration_minutes} min</span>}<span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{item.current_participants || 0}/{item.max_participants || '—'}</span></div>
                   <p className="font-semibold text-primary">{item.is_free ? 'Free' : `₦${Number(item.price || 0).toLocaleString()}`}</p>
                 </CardContent>
-                <CardFooter><Button asChild className="w-full"><Link to="/login">Sign in to join <ArrowRight className="ml-2 h-4 w-4" /></Link></Button></CardFooter>
+                <CardFooter><Button asChild className="w-full"><Link to={user ? `/expert-class/room/${item.id}` : "/login"}>{user ? "Join class" : "Sign in to join"} <ArrowRight className="ml-2 h-4 w-4" /></Link></Button></CardFooter>
               </Card>)}
             </div>}
         </section>
