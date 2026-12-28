@@ -144,7 +144,7 @@ export default function MarketplaceManage() {
         <Link to="/marketplace" className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Back to marketplace</Link>
         <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div><Badge variant="secondary" className="mb-2">Seller workspace</Badge><h1 className="text-3xl font-bold">Manage your listings</h1><p className="mt-2 text-muted-foreground">Add products, update stock and track moderation status. New or edited listings return to draft review.</p></div>
-          <Button onClick={() => { setEditingId(null); setForm(emptyForm); setFormOpen(value => !value); }}><PackagePlus className="mr-2 h-4 w-4" /> Add a product</Button>
+          <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/marketplace/orders">Orders</Link></Button><Button onClick={() => { setEditingId(null); setForm(emptyForm); setFormOpen(value => !value); }}><PackagePlus className="mr-2 h-4 w-4" /> Add a product</Button></div>
         </div>
         {formOpen && <Card className="mb-7"><CardHeader><CardTitle>{editingId ? "Edit product" : "New product listing"}</CardTitle><p className="text-sm text-muted-foreground">All marketplace prices are whole-unit NC. This is not a naira or USDT amount.</p></CardHeader>
           <CardContent><form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
