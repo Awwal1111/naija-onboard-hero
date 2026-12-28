@@ -16,6 +16,7 @@ describe('validateUserProfileUpdates', () => {
       facebook_url: 'https://facebook.com/example',
       google_meet_link: 'https://meet.google.com/example',
       sms_job_alerts: true,
+      open_to_work: true,
       profile_picture_url: 'https://example.com/avatar.png',
       user_mode: 'both',
       onboarding_completed: true,
