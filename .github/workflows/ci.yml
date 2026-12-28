@@ -47,3 +47,15 @@ jobs:
         DATABASE_URL: postgresql://postgres:postgres@localhost:5432/naija_test
       run: |
         psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/promotion_targeting_setup.sql -f supabase/pending/20261222_promotion_targeting_atomic_delivery.sql -f supabase/migrations/20261223010715_add_job_post_boost.sql -f supabase/tests/promotion_targeting_assertions.sql -f supabase/tests/job_post_boost_assertions.sql
+    - name: Test physical goods marketplace migrations in disposable PostgreSQL
+      env:
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/naija_test
+      run: |
+        psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE goods_marketplace_test"
+        GOODS_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/goods_marketplace_test
+        psql "$GOODS_DATABASE_URL" -v ON_ERROR_STOP=1 \
+          -f supabase/tests/goods_marketplace_setup.sql \
+          -f supabase/migrations/20261228090000_goods_marketplace_foundation.sql \
+          -f supabase/migrations/20261228100000_goods_nc_usdt_currency_support.sql \
+          -f supabase/migrations/20261228113000_goods_order_workflow_rpcs.sql \
+          -f supabase/tests/goods_marketplace_security_contract.sql
