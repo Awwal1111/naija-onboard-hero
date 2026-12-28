@@ -51,7 +51,7 @@ export default function ExpertClassLanding() {
     const term = search.trim().toLowerCase();
     if (!term) return classes;
     return classes.filter((item) =>
-      [item.title, item.description, item.category, item.expert?.full_name]
+      [item.title, item.description, item.category]
         .some((value) => value?.toLowerCase().includes(term))
     );
   }, [classes, search]);
