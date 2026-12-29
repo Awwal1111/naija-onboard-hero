@@ -106,11 +106,6 @@ export default function PublicExpert() {
     ? expert.bio.trim()
     : `View ${expert.full_name}'s ${profession} profile, skills and services on NaijaLancers, a freelance marketplace for Nigerian talent.`
   ).replace(/\s+/g, ' ').slice(0, 155);
-  const isIndexableExpert = Boolean(
-    expert.profession?.trim() &&
-    ((expert.bio?.trim().length || 0) >= 60 || expert.profile_picture_url?.trim())
-  );
-
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -136,7 +131,6 @@ export default function PublicExpert() {
       <Helmet>
         <title>{expert.full_name} - {profession} | NaijaLancers Expert</title>
         <meta name="description" content={profileDescription} />
-        {!isIndexableExpert && <meta name="robots" content="noindex,follow" />}
         <link rel="canonical" href={canonicalUrl} />
         
         {/* OpenGraph tags */}
