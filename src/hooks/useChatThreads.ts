@@ -38,7 +38,7 @@ export const useChatThreads = () => {
       const otherIds = Array.from(new Set(chatRows.map((c) => (c.user1_id === uid ? c.user2_id : c.user1_id))))
 
       const [profilesRes, messagesRes, unreadRes] = await Promise.all([
-        supabase.from('profiles').select('user_id, full_name, profile_picture_url').in('user_id', otherIds),
+        supabase.from('profiles').select('user_id, full_name, username, profile_picture_url').in('user_id', otherIds),
         supabase
           .from('messages')
           .select('chat_id, content, created_at')
@@ -64,7 +64,7 @@ export const useChatThreads = () => {
           return {
             id: c.id,
             otherUserId: otherId,
-            name: p?.full_name ?? 'Unknown User',
+            name: p?.full_name?.trim() || p?.username?.trim() || 'NaijaLancers Member',
             avatar: p?.profile_picture_url ?? null,
             lastMessage: last.get(c.id) ?? '',
             at: c.updated_at,
