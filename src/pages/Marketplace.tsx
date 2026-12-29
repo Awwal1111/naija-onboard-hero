@@ -108,7 +108,7 @@ export default function Marketplace() {
                   <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{item.location_text}</p>
                   <p className="text-xs text-muted-foreground">{item.quantity} available · {item.accepts_pickup ? "Pickup" : ""}{item.accepts_pickup && item.offers_delivery ? " · " : ""}{item.offers_delivery ? "Delivery" : ""}</p>
                 </CardContent>
-                <CardFooter className="p-4 pt-1"><Button className="w-full" variant="outline" onClick={() => setSelected(item)}>View item</Button></CardFooter>
+                <CardFooter className="p-4 pt-1"><Button className="w-full" variant="outline" onClick={() => { setSelected(item); setCheckoutQuantity("1"); setFulfilmentMethod(item.accepts_pickup ? "pickup" : "delivery"); setDeliveryAddress(""); setBuyerNote(""); setTransactionPin(""); }}>View item</Button></CardFooter>
               </Card>
             ))}
           </div>}
