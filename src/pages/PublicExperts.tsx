@@ -235,7 +235,7 @@ const PublicExperts = () => {
                 <p className="text-muted-foreground max-w-2xl mx-auto mb-5">
                   {experts?.length
                     ? 'Try another professional category to see the public profiles available there.'
-                    : 'Professionals choose whether their profile can appear in this public directory. While more experts make their profiles public, you can explore published freelance services, post a project, or create your professional profile on NaijaLancers.'}
+                    : 'Explore the expert directory as more professionals complete their public profiles. You can also browse published freelance services or post a project on NaijaLancers.'}
                 </p>
                 <div className="flex flex-wrap justify-center gap-3">
                   <BrandButton asChild size="sm">
