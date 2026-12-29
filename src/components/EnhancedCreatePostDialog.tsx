@@ -225,7 +225,7 @@ ${jobData.skills.length > 0 ? `🎯 Skills: ${jobData.skills.join(', ')}` : ''}`
               </AvatarFallback>
             </Avatar>
             <div>
-              <p className="font-semibold">{userProfile?.full_name || 'User'}</p>
+              <p className="font-semibold">{userProfile?.full_name?.trim() || (userProfile as any)?.username?.trim() || 'NaijaLancers Member'}</p>
               {userProfile?.profession && (
                 <p className="text-sm text-text-secondary">{userProfile.profession}</p>
               )}

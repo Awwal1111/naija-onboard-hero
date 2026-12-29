@@ -431,7 +431,7 @@ const StoriesSection: React.FC<StoriesSectionProps> = ({
                   )}
                 </button>
                 <span className="text-xs font-medium text-foreground truncate max-w-[80px]">
-                  {story.profiles?.full_name || 'User'}
+                  {story.profiles?.full_name?.trim() || story.profiles?.username?.trim() || 'NaijaLancers Member'}
                 </span>
               </div>
             ))}
@@ -482,7 +482,7 @@ const StoriesSection: React.FC<StoriesSectionProps> = ({
                     </AvatarFallback>
                   </Avatar>
                   <span className="text-white text-sm font-medium">
-                    {viewingStory.profiles?.full_name || 'Anonymous'}
+                    {viewingStory.profiles?.full_name?.trim() || viewingStory.profiles?.username?.trim() || 'NaijaLancers Member'}
                   </span>
                   <span className="text-white/70 text-xs">
                     {new Date(viewingStory.created_at).toLocaleTimeString()}
@@ -636,7 +636,7 @@ const StoriesSection: React.FC<StoriesSectionProps> = ({
                                 </Avatar>
                                 <div className="flex-1 text-left">
                                   <p className="text-white text-sm font-medium">
-                                    {viewer.profiles?.full_name || 'Anonymous'}
+                                    {viewer.profiles?.full_name?.trim() || viewer.profiles?.username?.trim() || 'NaijaLancers Member'}
                                   </p>
                                   {viewer.profiles?.profession && (
                                     <p className="text-white/60 text-xs">

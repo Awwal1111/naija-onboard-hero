@@ -234,7 +234,7 @@ const Dashboard = () => {
             </Button>
             <div>
               <h1 className="text-lg font-bold">{t('dashboard.title')}</h1>
-              <p className="text-xs text-muted-foreground">{t('dashboard.welcome')}, {profile?.full_name?.split(' ')[0] || 'User'}</p>
+              <p className="text-xs text-muted-foreground">{t('dashboard.welcome')}, {(profile?.full_name?.trim() || (profile as any)?.username?.trim() || 'NaijaLancers Member').split(' ')[0]}</p>
             </div>
           </div>
           <Button variant="outline" size="sm" onClick={() => navigate('/settings')}>

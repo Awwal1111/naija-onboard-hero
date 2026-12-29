@@ -222,7 +222,7 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
                         className="font-semibold text-sm text-text-primary cursor-pointer hover:text-primary transition-colors"
                         onClick={() => setProfilePreview({ isOpen: true, userId: comment.user_id })}
                       >
-                        {comment.profiles?.full_name || 'Anonymous'}
+                        {comment.profiles?.full_name?.trim() || comment.profiles?.username?.trim() || 'NaijaLancers Member'}
                       </span>
                       <span className="text-xs text-text-secondary">
                         {formatTimeAgo(comment.created_at)}
@@ -327,7 +327,7 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
                         <div className="bg-muted rounded-xl px-3 py-2">
                           <div className="flex items-center gap-2 mb-1">
                             <span className="font-semibold text-xs text-text-primary">
-                              {reply.profiles?.full_name || 'Anonymous'}
+                              {reply.profiles?.full_name?.trim() || reply.profiles?.username?.trim() || 'NaijaLancers Member'}
                             </span>
                             <span className="text-xs text-text-secondary">
                               {formatTimeAgo(reply.created_at)}

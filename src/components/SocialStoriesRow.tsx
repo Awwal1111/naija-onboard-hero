@@ -96,7 +96,7 @@ const SocialStoriesRow: React.FC<SocialStoriesRowProps> = ({
                   "text-xs font-medium max-w-16 truncate",
                   story.viewed ? "text-muted-foreground" : "text-foreground"
                 )}>
-                  {story.profiles?.full_name?.split(' ')[0] || 'User'}
+                  {(story.profiles?.full_name?.trim() || story.profiles?.username?.trim() || 'NaijaLancers Member').split(' ')[0]}
                 </span>
               </button>
             ))}

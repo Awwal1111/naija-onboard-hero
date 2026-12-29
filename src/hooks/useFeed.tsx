@@ -86,6 +86,7 @@ export const useFeed = () => {
           profiles:user_id (
             user_id,
             full_name,
+            username,
             profession,
             profile_picture_url,
             is_expert
@@ -150,7 +151,7 @@ export const useFeed = () => {
       // Fetch profiles for all users
       const { data: profiles } = await supabase
         .from('profiles')
-        .select('user_id, full_name, profile_picture_url')
+        .select('user_id, full_name, username, profile_picture_url')
         .in('user_id', userIds)
 
       const profilesMap = new Map(profiles?.map(p => [p.user_id, p]) || [])

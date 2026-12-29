@@ -58,12 +58,12 @@ const GlobalCallManagerInternal = () => {
     if (callState.remoteUserId) {
       supabase
         .from('profiles')
-        .select('full_name, profile_picture_url')
+        .select('full_name, username, profile_picture_url')
         .eq('user_id', callState.remoteUserId)
         .single()
         .then(({ data }) => {
           if (data) {
-            setRemoteUserName(data.full_name || 'User')
+            setRemoteUserName(data.full_name?.trim() || data.username?.trim() || 'NaijaLancers Member')
             setRemoteUserAvatar(data.profile_picture_url || undefined)
           }
         })

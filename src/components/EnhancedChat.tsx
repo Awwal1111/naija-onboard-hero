@@ -419,7 +419,7 @@ const EnhancedChat = () => {
         isMuted={isMuted}
         isVideoOff={isVideoOff}
         isScreenSharing={isScreenSharing}
-        remoteUserName={otherUser?.full_name || 'User'}
+        remoteUserName={otherUser?.full_name?.trim() || (otherUser as any)?.username?.trim() || 'NaijaLancers Member'}
         remoteUserAvatar={otherUser?.profile_picture_url}
         onEndCall={endCall}
         onToggleMute={toggleMute}
@@ -446,7 +446,7 @@ const EnhancedChat = () => {
           
           <div className="flex-1 min-w-0">
             <h1 className="font-semibold text-text-primary truncate">
-              {otherUser?.full_name || 'User'}
+              {otherUser?.full_name?.trim() || (otherUser as any)?.username?.trim() || 'NaijaLancers Member'}
             </h1>
           </div>
         </header>
@@ -482,7 +482,7 @@ const EnhancedChat = () => {
         
         <div className="flex-1 min-w-0">
           <h1 className="font-semibold text-text-primary truncate">
-            {otherUser?.full_name || 'Loading...'}
+            {otherUser?.full_name?.trim() || (otherUser as any)?.username?.trim() || 'NaijaLancers Member'}
           </h1>
           <p className="text-sm text-primary">Online</p>
         </div>
@@ -521,7 +521,7 @@ const EnhancedChat = () => {
         {isOtherTyping && (
           <div className="flex items-start mb-4">
             <div className="bg-muted px-4 py-2 rounded-2xl">
-              <TypingIndicator userName={otherUser?.full_name?.split(' ')[0]} />
+              <TypingIndicator userName={(otherUser?.full_name?.trim() || (otherUser as any)?.username?.trim() || 'NaijaLancers Member').split(' ')[0]} />
             </div>
           </div>
         )}

@@ -206,7 +206,7 @@ const SocialPostCard: React.FC<SocialPostCardProps> = ({
                 onClick={() => onProfileClick?.(post.user_id)}
                 className="font-semibold text-foreground text-sm hover:opacity-70 transition-opacity"
               >
-                {post.profiles?.full_name || 'User'}
+                {post.profiles?.full_name?.trim() || post.profiles?.username?.trim() || 'NaijaLancers Member'}
               </button>
               {getUserBadges()}
             </div>

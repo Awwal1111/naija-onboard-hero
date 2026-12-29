@@ -62,7 +62,7 @@ export const useJobs = () => {
         (data || []).map(async (job) => {
           const { data: profile } = await supabase
             .from('profiles')
-            .select('full_name, profile_picture_url, profession')
+            .select('full_name, username, profile_picture_url, profession')
             .eq('user_id', job.user_id)
             .maybeSingle()
 
@@ -198,7 +198,7 @@ export const useJobs = () => {
         (data || []).map(async (app) => {
           const { data: profile } = await supabase
             .from('profiles')
-            .select('full_name, profile_picture_url, profession')
+            .select('full_name, username, profile_picture_url, profession')
             .eq('user_id', app.applicant_id)
             .maybeSingle()
 
