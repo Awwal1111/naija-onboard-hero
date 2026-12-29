@@ -99,8 +99,12 @@ export default function PublicExpert() {
     );
   }
 
-  const profileSlug = expert.username || expert.user_id;
-  const canonicalUrl = `https://naijalancers.name.ng/p/expert/${encodeURIComponent(profileSlug)}`;
+  // Keep UUIDs as internal identifiers only. Public expert URLs use the member's
+  // username, and legacy UUID links are redirected to that readable URL.
+  if (expert.username && slug !== expert.username) {
+    return <Navigate to={`/p/expert/${encodeURIComponent(expert.username)}`} replace />;
+  }
+  const canonicalUrl = `https://naijalancers.name.ng/p/expert/${encodeURIComponent(expert.username || slug || '')}`;
   const profession = expert.profession?.trim() || 'Freelancer';
   const profileDescription = (expert.bio?.trim()
     ? expert.bio.trim()
