@@ -46,6 +46,7 @@ export interface Profile {
   whatsapp_number?: string | null
   facebook_url?: string | null
   username?: string | null
+  public_profile_enabled?: boolean
   business_name?: string | null
   google_meet_link?: string | null
   sms_job_alerts?: boolean
@@ -76,6 +77,7 @@ export interface UserEditableProfileUpdates {
   open_to_work?: boolean
   user_mode?: string | null
   onboarding_completed?: boolean
+  public_profile_enabled?: boolean
 }
 
 export interface ExpertRating {
