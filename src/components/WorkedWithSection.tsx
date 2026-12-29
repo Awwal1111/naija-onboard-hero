@@ -88,7 +88,7 @@ export const WorkedWithSection = ({ userId, isOwnProfile }: WorkedWithSectionPro
       <CardContent>
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {data.slice(0, 12).map((collab) => {
-            const name = collab.partner?.full_name || 'User'
+            const name = collab.partner?.full_name?.trim() || collab.partner?.username?.trim() || 'NaijaLancers Member'
             const initial = name.charAt(0).toUpperCase()
             return (
               <button
