@@ -57,7 +57,7 @@ export default function JobDetail() {
       // Fetch poster profile separately (no FK to public.profiles)
       const { data: poster } = await supabase
         .from("profiles")
-        .select("full_name, profile_picture_url")
+        .select("full_name, username, profile_picture_url")
         .eq("user_id", data.user_id)
         .maybeSingle();
 
@@ -252,7 +252,7 @@ export default function JobDetail() {
     doc.setFontSize(13);
     doc.text('Applicant', margin, y); y += 6;
     doc.setFontSize(11);
-    doc.text(`Name: ${app.applicant_profile?.full_name || 'Applicant'}`, margin, y); y += 6;
+    doc.text(`Name: ${app.applicant_profile?.full_name?.trim() || app.applicant_profile?.username?.trim() || 'NaijaLancers Member'}`, margin, y); y += 6;
     if (app.applicant_profile?.profession) { doc.text(`Profession: ${app.applicant_profile.profession}`, margin, y); y += 6; }
     doc.text(`Applied: ${format(new Date(app.created_at), 'PPp')}`, margin, y); y += 6;
     doc.text(`Status: ${app.status}`, margin, y); y += 8;
@@ -277,7 +277,7 @@ export default function JobDetail() {
         doc.text(`• ${u}`, margin + 4, y); y += 6;
       });
     }
-    const safeName = (app.applicant_profile?.full_name || 'applicant').replace(/[^a-z0-9]+/gi, '_');
+    const safeName = (app.applicant_profile?.full_name?.trim() || app.applicant_profile?.username?.trim() || 'naijalancers_member').replace(/[^a-z0-9]+/gi, '_');
     doc.save(`application_${safeName}.pdf`);
   };
 
