@@ -31,6 +31,15 @@ import { initiateContextualChat } from '@/lib/chatContext';
 import { EscrowProtectionCard } from '@/components/EscrowProtectionCard';
 import { DepositDialog } from '@/components/DepositDialog';
 
+const toSeoSlug = (value: string) => value
+  .normalize('NFKD')
+  .replace(/[\\u0300-\\u036f]/g, '')
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-+|-+$/g, '')
+  .slice(0, 80)
+  .replace(/-+$/g, '');
+
 export default function PublicGig() {
   const { gigId } = useParams<{ gigId: string }>();
   const navigate = useNavigate();
@@ -268,7 +277,7 @@ export default function PublicGig() {
   const sellerProfession = seller?.profession || 'Freelancer';
   const sellerSlug = seller?.username || gig.user_id;
   const sellerUrl = `https://naijalancers.name.ng/p/expert/${sellerSlug}`;
-  const canonicalUrl = `https://naijalancers.name.ng/p/gig/${gig.id}`;
+  const canonicalUrl = `https://naijalancers.name.ng/p/gig/${gig.id}/${toSeoSlug(gig.title)}-${toSeoSlug(seller?.username || 'freelancer')}`;
   const metaTitle = `${gig.title.trim().slice(0, 42).trim()} | NaijaLancers`;
   const metaDesc = `${gig.title} by ${sellerName}, ${sellerProfession}. Hire this Nigerian freelance service on NaijaLancers.`.replace(/\s+/g, ' ').slice(0, 155);
 
