@@ -46,6 +46,7 @@ export interface Profile {
   whatsapp_number?: string | null
   facebook_url?: string | null
   username?: string | null
+  public_profile_enabled?: boolean
   business_name?: string | null
   google_meet_link?: string | null
   sms_job_alerts?: boolean
@@ -76,6 +77,7 @@ export interface UserEditableProfileUpdates {
   open_to_work?: boolean
   user_mode?: string | null
   onboarding_completed?: boolean
+  public_profile_enabled?: boolean
 }
 
 export interface ExpertRating {
@@ -106,7 +108,7 @@ const profileCache = new Map<string, { data: Profile; ts: number }>()
 const profileRequests = new Map<string, Promise<Profile | null>>()
 const PROFILE_CACHE_TTL_MS = 5 * 60 * 1000 // 5 minutes
 
-const PROFILE_SELECT = 'id, user_id, full_name, profession, bio, profile_picture_url, phone_number, country_code, state_name, state_id, lga_name, area, is_expert, expert_verified_at, wallet_balance, balance_withdrawable, balance_non_withdrawable, connections_count, average_rating, rating_count, referral_code, email_verified, phone_verified, face_verified, created_at, updated_at, premium_expires_at, avg_response_time_seconds, account_type, user_mode, onboarding_completed, is_premium, verification_level, telegram_user_id, telegram_username, whatsapp_number, facebook_url, google_meet_link, sms_job_alerts, open_to_work, username, business_name'
+const PROFILE_SELECT = 'id, user_id, full_name, profession, bio, profile_picture_url, phone_number, country_code, state_name, state_id, lga_name, area, is_expert, expert_verified_at, wallet_balance, balance_withdrawable, balance_non_withdrawable, connections_count, average_rating, rating_count, referral_code, email_verified, phone_verified, face_verified, created_at, updated_at, premium_expires_at, avg_response_time_seconds, account_type, user_mode, onboarding_completed, is_premium, verification_level, telegram_user_id, telegram_username, whatsapp_number, facebook_url, google_meet_link, sms_job_alerts, open_to_work, username, business_name, public_profile_enabled'
 
 export const useProfile = () => {
   const { user } = useAuth()

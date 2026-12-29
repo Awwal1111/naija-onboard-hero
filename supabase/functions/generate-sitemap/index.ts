@@ -41,6 +41,7 @@ Deno.serve(async (req) => {
     fetchAllRows((from, to) => supabase.from("profiles")
       .select("user_id, username, full_name, profession, bio, profile_picture_url, updated_at")
       .eq("is_expert", true)
+      .eq("public_profile_enabled", true)
       .not("full_name", "is", null).neq("full_name", "")
       .not("profession", "is", null).neq("profession", "")
       .order("user_id").range(from, to)),
@@ -60,6 +61,7 @@ Deno.serve(async (req) => {
       .not("username", "is", null).not("username", "ilike", "user-%")
       .not("full_name", "is", null).neq("full_name", "")
       .eq("is_expert", false)
+      .eq("public_profile_enabled", true)
       .order("username").range(from, to)),
   ]);
 

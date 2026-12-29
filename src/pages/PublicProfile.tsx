@@ -17,7 +17,7 @@ export default function PublicProfile() {
     queryKey: ['public-profile-by-id', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_public_profile_by_id' as any, { _user_id: userId });
+      const { data, error } = await supabase.rpc('get_public_profile_by_id_for_seo' as any, { _user_id: userId });
       if (error) throw error;
       return data as any[];
     },

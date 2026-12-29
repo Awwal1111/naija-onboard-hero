@@ -68,7 +68,7 @@ const Settings = () => {
   const navigate = useNavigate()
   const { toast } = useToast()
   const { user } = useAuth()
-  const { profile } = useProfile()
+  const { profile, updateProfile } = useProfile()
   const { hasPin } = useUserSecrets()
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [notifications, setNotifications] = useState<NotificationPreferences>({
@@ -83,6 +83,8 @@ const Settings = () => {
   const [savingTelegram, setSavingTelegram] = useState(false)
   const [emailDigestFrequency, setEmailDigestFrequency] = useState<'daily' | 'weekly' | 'monthly' | 'never'>('weekly')
   const [phoneVerifyOpen, setPhoneVerifyOpen] = useState(false)
+  const [publicProfileEnabled, setPublicProfileEnabled] = useState(false)
+  const [savingPublicProfile, setSavingPublicProfile] = useState(false)
 
   useEffect(() => {
     if (!user) return
@@ -100,6 +102,7 @@ const Settings = () => {
   useEffect(() => {
     if (profile) {
       setEmailDigestFrequency((profile as any).email_digest_frequency || 'weekly')
+      setPublicProfileEnabled((profile as any).public_profile_enabled === true)
     }
   }, [profile])
 
@@ -535,16 +538,26 @@ const Settings = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="rounded-lg border p-3">
-                  <h4 className="font-medium">Profile visibility</h4>
-                  <p className="text-sm text-muted-foreground">Advanced public, registered-only, and private visibility controls are temporarily unavailable while server-side access rules are being completed. Your profile's visibility is not changed by this screen.</p>
-                </div>
-
-                <Separator />
-                
-                <div className="rounded-lg border p-3">
-                  <h4 className="font-medium">Search engine visibility</h4>
-                  <p className="text-sm text-muted-foreground">This control is temporarily unavailable because the database preference and public profile indexing rules are not yet implemented consistently. We will not show a switch that cannot be reliably enforced.</p>
+                <div className="rounded-lg border p-3 space-y-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <h4 className="font-medium">Public professional profile</h4>
+                      <p className="text-sm text-muted-foreground">Allow anyone to view your public NaijaLancers profile. Search engines may index it, helping clients discover your work.</p>
+                    </div>
+                    <Switch
+                      checked={publicProfileEnabled}
+                      disabled={savingPublicProfile}
+                      onCheckedChange={async (checked) => {
+                        const previous = publicProfileEnabled
+                        setPublicProfileEnabled(checked)
+                        setSavingPublicProfile(true)
+                        const result = await updateProfile({ public_profile_enabled: checked })
+                        if (!result.success) setPublicProfileEnabled(previous)
+                        setSavingPublicProfile(false)
+                      }}
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">Off by default. Your phone number, email, wallet balance and private account information are not included on the public profile. Google indexing is not guaranteed and may take time.</p>
                 </div>
               </CardContent>
             </Card>

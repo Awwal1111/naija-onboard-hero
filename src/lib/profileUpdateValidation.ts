@@ -21,6 +21,7 @@ const USER_EDITABLE_PROFILE_FIELDS = new Set([
   'open_to_work',
   'user_mode',
   'onboarding_completed',
+  'public_profile_enabled',
 ]);
 
 export function validateUserProfileUpdates(

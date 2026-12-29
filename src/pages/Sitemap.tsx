@@ -29,6 +29,7 @@ export default function Sitemap() {
         .from('profiles')
         .select('user_id, updated_at, full_name')
         .eq('is_expert', true)
+        .eq('public_profile_enabled', true)
         .limit(500);
 
       (experts || []).forEach(expert => {
