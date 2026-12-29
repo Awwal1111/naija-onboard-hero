@@ -31,6 +31,15 @@ interface Gig {
   seller_picture?: string | null;
 }
 
+const toSeoSlug = (value: string) => value
+  .normalize('NFKD')
+  .replace(/[\\u0300-\\u036f]/g, '')
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-+|-+$/g, '')
+  .slice(0, 80)
+  .replace(/-+$/g, '');
+
 const PublicGigs = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -230,7 +239,7 @@ const PublicGigs = () => {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredGigs.map((gig) => (
-                <Link key={gig.id} to={`/p/gig/${gig.id}`}>
+                <Link key={gig.id} to={`/p/gig/${gig.id}/${toSeoSlug(gig.title)}-${toSeoSlug(gig.seller_username || 'freelancer')}`}>
                   <Card className="overflow-hidden hover:shadow-lg transition-shadow h-full">
                     {gig.photo_urls?.[0] && (
                       <div className="aspect-video bg-muted overflow-hidden">
