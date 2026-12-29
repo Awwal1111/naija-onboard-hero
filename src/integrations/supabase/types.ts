@@ -6190,6 +6190,7 @@ export type Database = {
           verification_submitted_at: string | null
           wallet_balance: number | null
           whatsapp_number: string | null
+          public_profile_enabled: boolean
         }
         ComputedFields: never
         Insert: {
@@ -6281,6 +6282,7 @@ export type Database = {
           verification_submitted_at?: string | null
           wallet_balance?: number | null
           whatsapp_number?: string | null
+          public_profile_enabled?: boolean
         }
         Update: {
           account_type?: string | null
@@ -6371,6 +6373,7 @@ export type Database = {
           verification_submitted_at?: string | null
           wallet_balance?: number | null
           whatsapp_number?: string | null
+          public_profile_enabled?: boolean
         }
         Relationships: [
           {
