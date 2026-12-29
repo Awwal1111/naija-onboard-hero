@@ -10064,6 +10064,28 @@ export type Database = {
           years_experience: number
         }[]
       }
+      get_public_profile_by_id_for_seo: {
+        Args: { _user_id: string }
+        Returns: {
+          area: string
+          average_rating: number
+          bio: string
+          expert_verified_at: string
+          full_name: string
+          is_expert: boolean
+          is_verified_expert: boolean
+          lga_name: string
+          profession: string
+          profile_picture_url: string
+          rating_count: number
+          skill_category: string
+          state_name: string
+          updated_at: string
+          user_id: string
+          username: string
+          years_experience: number
+        }[]
+      }
       get_public_profile_by_username: {
         Args: { _username: string }
         Returns: {
