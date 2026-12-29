@@ -270,21 +270,21 @@ GRANT EXECUTE ON FUNCTION public.moderate_goods_listing(uuid,text,text) TO authe
 
 CREATE OR REPLACE FUNCTION public.get_goods_dispute_queue()
 RETURNS TABLE(id uuid,order_id uuid,opened_by uuid,reason text,details text,status text,created_at timestamptz)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 BEGIN
  IF auth.uid() IS NULL OR NOT public.is_admin_user() THEN RAISE EXCEPTION 'Admin access required' USING ERRCODE='42501'; END IF;
  RETURN QUERY SELECT d.id,d.order_id,d.opened_by,d.reason,d.details,d.status,d.created_at FROM public.goods_disputes d WHERE d.status IN ('open','investigating') ORDER BY d.created_at ASC LIMIT 200;
-END $;
+END $$;
 
 CREATE OR REPLACE FUNCTION public.admin_update_goods_dispute(p_dispute_id uuid,p_status text,p_response text DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 BEGIN
  IF auth.uid() IS NULL OR NOT public.is_admin_user() THEN RAISE EXCEPTION 'Admin access required' USING ERRCODE='42501'; END IF;
  IF p_status NOT IN ('investigating','resolved','closed') OR (p_response IS NOT NULL AND char_length(p_response)>5000) THEN RAISE EXCEPTION 'Invalid dispute update' USING ERRCODE='22023'; END IF;
  UPDATE public.goods_disputes SET status=p_status,admin_response=p_response,resolved_by=CASE WHEN p_status IN ('resolved','closed') THEN auth.uid() ELSE NULL END,resolved_at=CASE WHEN p_status IN ('resolved','closed') THEN now() ELSE NULL END WHERE id=p_dispute_id AND status IN ('open','investigating');
  IF NOT FOUND THEN RAISE EXCEPTION 'Open marketplace issue not found' USING ERRCODE='P0002'; END IF;
  RETURN jsonb_build_object('success',true,'dispute_id',p_dispute_id,'status',p_status);
-END $;
+END $$;
 REVOKE ALL ON FUNCTION public.get_goods_dispute_queue() FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.admin_update_goods_dispute(uuid,text,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.get_goods_dispute_queue() TO authenticated;
