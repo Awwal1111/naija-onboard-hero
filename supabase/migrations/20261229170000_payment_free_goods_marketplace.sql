@@ -237,4 +237,35 @@ DROP POLICY IF EXISTS goods_images_owner_delete ON storage.objects;
 CREATE POLICY goods_images_owner_delete ON storage.objects FOR DELETE TO authenticated
  USING(bucket_id='goods-images' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text);
 
+
+CREATE OR REPLACE FUNCTION public.get_goods_moderation_queue()
+RETURNS TABLE(id uuid,seller_id uuid,title text,description text,category text,condition text,price numeric,currency text,quantity integer,location_text text,images text[],accepts_pickup boolean,offers_delivery boolean,created_at timestamptz)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $
+BEGIN
+ IF auth.uid() IS NULL OR NOT public.is_admin_user() THEN RAISE EXCEPTION 'Admin access required' USING ERRCODE='42501'; END IF;
+ RETURN QUERY SELECT l.id,l.seller_id,l.title,l.description,l.category,l.condition,l.price,l.currency,l.quantity,l.location_text,l.images,l.accepts_pickup,l.offers_delivery,l.created_at
+ FROM public.goods_listings l WHERE l.moderation_status='pending' ORDER BY l.created_at ASC LIMIT 200;
+END $;
+
+CREATE OR REPLACE FUNCTION public.moderate_goods_listing(p_listing_id uuid,p_decision text,p_note text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $
+DECLARE v_admin uuid:=auth.uid(); v_quantity integer;
+BEGIN
+ IF v_admin IS NULL OR NOT public.is_admin_user() THEN RAISE EXCEPTION 'Admin access required' USING ERRCODE='42501'; END IF;
+ IF p_decision NOT IN ('approve','reject') OR (p_note IS NOT NULL AND char_length(p_note)>2000) THEN RAISE EXCEPTION 'Invalid moderation decision' USING ERRCODE='22023'; END IF;
+ SELECT quantity INTO v_quantity FROM public.goods_listings WHERE id=p_listing_id FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Listing not found' USING ERRCODE='P0002'; END IF;
+ UPDATE public.goods_listings SET moderation_status=CASE WHEN p_decision='approve' THEN 'approved' ELSE 'rejected' END,
+  status=CASE WHEN p_decision='approve' AND v_quantity>0 THEN 'active' WHEN p_decision='approve' THEN 'sold' ELSE 'removed' END,
+  moderation_note=p_note,moderation_reviewed_at=now(),moderation_reviewed_by=v_admin,updated_at=now()
+ WHERE id=p_listing_id;
+ RETURN jsonb_build_object('success',true,'listing_id',p_listing_id,'moderation_status',CASE WHEN p_decision='approve' THEN 'approved' ELSE 'rejected' END);
+END $;
+
+REVOKE ALL ON FUNCTION public.get_goods_moderation_queue() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.moderate_goods_listing(uuid,text,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.get_goods_moderation_queue() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.moderate_goods_listing(uuid,text,text) TO authenticated;
+
+
 COMMIT;
