@@ -88,7 +88,36 @@ AS $function$
   LIMIT 100;
 $function$;
 
+-- Preserve the curated profile projection for public marketplace cards such as
+-- gig sellers. The SEO profile route uses a separate opt-in-only lookup below.
 CREATE OR REPLACE FUNCTION public.get_public_profile_by_id(_user_id uuid)
+RETURNS TABLE (
+  user_id uuid, username text, full_name text, profession text, bio text,
+  profile_picture_url text, state_name text, lga_name text, area text,
+  is_expert boolean, expert_verified_at timestamptz, average_rating numeric,
+  rating_count integer, skill_category text, years_experience integer,
+  updated_at timestamptz, is_verified_expert boolean
+)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+AS $function$
+  SELECT p.user_id, p.username, p.full_name, p.profession, p.bio,
+         p.profile_picture_url, p.state_name, p.lga_name, p.area,
+         p.is_expert, p.expert_verified_at, p.average_rating,
+         p.rating_count,
+         (SELECT ea.skill_category FROM public.expert_applications ea
+          WHERE ea.user_id = p.user_id AND ea.status = 'approved'
+          ORDER BY ea.reviewed_at DESC NULLS LAST LIMIT 1),
+         (SELECT ea.years_experience FROM public.expert_applications ea
+          WHERE ea.user_id = p.user_id AND ea.status = 'approved'
+          ORDER BY ea.reviewed_at DESC NULLS LAST LIMIT 1),
+         p.updated_at,
+         COALESCE(p.verification_status = 'verified', false)
+  FROM public.profiles p
+  WHERE p.user_id = _user_id
+  LIMIT 1;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_public_profile_by_id_for_seo(_user_id uuid)
 RETURNS TABLE (
   user_id uuid, username text, full_name text, profession text, bio text,
   profile_picture_url text, state_name text, lga_name text, area text,
@@ -115,6 +144,8 @@ AS $function$
     AND p.public_profile_enabled = true
   LIMIT 1;
 $function$;
+
+GRANT EXECUTE ON FUNCTION public.get_public_profile_by_id_for_seo(uuid) TO anon, authenticated;
 
 -- Re-ping search engines when the owner changes public visibility.
 DROP TRIGGER IF EXISTS indexnow_profiles_update ON public.profiles;
