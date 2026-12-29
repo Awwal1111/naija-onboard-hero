@@ -240,15 +240,15 @@ CREATE POLICY goods_images_owner_delete ON storage.objects FOR DELETE TO authent
 
 CREATE OR REPLACE FUNCTION public.get_goods_moderation_queue()
 RETURNS TABLE(id uuid,seller_id uuid,title text,description text,category text,condition text,price numeric,currency text,quantity integer,location_text text,images text[],accepts_pickup boolean,offers_delivery boolean,created_at timestamptz)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 BEGIN
  IF auth.uid() IS NULL OR NOT public.is_admin_user() THEN RAISE EXCEPTION 'Admin access required' USING ERRCODE='42501'; END IF;
  RETURN QUERY SELECT l.id,l.seller_id,l.title,l.description,l.category,l.condition,l.price,l.currency,l.quantity,l.location_text,l.images,l.accepts_pickup,l.offers_delivery,l.created_at
  FROM public.goods_listings l WHERE l.moderation_status='pending' ORDER BY l.created_at ASC LIMIT 200;
-END $;
+END $$;
 
 CREATE OR REPLACE FUNCTION public.moderate_goods_listing(p_listing_id uuid,p_decision text,p_note text DEFAULT NULL)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE v_admin uuid:=auth.uid(); v_quantity integer;
 BEGIN
  IF v_admin IS NULL OR NOT public.is_admin_user() THEN RAISE EXCEPTION 'Admin access required' USING ERRCODE='42501'; END IF;
@@ -260,7 +260,7 @@ BEGIN
   moderation_note=p_note,moderation_reviewed_at=now(),moderation_reviewed_by=v_admin,updated_at=now()
  WHERE id=p_listing_id;
  RETURN jsonb_build_object('success',true,'listing_id',p_listing_id,'moderation_status',CASE WHEN p_decision='approve' THEN 'approved' ELSE 'rejected' END);
-END $;
+END $$;
 
 REVOKE ALL ON FUNCTION public.get_goods_moderation_queue() FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.moderate_goods_listing(uuid,text,text) FROM PUBLIC,anon;
