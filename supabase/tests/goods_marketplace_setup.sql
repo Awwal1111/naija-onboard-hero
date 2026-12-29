@@ -43,7 +43,7 @@ CREATE TABLE storage.objects (
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 CREATE OR REPLACE FUNCTION storage.foldername(p_name text)
 RETURNS text[] LANGUAGE sql IMMUTABLE
-AS $ SELECT string_to_array(p_name, '/') [1:array_length(string_to_array(p_name, '/'),1)-1] $;
+AS $ SELECT ARRAY(SELECT part FROM unnest(string_to_array(p_name, '/')) WITH ORDINALITY AS p(part,ord) WHERE ord < array_length(string_to_array(p_name, '/'),1) ORDER BY ord) $;
 
 CREATE TABLE auth.users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
