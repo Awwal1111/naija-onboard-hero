@@ -406,7 +406,7 @@ export default function JobDetail() {
                                   onClick={() => navigate(`/expert/${app.applicant_id}`)}
                                   className="font-semibold hover:text-primary text-left"
                                 >
-                                  {app.applicant_profile?.full_name?.trim() || applicant_profile?.username?.trim() || "NaijaLancers Member"}
+                                  {app.applicant_profile?.full_name?.trim() || app.applicant_profile?.username?.trim() || "NaijaLancers Member"}
                                 </button>
                                 <Badge variant={app.status === "accepted" ? "default" : app.status === "rejected" ? "destructive" : "secondary"}>
                                   {app.status}
@@ -562,7 +562,7 @@ export default function JobDetail() {
           open={!!hireApplicant}
           onOpenChange={(open) => { if (!open) setHireApplicant(null); }}
           expertId={hireApplicant.applicant_id}
-          expertName={hireApplicant.applicant_profile?.full_name?.trim() || applicant_profile?.username?.trim() || "NaijaLancers Member"}
+          expertName={hireApplicant.applicant_profile?.full_name?.trim() || hireApplicant.applicant_profile?.username?.trim() || "NaijaLancers Member"}
           jobPostId={job.id}
           jobApplicationId={hireApplicant.id}
           initialTitle={job.title}
