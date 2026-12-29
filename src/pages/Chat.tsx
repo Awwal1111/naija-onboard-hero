@@ -429,7 +429,7 @@ const Chat = () => {
         isMuted={isMuted}
         isVideoOff={isVideoOff}
         isScreenSharing={isScreenSharing}
-        remoteUserName={otherUser?.full_name || 'User'}
+        remoteUserName={otherUser?.full_name?.trim() || (otherUser as any)?.username?.trim() || 'NaijaLancers Member'}
         remoteUserAvatar={otherUser?.profile_picture_url}
         onEndCall={endCall}
         onToggleMute={toggleMute}
@@ -524,11 +524,11 @@ const Chat = () => {
         <div className="shrink-0 bg-background border-b border-border px-4 py-2 flex items-center gap-2 flex-wrap shadow-sm">
           <SafePayDialog 
             otherUserId={userId}
-            otherUserName={otherUser.full_name || 'User'}
+            otherUserName={otherUser.full_name?.trim() || (otherUser as any)?.username?.trim() || 'NaijaLancers Member'}
           />
           <MarkProjectCompleteDialog
             otherUserId={userId}
-            otherUserName={otherUser.full_name || 'User'}
+            otherUserName={otherUser.full_name?.trim() || (otherUser as any)?.username?.trim() || 'NaijaLancers Member'}
           />
           
           {isBlocked ? (
