@@ -59,7 +59,7 @@ export const useUnifiedSearch = () => {
           allResults.push({
             id: user.user_id,
             type: 'user',
-            title: user.full_name || 'User',
+            title: user.full_name?.trim() || user.username?.trim() || 'NaijaLancers Member',
             subtitle: user.profession || 'NaijaLancers Member',
             description: user.bio || '',
             image: user.profile_picture_url || undefined,
@@ -148,7 +148,7 @@ export const useUnifiedSearch = () => {
             id: post.id,
             type: 'post',
             title: post.title || post.content?.substring(0, 60) + '...' || 'Post',
-            subtitle: `by ${post.profiles?.full_name || 'User'}`,
+            subtitle: `by ${post.profiles?.full_name?.trim() || post.profiles?.username?.trim() || 'NaijaLancers Member'}`,
             description: post.content?.substring(0, 100) || '',
             image: post.profiles?.profile_picture_url,
             url: `/feed#post-${post.id}`,
