@@ -69,4 +69,5 @@ jobs:
           -f supabase/migrations/20261228100000_goods_nc_usdt_currency_support.sql \
           -f supabase/migrations/20261228113000_goods_order_workflow_rpcs.sql \
           -f supabase/tests/goods_marketplace_security_contract.sql \
-          -f supabase/tests/goods_marketplace_lifecycle_assertions.sql
+          -f supabase/tests/goods_marketplace_lifecycle_assertions.sql \
+          -f supabase/tests/goods_marketplace_authorization_idempotency_assertions.sql
