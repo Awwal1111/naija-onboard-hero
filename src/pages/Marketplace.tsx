@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, MapPin, Search, Store } from "lucide-react";
@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuthContext as useAuth } from "@/contexts/AuthContext";
@@ -131,7 +132,7 @@ export default function Marketplace() {
                 <label className="block space-y-1 text-sm"><span className="font-medium">Note to seller (optional)</span><Textarea maxLength={2000} rows={2} value={buyerNote} onChange={e => setBuyerNote(e.target.value)} placeholder="Any useful order details..." /></label>
                 <label className="block space-y-1 text-sm"><span className="font-medium">4-digit transaction PIN</span><Input type="password" inputMode="numeric" autoComplete="off" maxLength={4} placeholder="Enter PIN to lock NC in SafePay" value={transactionPin} onChange={e => setTransactionPin(e.target.value.replace(/\D/g, "").slice(0, 4))} /></label>
                 <p className="text-xs text-muted-foreground">Total: {(Number(selected.price) * Math.max(0, Number(checkoutQuantity) || 0)).toLocaleString()} NC. Funds are held in SafePay; the seller receives them only after you confirm receipt or a dispute is resolved. A 30-minute unpaid order reserves stock.</p>
-                <Button className="w-full" disabled={checkingOut || !/^\\d{4}$/.test(transactionPin) || !Number.isInteger(Number(checkoutQuantity)) || Number(checkoutQuantity) < 1 || Number(checkoutQuantity) > Number(selected.quantity) || (fulfilmentMethod === "delivery" && deliveryAddress.trim().length < 8)} onClick={async () => {
+                <Button className="w-full" disabled={checkingOut || !/^\d{4}$/.test(transactionPin) || !Number.isInteger(Number(checkoutQuantity)) || Number(checkoutQuantity) < 1 || Number(checkoutQuantity) > Number(selected.quantity) || (fulfilmentMethod === "delivery" && deliveryAddress.trim().length < 8)} onClick={async () => {
                   setCheckingOut(true);
                   let createdOrderId: string | null = null;
                   try {
