@@ -4,6 +4,10 @@
 
 BEGIN;
 
+ALTER TABLE public.goods_orders
+  ADD COLUMN IF NOT EXISTS delivery_address text
+  CHECK (delivery_address IS NULL OR char_length(trim(delivery_address)) BETWEEN 8 AND 500);
+
 DROP FUNCTION IF EXISTS public.create_goods_order(uuid, integer, text, text);
 
 CREATE OR REPLACE FUNCTION public.create_goods_order(
