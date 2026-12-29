@@ -94,14 +94,14 @@ export const useContests = () => {
       const enrichedContests = await Promise.all(
         (data || []).map(async (contest) => {
           const [profileRes, submissionRes] = await Promise.all([
-            supabase.from('profiles').select('full_name, profile_picture_url').eq('user_id', contest.client_id).single(),
+            supabase.from('profiles').select('full_name, username, profile_picture_url').eq('user_id', contest.client_id).single(),
             supabase.from('contest_submissions').select('id', { count: 'exact' }).eq('contest_id', contest.id)
           ])
 
           return {
             ...contest,
             status: contest.status as Contest['status'],
-            client_name: profileRes.data?.full_name || 'Anonymous',
+            client_name: profileRes.data?.full_name?.trim() || profileRes.data?.username?.trim() || 'NaijaLancers Member',
             client_avatar: profileRes.data?.profile_picture_url,
             submission_count: submissionRes.count || 0
           } as Contest
@@ -291,13 +291,13 @@ export const useContests = () => {
         (data || []).map(async (sub) => {
           const { data: profile } = await supabase
             .from('profiles')
-            .select('full_name, profile_picture_url')
+            .select('full_name, username, profile_picture_url')
             .eq('user_id', sub.freelancer_id)
             .single()
 
           return {
             ...sub,
-            freelancer_name: profile?.full_name || 'Anonymous',
+            freelancer_name: profile?.full_name?.trim() || profile?.username?.trim() || 'NaijaLancers Member',
             freelancer_avatar: profile?.profile_picture_url
           }
         })
