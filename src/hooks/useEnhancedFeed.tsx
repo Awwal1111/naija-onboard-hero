@@ -271,7 +271,7 @@ export const useEnhancedFeed = () => {
       const profileMap = await loadProfilesBasic(authorIds)
       const commentsWithProfiles = (data || []).map(comment => ({
         ...comment,
-        profiles: profileMap.get(comment.user_id) || { full_name: 'Anonymous' }
+        profiles: profileMap.get(comment.user_id) || { full_name: 'NaijaLancers Member' }
       }))
 
       // Organize comments into threads
