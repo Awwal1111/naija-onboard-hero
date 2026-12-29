@@ -40,6 +40,7 @@ Deno.serve(async (req) => {
   const [expertsRes, gigsRes, jobsRes, coursesRes, usersRes] = await Promise.all([
     fetchAllRows((from, to) => supabase.from("profiles")
       .select("user_id, username, full_name, profession, bio, profile_picture_url, updated_at")
+      .not("username", "is", null).neq("username", "")
       .eq("is_expert", true)
       .eq("public_profile_enabled", true)
       .not("full_name", "is", null).neq("full_name", "")
@@ -50,7 +51,7 @@ Deno.serve(async (req) => {
     // PublicJob and get_public_job only expose jobs with status='open'. Keep the
     // sitemap aligned with that public visibility rule so we don't publish dead URLs.
     fetchAllRows((from, to) => supabase.from("job_posts").select("id, updated_at")
-      .eq("status", "open").order("id").range(from, to)),
+      .eq("status", "open").eq("moderation_status", "approved").order("id").range(from, to)),
     fetchAllRows((from, to) => supabase.from("courses").select("id, updated_at")
       .eq("status", "active").order("id").range(from, to)),
     // Only include member profiles with enough public professional information
@@ -125,7 +126,7 @@ Deno.serve(async (req) => {
     if (!expert.profession?.trim() || (!hasUsefulBio && !hasProfileImage)) continue;
     const lastmod = expert.updated_at?.split("T")[0] || today;
     urls.push(`  <url>
-    <loc>${baseUrl}/p/expert/${encodeURIComponent(expert.username || expert.user_id)}</loc>
+    <loc>${baseUrl}/p/expert/${encodeURIComponent(expert.username)}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
