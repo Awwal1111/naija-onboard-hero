@@ -125,7 +125,7 @@ const LikesListDialog: React.FC<LikesListDialogProps> = ({
                     <div>
                       <div className="flex items-center gap-1.5">
                         <span className="font-medium text-foreground">
-                          {like.profiles?.full_name || 'User'}
+                          {like.profiles?.full_name?.trim() || like.profiles?.username?.trim() || 'NaijaLancers Member'}
                         </span>
                         <UserBadges
                           badges={{
