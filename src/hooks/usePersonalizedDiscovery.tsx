@@ -276,6 +276,7 @@ export interface PersonalizedProduct {
   is_verified: boolean
   is_demo: boolean
   seller_name?: string
+  seller_username?: string
   seller_picture?: string
   relevance_score: number
 }
@@ -443,28 +444,40 @@ export const usePersonalizedGigs = (limit = 20, offset = 0, stateFilter = 'all',
         if (!rows.length) return rows
         const sellerIds = [...new Set(rows.map(gig => gig.seller_id || gig.user_id).filter(Boolean))]
         if (!sellerIds.length) return rows
-        const { data: sellerProfiles, error: profilesError } = await supabase
-          .from('profiles')
-          .select('user_id, full_name, profile_picture_url, state_name, lga_name, area, average_rating, is_expert, is_premium')
-          .in('user_id', sellerIds)
-        if (profilesError) {
-          console.error('[Gigs] Could not load seller locations:', profilesError)
-          return rows
+        // Public profile table reads are restricted by the privacy policy. Resolve
+        // seller identity through the explicit public RPC instead of silently losing names.
+        const { data: publicGigs, error: publicGigsError } = await supabase.rpc('get_public_gigs' as any)
+        const publicGigById = new Map(
+          ((publicGigs || []) as any[]).map(publicGig => [publicGig.id, publicGig])
+        )
+        if (publicGigsError) {
+          console.warn('[Gigs] Public seller identity lookup unavailable:', publicGigsError)
         }
-        const profileByUserId = new Map((sellerProfiles || []).map(profile => [profile.user_id, profile]))
+
+        const profileRows = await Promise.all(sellerIds.map(async (sellerId: string) => {
+          const { data, error } = await supabase.rpc('get_public_profile_by_id' as any, { _user_id: sellerId })
+          if (error) {
+            console.warn('[Gigs] Public seller profile lookup failed:', error)
+            return null
+          }
+          return Array.isArray(data) ? data[0] : data
+        }))
+        const profileByUserId = new Map(profileRows.filter(Boolean).map((profile: any) => [profile.user_id, profile]))
         const sellerEnriched = rows.map(gig => {
-          const seller = profileByUserId.get(gig.seller_id || gig.user_id)
+          const sellerId = gig.seller_id || gig.user_id
+          const seller = profileByUserId.get(sellerId) as any
+          const publicGig = publicGigById.get(gig.id) as any
           return {
             ...gig,
-            seller_id: gig.seller_id || gig.user_id,
-            seller_name: gig.seller_name || seller?.full_name,
-            seller_picture: gig.seller_picture || seller?.profile_picture_url,
+            seller_id: sellerId,
+            seller_name: gig.seller_name || publicGig?.seller_name || seller?.full_name || publicGig?.seller_username || seller?.username || 'NaijaLancers Member',
+            seller_username: gig.seller_username || publicGig?.seller_username || seller?.username,
+            seller_picture: gig.seller_picture || publicGig?.seller_picture || seller?.profile_picture_url,
             seller_state: gig.seller_state || seller?.state_name,
             seller_lga: gig.seller_lga || seller?.lga_name,
             seller_area: gig.seller_area || seller?.area,
             seller_rating: gig.seller_rating ?? seller?.average_rating ?? 0,
             seller_is_expert: gig.seller_is_expert ?? seller?.is_expert ?? false,
-            seller_is_premium: gig.seller_is_premium ?? seller?.is_premium ?? false,
           }
         })
         const gigIds = sellerEnriched.map(gig => gig.id).filter(Boolean)
@@ -490,14 +503,10 @@ export const usePersonalizedGigs = (limit = 20, offset = 0, stateFilter = 'all',
       }
 
       if (!user) {
-        const { data: basic, error } = await supabase
-          .from('jobs_services')
-          .select('*')
-          .eq('status', 'active')
-          .order('created_at', { ascending: false })
-          .range(offset, offset + fetchLimit - 1)
+        const { data: basic, error } = await supabase.rpc('get_public_gigs' as any)
         if (error) throw error
-        return filterByLocation(basic || [])
+        const page = ((basic || []) as any[]).slice(offset, offset + fetchLimit)
+        return filterByLocation(page)
       }
 
       const { data: gigs, error } = await supabase
@@ -513,14 +522,10 @@ export const usePersonalizedGigs = (limit = 20, offset = 0, stateFilter = 'all',
 
       if (error) {
         console.error('[Gigs] Personalized fetch error:', error)
-        const { data: fallback, error: fallbackError } = await supabase
-          .from('jobs_services')
-          .select('*')
-          .eq('status', 'active')
-          .order('created_at', { ascending: false })
-          .range(offset, offset + fetchLimit - 1)
+        const { data: fallback, error: fallbackError } = await supabase.rpc('get_public_gigs' as any)
         if (fallbackError) throw fallbackError
-        return filterByLocation(fallback || [])
+        const page = ((fallback || []) as any[]).slice(offset, offset + fetchLimit)
+        return filterByLocation(page)
       }
 
       const filteredGigs = await filterByLocation(gigs || [])
