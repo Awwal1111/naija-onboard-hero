@@ -332,7 +332,7 @@ const OrderDetail = () => {
                     <AvatarImage src={order.buyer?.profile_picture_url} />
                     <AvatarFallback>{order.buyer?.full_name?.[0] || 'B'}</AvatarFallback>
                   </Avatar>
-                  <span className="text-sm font-medium">{order.buyer?.full_name || 'Unknown'}</span>
+                  <span className="text-sm font-medium">{order.buyer?.full_name?.trim() || order.buyer?.username?.trim() || 'NaijaLancers Member'}</span>
                 </div>
               </div>
               <div>
@@ -342,7 +342,7 @@ const OrderDetail = () => {
                     <AvatarImage src={order.seller?.profile_picture_url} />
                     <AvatarFallback>{order.seller?.full_name?.[0] || 'S'}</AvatarFallback>
                   </Avatar>
-                  <span className="text-sm font-medium">{order.seller?.full_name || 'Unknown'}</span>
+                  <span className="text-sm font-medium">{order.seller?.full_name?.trim() || order.seller?.username?.trim() || 'NaijaLancers Member'}</span>
                 </div>
               </div>
             </div>
