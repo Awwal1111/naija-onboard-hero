@@ -404,7 +404,7 @@ const GroupMessagesTab: React.FC = () => {
                       )}
 
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span>Lead: {group.group_(lead.full_name?.trim() || lead.username?.trim() || 'NaijaLancers Member')}</span>
+                        <span>Lead: {group.group_lead.full_name?.trim() || group.group_lead.username?.trim() || 'NaijaLancers Member'}</span>
                       </div>
                     </div>
 
