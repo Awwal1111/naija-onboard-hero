@@ -38,8 +38,16 @@ BEGIN
     NULL;
   END;
 
-  -- Create the order as the buyer, then verify wrong PIN attempts are counted.
+  -- Delivery orders must provide a usable address before stock is reserved.
   PERFORM pg_catalog.set_config('request.jwt.claim.sub',v_buyer::text,true);
+  BEGIN
+    PERFORM public.create_goods_order(v_listing,1,'delivery',NULL);
+    RAISE EXCEPTION 'Delivery order unexpectedly accepted without an address';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    NULL;
+  END;
+
+  -- Create the order as the buyer, then verify wrong PIN attempts are counted.
   v_result := public.create_goods_order(v_listing,1,'pickup','CI idempotency test');
   v_order := (v_result->>'order_id')::uuid;
   v_result := public.fund_goods_order(v_order,'0000');
