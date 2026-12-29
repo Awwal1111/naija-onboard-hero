@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, MapPin, Search, Store } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuthContext as useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 
 
 const demoExamples = [
@@ -20,8 +21,16 @@ const demoExamples = [
 
 export default function Marketplace() {
   const { user } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<any>(null);
+  const [checkoutQuantity, setCheckoutQuantity] = useState("1");
+  const [fulfilmentMethod, setFulfilmentMethod] = useState<"pickup" | "delivery">("pickup");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [buyerNote, setBuyerNote] = useState("");
+  const [transactionPin, setTransactionPin] = useState("");
+  const [checkingOut, setCheckingOut] = useState(false);
   const { data: listings = [], isLoading, error } = useQuery({
     queryKey: ["public-goods-listings"],
     queryFn: async () => {
@@ -104,14 +113,62 @@ export default function Marketplace() {
             ))}
           </div>}
       </div>
-      <Dialog open={!!selected} onOpenChange={open => !open && setSelected(null)}>
+      <Dialog open={!!selected} onOpenChange={open => { if (!open) { setSelected(null); setTransactionPin(""); } }}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
           {selected && <>
             <DialogHeader><DialogTitle>{selected.title}</DialogTitle></DialogHeader>
             <p className="text-xl font-bold text-primary">{Number(selected.price).toLocaleString()} {selected.currency || "NC"}</p>
             <p className="whitespace-pre-wrap text-sm">{selected.description}</p>
             <p className="text-sm text-muted-foreground"><MapPin className="mr-1 inline h-4 w-4" />{selected.location_text}</p>
-            <p className="text-xs text-muted-foreground">Checkout is not enabled yet. No payment is taken from this page.</p>
+            <div className="mt-4 space-y-3 border-t pt-4">
+              <p className="font-semibold">Place an order with NC</p>
+              {!user ? <div className="space-y-2"><p className="text-sm text-muted-foreground">Sign in before ordering. Your NC balance is not touched until you confirm with your transaction PIN.</p><Button asChild className="w-full"><Link to="/login">Sign in to buy</Link></Button></div> : <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="space-y-1 text-sm"><span className="font-medium">Quantity</span><Input type="number" min="1" max={selected.quantity} step="1" value={checkoutQuantity} onChange={e => setCheckoutQuantity(e.target.value)} /></label>
+                  <label className="space-y-1 text-sm"><span className="font-medium">Fulfilment</span><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={fulfilmentMethod} onChange={e => setFulfilmentMethod(e.target.value as "pickup" | "delivery")}><option value="pickup" disabled={!selected.accepts_pickup}>Pickup</option><option value="delivery" disabled={!selected.offers_delivery}>Delivery</option></select></label>
+                </div>
+                {fulfilmentMethod === "delivery" && <label className="block space-y-1 text-sm"><span className="font-medium">Delivery address</span><Textarea required minLength={8} maxLength={500} rows={2} placeholder="Full delivery address, town and state" value={deliveryAddress} onChange={e => setDeliveryAddress(e.target.value)} /></label>}
+                <label className="block space-y-1 text-sm"><span className="font-medium">Note to seller (optional)</span><Textarea maxLength={2000} rows={2} value={buyerNote} onChange={e => setBuyerNote(e.target.value)} placeholder="Any useful order details..." /></label>
+                <label className="block space-y-1 text-sm"><span className="font-medium">4-digit transaction PIN</span><Input type="password" inputMode="numeric" autoComplete="off" maxLength={4} placeholder="Enter PIN to lock NC in SafePay" value={transactionPin} onChange={e => setTransactionPin(e.target.value.replace(/\\D/g, "").slice(0, 4))} /></label>
+                <p className="text-xs text-muted-foreground">Total: {(Number(selected.price) * Math.max(0, Number(checkoutQuantity) || 0)).toLocaleString()} NC. Funds are held in SafePay; the seller receives them only after you confirm receipt or a dispute is resolved. A 30-minute unpaid order reserves stock.</p>
+                <Button className="w-full" disabled={checkingOut || !/^\\d{4}$/.test(transactionPin) || !Number.isInteger(Number(checkoutQuantity)) || Number(checkoutQuantity) < 1 || Number(checkoutQuantity) > Number(selected.quantity) || (fulfilmentMethod === "delivery" && deliveryAddress.trim().length < 8)} onClick={async () => {
+                  setCheckingOut(true);
+                  let createdOrderId: string | null = null;
+                  try {
+                    const { data: created, error: createError } = await (supabase as any).rpc("create_goods_order", {
+                      p_listing_id: selected.id,
+                      p_quantity: Number(checkoutQuantity),
+                      p_fulfilment_method: fulfilmentMethod,
+                      p_buyer_note: buyerNote.trim() || null,
+                      p_delivery_address: fulfilmentMethod === "delivery" ? deliveryAddress.trim() : null,
+                    });
+                    if (createError) throw createError;
+                    if (!created?.success || !created?.order_id) throw new Error("The order could not be created.");
+                    createdOrderId = created.order_id;
+                    const { data: funded, error: fundError } = await (supabase as any).rpc("fund_goods_order", {
+                      p_order_id: createdOrderId,
+                      p_pin: transactionPin,
+                    });
+                    if (fundError) throw fundError;
+                    if (funded?.success !== true) throw new Error(funded?.error || "NC funding was not completed.");
+                    toast({ title: "NC secured in SafePay", description: "Your order is funded. Follow its progress in Marketplace orders." });
+                    setSelected(null);
+                    navigate("/marketplace/orders");
+                  } catch (error: any) {
+                    if (createdOrderId) {
+                      toast({ title: "Order created but not funded", description: error.message + " Your stock reservation remains unpaid for 30 minutes. Open My orders to retry payment or cancel it.", variant: "destructive" });
+                      setSelected(null);
+                      navigate("/marketplace/orders");
+                    } else {
+                      toast({ title: "Could not place order", description: error.message, variant: "destructive" });
+                    }
+                  } finally {
+                    setCheckingOut(false);
+                  }
+                }}>{checkingOut ? "Securing NC..." : "Confirm and secure NC"}</Button>
+                <p className="text-xs text-muted-foreground">Never share your PIN with the seller. If you have not set a transaction PIN, set it in Settings first.</p>
+              </>}
+            </div>
           </>}
         </DialogContent>
       </Dialog>
