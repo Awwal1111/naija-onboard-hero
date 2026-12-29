@@ -18,6 +18,7 @@ interface ChatPreview {
   other_user: {
     user_id: string
     full_name: string
+    username?: string | null
     profile_picture_url?: string
   }
   last_message?: string
@@ -64,7 +65,7 @@ const MessagesTab: React.FC<{ unreadOnly?: boolean }> = ({ unreadOnly = false })
       const [profilesRes, messagesRes, unreadRes] = await Promise.all([
         supabase
           .from('profiles')
-          .select('user_id, full_name, profile_picture_url')
+          .select('user_id, full_name, username, profile_picture_url')
           .in('user_id', otherUserIds),
         supabase
           .from('messages')
@@ -99,7 +100,9 @@ const MessagesTab: React.FC<{ unreadOnly?: boolean }> = ({ unreadOnly = false })
         const profile = profileMap.get(otherUserId)
         return {
           ...chat,
-          other_user: profile || { user_id: otherUserId, full_name: 'Unknown User' },
+          other_user: profile || { user_id: otherUserId, full_name: 'NaijaLancers Member' },
+          // Prefer a public profile name; never render an internal UUID as a person's name.
+          
           last_message: lastMessageMap.get(chat.id),
           unread_count: unreadMap.get(chat.id) || 0,
         }
@@ -179,7 +182,7 @@ const MessagesTab: React.FC<{ unreadOnly?: boolean }> = ({ unreadOnly = false })
   }, [user, fetchChats])
 
   const filteredChats = chats.filter(chat =>
-    chat.other_user.full_name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+    (chat.other_user.full_name || chat.other_user.username || 'NaijaLancers Member').toLowerCase().includes(searchQuery.toLowerCase()) &&
     (!unreadOnly || chat.unread_count > 0)
   )
 
@@ -259,7 +262,7 @@ const MessagesTab: React.FC<{ unreadOnly?: boolean }> = ({ unreadOnly = false })
                     <Avatar className="h-12 w-12">
                       <AvatarImage src={chat.other_user.profile_picture_url} />
                       <AvatarFallback>
-                        {chat.other_user.full_name.charAt(0)}
+                        {(chat.other_user.full_name?.trim() || chat.other_user.username?.trim() || 'N').charAt(0)}
                       </AvatarFallback>
                     </Avatar>
                     {isUserOnline(chat.other_user.user_id) && (
@@ -277,7 +280,7 @@ const MessagesTab: React.FC<{ unreadOnly?: boolean }> = ({ unreadOnly = false })
                       <h4 className={`font-medium truncate ${
                         chat.unread_count > 0 ? 'text-foreground font-semibold' : 'text-text-primary'
                       }`}>
-                        {chat.other_user.full_name}
+                        {chat.other_user.full_name?.trim() || chat.other_user.username?.trim() || 'NaijaLancers Member'}
                       </h4>
                       <span className={`text-xs ${
                         chat.unread_count > 0 ? 'text-primary font-medium' : 'text-muted-foreground'

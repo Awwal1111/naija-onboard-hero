@@ -23,6 +23,7 @@ interface Group {
   created_at: string
   group_lead: {
     full_name: string
+    username?: string | null
   }
   user_membership?: {
     role: string
@@ -82,14 +83,14 @@ const GroupMessagesTab: React.FC = () => {
       const groupIds = (userGroups || []).map(m => m.groups.id)
       const { data: groupLeads } = await supabase
         .from('profiles')
-        .select('user_id, full_name')
+        .select('user_id, full_name, username')
         .in('user_id', (userGroups || []).map(m => m.groups.group_lead_id))
 
       const leadsMap = new Map(groupLeads?.map(lead => [lead.user_id, lead]) || [])
 
       const processedMyGroups = (userGroups || []).map(membership => ({
         ...membership.groups,
-        group_lead: leadsMap.get(membership.groups.group_lead_id) || { full_name: 'Unknown' },
+        group_lead: leadsMap.get(membership.groups.group_lead_id) || { full_name: 'NaijaLancers Member' },
         user_membership: {
           role: membership.role,
           is_active: membership.is_active
@@ -112,14 +113,14 @@ const GroupMessagesTab: React.FC = () => {
       const allLeadIds = (allGroups || []).map(g => g.group_lead_id)
       const { data: allLeads } = await supabase
         .from('profiles')
-        .select('user_id, full_name')
+        .select('user_id, full_name, username')
         .in('user_id', allLeadIds)
 
       const allLeadsMap = new Map(allLeads?.map(lead => [lead.user_id, lead]) || [])
 
       const processedGroups = (allGroups || []).map(group => ({
         ...group,
-        group_lead: allLeadsMap.get(group.group_lead_id) || { full_name: 'Unknown' }
+        group_lead: allLeadsMap.get(group.group_lead_id) || { full_name: 'NaijaLancers Member' }
       }))
 
       // One batched latest-message query for groups the current user belongs to.
@@ -143,9 +144,9 @@ const GroupMessagesTab: React.FC = () => {
           })
           const senderIds = [...new Set((recentMessages || []).map(message => message.sender_id))]
           const { data: senders } = senderIds.length
-            ? await supabase.from('profiles').select('user_id, full_name').in('user_id', senderIds)
+            ? await supabase.from('profiles').select('user_id, full_name, username').in('user_id', senderIds)
             : { data: [] }
-          const senderNames = new Map((senders || []).map(sender => [sender.user_id, sender.full_name || 'Member']))
+          const senderNames = new Map((senders || []).map(sender => [sender.user_id, sender.full_name?.trim() || sender.username?.trim() || 'NaijaLancers Member']))
           processedGroups.forEach(group => {
             const latest = latestByGroup.get(group.id)
             if (latest) {
@@ -403,7 +404,7 @@ const GroupMessagesTab: React.FC = () => {
                       )}
 
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span>Lead: {group.group_lead.full_name}</span>
+                        <span>Lead: {group.group_lead.full_name?.trim() || group.group_lead.username?.trim() || 'NaijaLancers Member'}</span>
                       </div>
                     </div>
 

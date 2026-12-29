@@ -17,6 +17,7 @@ interface ChatWithProfile {
   otherUser: {
     user_id: string
     full_name: string
+    username?: string | null
     profession: string
     profile_picture_url: string
   }
@@ -67,7 +68,7 @@ const ChatList = () => {
       const [profilesRes, lastMessagesRes, unreadRes] = await Promise.all([
         supabase
           .from('profiles')
-          .select('user_id, full_name, profession, profile_picture_url')
+          .select('user_id, full_name, username, profession, profile_picture_url')
           .in('user_id', userIds)
           .limit(50),
         // Fetch a bounded slice of recent messages and dedupe per chat client-side
@@ -111,7 +112,8 @@ const ChatList = () => {
           ...chat,
           otherUser: otherUser || {
             user_id: otherUserId,
-            full_name: 'Unknown User',
+            full_name: 'NaijaLancers Member',
+            username: null,
             profession: '',
             profile_picture_url: ''
           },
@@ -185,7 +187,7 @@ const ChatList = () => {
 
 
   const filteredChats = chats.filter(chat =>
-    chat.otherUser.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (chat.otherUser.full_name || chat.otherUser.username || 'NaijaLancers Member').toLowerCase().includes(searchQuery.toLowerCase()) ||
     chat.otherUser.profession?.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
@@ -272,10 +274,10 @@ const ChatList = () => {
                     <Avatar className="w-12 h-12">
                       <AvatarImage 
                         src={chat.otherUser.profile_picture_url} 
-                        alt={chat.otherUser.full_name}
+                        alt={chat.otherUser.full_name?.trim() || chat.otherUser.username?.trim() || 'NaijaLancers Member'}
                       />
                       <AvatarFallback className="bg-primary text-primary-foreground font-bold">
-                        {chat.otherUser.full_name.charAt(0)}
+                        {(chat.otherUser.full_name?.trim() || chat.otherUser.username?.trim() || 'N').charAt(0)}
                       </AvatarFallback>
                     </Avatar>
                     {chat.unread_count > 0 && (
@@ -291,7 +293,7 @@ const ChatList = () => {
                       <h3 className={`truncate ${
                         chat.unread_count > 0 ? 'font-bold text-foreground' : 'font-semibold text-text-primary'
                       }`}>
-                        {chat.otherUser.full_name}
+                        {chat.otherUser.full_name?.trim() || chat.otherUser.username?.trim() || 'NaijaLancers Member'}
                       </h3>
                       {chat.lastMessage && (
                         <span className={`text-xs ml-2 ${
