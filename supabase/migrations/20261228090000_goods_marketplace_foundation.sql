@@ -84,6 +84,7 @@ CREATE TABLE IF NOT EXISTS public.goods_orders (
   total_amount numeric(24,8) NOT NULL CHECK (total_amount = subtotal + delivery_fee AND total_amount = trunc(total_amount)),
   fulfilment_method text NOT NULL CHECK (fulfilment_method IN ('pickup', 'delivery')),
   buyer_note text CHECK (buyer_note IS NULL OR char_length(buyer_note) <= 2000),
+  delivery_address text CHECK (delivery_address IS NULL OR char_length(trim(delivery_address)) BETWEEN 8 AND 500),
   accepted_at timestamptz,
   dispatched_at timestamptz,
   delivered_at timestamptz,
