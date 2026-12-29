@@ -317,6 +317,10 @@ export const AIGigCarousel: React.FC<AIGigCarouselProps> = ({
               {gig.title}
             </h4>
             
+            {gig.seller_name && (
+              <p className="text-[10px] text-muted-foreground truncate mt-1">{gig.seller_name}</p>
+            )}
+
             {/* Price & Rating */}
             <div className="flex items-center gap-1 mt-1">
               <span className="text-xs font-bold text-primary">
