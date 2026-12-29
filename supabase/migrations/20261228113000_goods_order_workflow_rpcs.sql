@@ -93,7 +93,8 @@ CREATE OR REPLACE FUNCTION public.create_goods_order(
   p_listing_id uuid,
   p_quantity integer,
   p_fulfilment_method text,
-  p_buyer_note text DEFAULT NULL
+  p_buyer_note text DEFAULT NULL,
+  p_delivery_address text DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -118,6 +119,15 @@ BEGIN
   END IF;
   IF p_buyer_note IS NOT NULL AND char_length(p_buyer_note) > 2000 THEN
     RAISE EXCEPTION 'Buyer note is too long' USING ERRCODE='22023';
+  END IF;
+  IF p_delivery_address IS NOT NULL AND char_length(btrim(p_delivery_address)) NOT BETWEEN 8 AND 500 THEN
+    RAISE EXCEPTION 'Delivery address must be between 8 and 500 characters' USING ERRCODE='22023';
+  END IF;
+  IF p_fulfilment_method='delivery' AND p_delivery_address IS NULL THEN
+    RAISE EXCEPTION 'A delivery address is required' USING ERRCODE='22023';
+  END IF;
+  IF p_fulfilment_method='pickup' AND p_delivery_address IS NOT NULL THEN
+    RAISE EXCEPTION 'Do not provide a delivery address for pickup orders' USING ERRCODE='22023';
   END IF;
 
   SELECT * INTO v_listing
@@ -152,10 +162,10 @@ BEGIN
 
   INSERT INTO public.goods_orders(
     buyer_id,seller_id,status,currency,subtotal,delivery_fee,total_amount,
-    fulfilment_method,buyer_note
+    fulfilment_method,buyer_note,delivery_address
   ) VALUES (
     v_buyer,v_listing.seller_id,'awaiting_payment','NC',v_total,0,v_total,
-    p_fulfilment_method,NULLIF(btrim(p_buyer_note),'')
+    p_fulfilment_method,NULLIF(btrim(p_buyer_note),''),NULLIF(btrim(p_delivery_address),'')
   ) RETURNING id INTO v_order_id;
 
   INSERT INTO public.goods_order_items(
@@ -760,7 +770,7 @@ $goods$;
 REVOKE ALL ON FUNCTION public.get_goods_moderation_queue() FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.update_goods_listing(uuid,text,text,text,text,numeric,integer,text,text[],boolean,boolean) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.moderate_goods_listing(uuid,text,text) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.create_goods_order(uuid,integer,text,text) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.create_goods_order(uuid,integer,text,text,text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.fund_goods_order(uuid,text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.cancel_unpaid_goods_order(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.accept_goods_order(uuid) FROM PUBLIC,anon;
@@ -772,7 +782,7 @@ REVOKE ALL ON FUNCTION public.admin_resolve_goods_dispute(uuid,text,text) FROM P
 GRANT EXECUTE ON FUNCTION public.get_goods_moderation_queue() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.update_goods_listing(uuid,text,text,text,text,numeric,integer,text,text[],boolean,boolean) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.moderate_goods_listing(uuid,text,text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.create_goods_order(uuid,integer,text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.create_goods_order(uuid,integer,text,text,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.fund_goods_order(uuid,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.cancel_unpaid_goods_order(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.accept_goods_order(uuid) TO authenticated;

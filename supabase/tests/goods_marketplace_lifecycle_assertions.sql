@@ -70,8 +70,11 @@ BEGIN
   END IF;
 
   -- Open a second order and verify dispute resolution refunds the buyer.
-  v_result := public.create_goods_order(v_listing,1,'delivery',NULL);
+  v_result := public.create_goods_order(v_listing,1,'delivery',NULL,'Test delivery address, Kontagora, Niger State');
   v_dispute_order := (v_result->>'order_id')::uuid;
+  IF (SELECT delivery_address FROM public.goods_orders WHERE id=v_dispute_order) <> 'Test delivery address, Kontagora, Niger State' THEN
+    RAISE EXCEPTION 'Delivery address was not stored on the buyer/seller order record';
+  END IF;
   v_result := public.fund_goods_order(v_dispute_order,'1234');
   IF COALESCE((v_result->>'success')::boolean,false) IS NOT TRUE THEN
     RAISE EXCEPTION 'Second goods order funding failed: %',v_result;

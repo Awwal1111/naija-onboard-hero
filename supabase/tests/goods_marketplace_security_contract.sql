@@ -22,11 +22,15 @@ BEGIN
     END IF;
   END LOOP;
 
+  IF to_regprocedure('public.create_goods_order(uuid,integer,text,text)') IS NOT NULL THEN
+    RAISE EXCEPTION 'Legacy four-argument goods order RPC must be removed';
+  END IF;
+
   FOREACH v_signature IN ARRAY ARRAY[
     'public.get_goods_moderation_queue()',
     'public.update_goods_listing(uuid,text,text,text,text,numeric,integer,text,text[],boolean,boolean)',
     'public.moderate_goods_listing(uuid,text,text)',
-    'public.create_goods_order(uuid,integer,text,text)',
+    'public.create_goods_order(uuid,integer,text,text,text)',
     'public.fund_goods_order(uuid,text)',
     'public.cancel_unpaid_goods_order(uuid)',
     'public.accept_goods_order(uuid)',

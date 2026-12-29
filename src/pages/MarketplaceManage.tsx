@@ -37,6 +37,7 @@ export default function MarketplaceManage() {
   const [form, setForm] = useState<ListingForm>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
 
   const { data: listings = [], isLoading, error } = useQuery({
     queryKey: ["my-goods-listings", user?.id],
@@ -122,6 +123,47 @@ export default function MarketplaceManage() {
     onError: (error: any) => toast({ title: "Could not delete draft", description: error.message, variant: "destructive" }),
   });
 
+  const uploadProductImages = async (files: FileList | null) => {
+    if (!user || !files?.length) return;
+    const existing = form.images.split(",").map(value => value.trim()).filter(Boolean);
+    const selected = Array.from(files);
+    if (existing.length + selected.length > 10) {
+      toast({ title: "Maximum 10 product images", description: "Remove an image or select fewer files.", variant: "destructive" });
+      return;
+    }
+    const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+    const invalid = selected.find(file => !allowed.has(file.type) || file.size > 5 * 1024 * 1024);
+    if (invalid) {
+      toast({ title: "Unsupported image", description: "Use JPEG, PNG, WebP or AVIF images, each no larger than 5 MB.", variant: "destructive" });
+      return;
+    }
+    setUploadingImages(true);
+    const uploaded: string[] = [];
+    try {
+      for (const file of selected) {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-100) || "product-image";
+        const path = user.id + "/" + crypto.randomUUID() + "-" + safeName;
+        const { error } = await supabase.storage.from("goods-images").upload(path, file, {
+          cacheControl: "31536000",
+          contentType: file.type,
+          upsert: false,
+        });
+        if (error) throw error;
+        const { data } = supabase.storage.from("goods-images").getPublicUrl(path);
+        uploaded.push(data.publicUrl);
+      }
+      setForm(value => ({ ...value, images: [...value.images.split(",").map(url => url.trim()).filter(Boolean), ...uploaded].join(", ") }));
+      toast({ title: "Product images uploaded", description: uploaded.length + " image(s) added to this listing." });
+    } catch (error: any) {
+      toast({ title: "Image upload stopped", description: error.message + (uploaded.length ? " " + uploaded.length + " image(s) were uploaded and added." : ""), variant: "destructive" });
+      if (uploaded.length) {
+        setForm(value => ({ ...value, images: [...value.images.split(",").map(url => url.trim()).filter(Boolean), ...uploaded].join(", ") }));
+      }
+    } finally {
+      setUploadingImages(false);
+    }
+  };
+
   const openEdit = (listing: any) => {
     setEditingId(listing.id);
     setForm({
@@ -155,10 +197,21 @@ export default function MarketplaceManage() {
             <div className="space-y-2"><label className="text-sm font-medium">Quantity available</label><Input required type="number" min="0" max="100000" step="1" value={form.quantity} onChange={e => setForm(v => ({ ...v, quantity: e.target.value }))} /></div>
             <div className="space-y-2"><label className="text-sm font-medium">Location</label><Input required minLength={2} maxLength={160} placeholder="Town, state" value={form.location_text} onChange={e => setForm(v => ({ ...v, location_text: e.target.value }))} /></div>
             <div className="space-y-2 sm:col-span-2"><label className="text-sm font-medium">Description</label><Textarea required minLength={10} maxLength={10000} rows={4} value={form.description} onChange={e => setForm(v => ({ ...v, description: e.target.value }))} /></div>
-            <div className="space-y-2 sm:col-span-2"><label className="text-sm font-medium">Image URLs (comma-separated, up to 10)</label><Input placeholder="https://..." value={form.images} onChange={e => setForm(v => ({ ...v, images: e.target.value }))} /></div>
+            <div className="space-y-2 sm:col-span-2">
+              <label className="text-sm font-medium">Product photos (up to 10)</label>
+              <Input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={uploadingImages || saveMutation.isPending || form.images.split(",").filter(Boolean).length >= 10} onChange={e => { void uploadProductImages(e.target.files); e.currentTarget.value = ""; }} />
+              <p className="text-xs text-muted-foreground">JPEG, PNG, WebP or AVIF · maximum 5 MB per image. Images are publicly viewable on approved listings; only you can upload or remove files in your seller folder.</p>
+              {uploadingImages && <p className="text-sm text-muted-foreground">Uploading product photos...</p>}
+              <div className="flex flex-wrap gap-3">
+                {form.images.split(",").map(url => url.trim()).filter(Boolean).map(url => <div key={url} className="relative">
+                  <img src={url} alt="Product preview" className="h-20 w-20 rounded-md border object-cover" />
+                  <button type="button" aria-label="Remove image from listing" className="absolute -right-2 -top-2 rounded-full bg-background px-2 py-1 text-xs shadow" onClick={() => setForm(v => ({ ...v, images: v.images.split(",").map(item => item.trim()).filter(item => item && item !== url).join(", ") }))}>×</button>
+                </div>)}
+              </div>
+            </div>
             <div className="flex items-center gap-2"><Checkbox checked={form.accepts_pickup} onCheckedChange={value => setForm(v => ({ ...v, accepts_pickup: value === true }))} /><label className="text-sm">Pickup available</label></div>
             <div className="flex items-center gap-2"><Checkbox checked={form.offers_delivery} onCheckedChange={value => setForm(v => ({ ...v, offers_delivery: value === true }))} /><label className="text-sm">Delivery available</label></div>
-            <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={saveMutation.isPending}>{saveMutation.isPending ? "Saving..." : editingId ? "Save changes" : "Submit listing"}</Button><Button type="button" variant="outline" onClick={() => setFormOpen(false)}>Cancel</Button></div>
+            <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={saveMutation.isPending || uploadingImages}>{uploadingImages ? "Uploading images..." : saveMutation.isPending ? "Saving..." : editingId ? "Save changes" : "Submit listing"}</Button><Button type="button" variant="outline" onClick={() => setFormOpen(false)}>Cancel</Button></div>
           </form></CardContent></Card>}
         {isLoading ? <p className="py-10 text-center text-muted-foreground">Loading your listings...</p> : error ? <Card><CardContent className="py-10 text-center"><p className="font-medium">Seller listings are not available yet</p><p className="mt-1 text-sm text-muted-foreground">The marketplace database migrations must be deployed before sellers can manage products.</p></CardContent></Card> :
           listings.length === 0 ? <Card><CardContent className="py-10 text-center text-muted-foreground">You have not added any products yet.</CardContent></Card> :
