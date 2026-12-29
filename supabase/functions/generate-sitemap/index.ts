@@ -16,6 +16,14 @@ Deno.serve(async (req) => {
   const supabase = createClient(supabaseUrl, supabaseKey);
 
   const baseUrl = "https://naijalancers.name.ng";
+  const toSeoSlug = (value: string) => value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/g, "");
   const today = new Date().toISOString().split("T")[0];
 
   // Page through every public collection. Supabase/PostgREST may cap a single
@@ -45,7 +53,7 @@ Deno.serve(async (req) => {
       .eq("public_profile_enabled", true)
       .not("full_name", "is", null).neq("full_name", "")
       .order("user_id").range(from, to)),
-    fetchAllRows((from, to) => supabase.from("jobs_services").select("id, updated_at")
+    fetchAllRows((from, to) => supabase.from("jobs_services").select("id, title, user_id, updated_at")
       .eq("status", "active").order("id").range(from, to)),
     // PublicJob and get_public_job only expose jobs with status='open'. Keep the
     // sitemap aligned with that public visibility rule so we don't publish dead URLs.
@@ -129,11 +137,21 @@ Deno.serve(async (req) => {
   </url>`);
   }
 
-  // Gigs
+  // Gigs: include a readable title and public seller username while retaining the stable ID.
+  const gigUserIds = [...new Set((gigsRes.data || []).map((gig: any) => gig.user_id).filter(Boolean))];
+  const { data: gigProfiles, error: gigProfilesError } = gigUserIds.length
+    ? await supabase.from("profiles").select("user_id, username").in("user_id", gigUserIds)
+    : { data: [], error: null };
+  if (gigProfilesError) {
+    console.error("Sitemap gig profile lookup failed:", gigProfilesError);
+    return new Response("Sitemap generation temporarily unavailable", { status: 503, headers: { ...corsHeaders, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+  }
+  const gigUsernameByUserId = new Map((gigProfiles || []).map((profile: any) => [profile.user_id, profile.username]));
   for (const gig of gigsRes.data || []) {
     const lastmod = gig.updated_at?.split("T")[0] || today;
+    const gigSlug = `${toSeoSlug(gig.title || "freelance-service")}-${toSeoSlug(gigUsernameByUserId.get(gig.user_id) || "freelancer")}`;
     urls.push(`  <url>
-    <loc>${baseUrl}/p/gig/${gig.id}</loc>
+    <loc>${baseUrl}/p/gig/${gig.id}/${gigSlug}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>

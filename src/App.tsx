@@ -272,7 +272,7 @@ const App = () => (
                 <Routes>
                 {/* PUBLIC SEO PAGES */}
                 <Route path="/p/expert/:userId" element={<PublicExpert />} />
-                <Route path="/p/gig/:gigId" element={<PublicGig />} />
+                <Route path="/p/gig/:gigId/:slug?" element={<PublicGig />} />
                 <Route path="/p/job/:jobId" element={<PublicJob />} />
                 <Route path="/p/course/:courseId" element={<PublicCourse />} />
                 <Route path="/p/campaign/*" element={<Navigate to="/feed" replace />} />
@@ -294,7 +294,7 @@ const App = () => (
                 <Route path="/security/google-play-notice" element={<GooglePlaySecurityNotice />} />
                 
                 {/* Short URL aliases */}
-                <Route path="/gig/:gigId" element={<PublicGig />} />
+                <Route path="/gig/:gigId/:slug?" element={<PublicGig />} />
                 <Route path="/job/:jobId" element={<PublicJob />} />
                 <Route path="/expert/:userId" element={<PublicExpert />} />
                 <Route path="/course/:courseId" element={<PublicCourse />} />
