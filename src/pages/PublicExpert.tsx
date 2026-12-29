@@ -99,18 +99,17 @@ export default function PublicExpert() {
     );
   }
 
-  const profileSlug = expert.username || expert.user_id;
-  const canonicalUrl = `https://naijalancers.name.ng/p/expert/${encodeURIComponent(profileSlug)}`;
+  // Keep UUIDs as internal identifiers only. Public expert URLs use the member's
+  // username, and legacy UUID links are redirected to that readable URL.
+  if (expert.username && slug !== expert.username) {
+    return <Navigate to={`/p/expert/${encodeURIComponent(expert.username)}`} replace />;
+  }
+  const canonicalUrl = `https://naijalancers.name.ng/p/expert/${encodeURIComponent(expert.username || slug || '')}`;
   const profession = expert.profession?.trim() || 'Freelancer';
   const profileDescription = (expert.bio?.trim()
     ? expert.bio.trim()
     : `View ${expert.full_name}'s ${profession} profile, skills and services on NaijaLancers, a freelance marketplace for Nigerian talent.`
   ).replace(/\s+/g, ' ').slice(0, 155);
-  const isIndexableExpert = Boolean(
-    expert.profession?.trim() &&
-    ((expert.bio?.trim().length || 0) >= 60 || expert.profile_picture_url?.trim())
-  );
-
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -136,7 +135,6 @@ export default function PublicExpert() {
       <Helmet>
         <title>{expert.full_name} - {profession} | NaijaLancers Expert</title>
         <meta name="description" content={profileDescription} />
-        {!isIndexableExpert && <meta name="robots" content="noindex,follow" />}
         <link rel="canonical" href={canonicalUrl} />
         
         {/* OpenGraph tags */}

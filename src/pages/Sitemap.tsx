@@ -27,14 +27,18 @@ export default function Sitemap() {
       // Public expert profiles (using /p/ prefix for SEO - no redirects)
       const { data: experts } = await supabase
         .from('profiles')
-        .select('user_id, updated_at, full_name')
+        .select('username, updated_at, full_name')
         .eq('is_expert', true)
         .eq('public_profile_enabled', true)
+        .not('username', 'is', null)
+        .neq('username', '')
+        .not('full_name', 'is', null)
+        .neq('full_name', '')
         .limit(500);
 
       (experts || []).forEach(expert => {
         allUrls.push({
-          loc: `/p/expert/${expert.user_id}`,
+          loc: `/p/expert/${encodeURIComponent(expert.username)}`,
           lastmod: expert.updated_at?.split('T')[0] || new Date().toISOString().split('T')[0],
           priority: '0.8'
         });
@@ -165,7 +169,7 @@ ${(urls || []).map(url => `  <url>
             <p className="text-sm mb-2 font-medium">📍 Public URLs for Google:</p>
             <ul className="text-sm space-y-1 text-muted-foreground">
               <li>• Static sitemap: <a href="/sitemap.xml" className="text-primary hover:underline">{baseUrl}/sitemap.xml</a></li>
-              <li>• Experts: <code className="bg-muted px-1 rounded">/p/expert/[userId]</code></li>
+              <li>• Experts: <code className="bg-muted px-1 rounded">/p/expert/[username]</code></li>
               <li>• Gigs: <code className="bg-muted px-1 rounded">/p/gig/[gigId]</code></li>
               <li>• Jobs: <code className="bg-muted px-1 rounded">/p/job/[jobId]</code></li>
             </ul>

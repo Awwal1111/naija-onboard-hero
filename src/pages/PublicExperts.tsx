@@ -72,7 +72,7 @@ const PublicExperts = () => {
             "name": expert.full_name,
             "jobTitle": expert.profession,
             "image": expert.profile_picture_url || undefined,
-            "url": `https://naijalancers.name.ng/p/expert/${expert.username || expert.user_id}`
+            "url": `https://naijalancers.name.ng/p/expert/${encodeURIComponent(expert.username!)}`
           }
         }))
       }
@@ -173,7 +173,7 @@ const PublicExperts = () => {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredExperts.map((expert) => (
-                <Link key={expert.user_id} to={`/p/expert/${expert.username || expert.user_id}`}>
+                <Link key={expert.user_id} to={`/p/expert/${encodeURIComponent(expert.username!)}`}>
                   <Card className="overflow-hidden hover:shadow-lg transition-shadow h-full">
                     <CardContent className="p-4">
                       <div className="flex items-start gap-4">
