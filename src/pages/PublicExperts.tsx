@@ -57,24 +57,33 @@ const PublicExperts = () => {
     return counts;
   }, [experts]);
 
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    "name": "Freelance Experts on NaijaLancers",
-    "description": "Browse public professional profiles and discover Nigerian freelancers available for projects.",
-    "numberOfItems": filteredExperts.length,
-    "itemListElement": filteredExperts.slice(0, 10).map((expert, index) => ({
-      "@type": "ListItem",
-      "position": index + 1,
-      "item": {
-        "@type": "Person",
-        "name": expert.full_name,
-        "jobTitle": expert.profession,
-        "image": expert.profile_picture_url || undefined,
-        "url": `https://naijalancers.name.ng/p/expert/${expert.username || expert.user_id}`
+  const structuredData = filteredExperts.length > 0
+    ? {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": "Freelance Experts on NaijaLancers",
+        "description": "Browse public professional profiles and discover Nigerian freelancers available for projects.",
+        "numberOfItems": filteredExperts.length,
+        "itemListElement": filteredExperts.slice(0, 10).map((expert, index) => ({
+          "@type": "ListItem",
+          "position": index + 1,
+          "item": {
+            "@type": "Person",
+            "name": expert.full_name,
+            "jobTitle": expert.profession,
+            "image": expert.profile_picture_url || undefined,
+            "url": `https://naijalancers.name.ng/p/expert/${expert.username || expert.user_id}`
+          }
+        }))
       }
-    }))
-  };
+    : {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": "Find and Hire Freelance Experts in Nigeria | NaijaLancers",
+        "description": "A public directory for discovering Nigerian freelance professionals, understanding how to hire them, and finding freelance services.",
+        "url": "https://naijalancers.name.ng/p/experts",
+        "isPartOf": { "@type": "WebSite", "name": "NaijaLancers", "url": "https://naijalancers.name.ng" }
+      };
 
   return (
     <>
@@ -218,24 +227,69 @@ const PublicExperts = () => {
           )}
 
           {filteredExperts.length === 0 && !isLoading && !error && (
-            <div className="text-center py-12">
-              <p className="text-muted-foreground">No experts found in this category</p>
-            </div>
+            <Card className="mt-4 border-dashed">
+              <CardContent className="px-6 py-10 text-center">
+                <h2 className="text-xl font-semibold mb-2">
+                  {experts?.length ? 'No experts in this category yet' : 'The public expert directory is growing'}
+                </h2>
+                <p className="text-muted-foreground max-w-2xl mx-auto mb-5">
+                  {experts?.length
+                    ? 'Try another professional category to see the public profiles available there.'
+                    : 'Professionals choose whether their profile can appear in this public directory. While more experts make their profiles public, you can explore published freelance services, post a project, or create your professional profile on NaijaLancers.'}
+                </p>
+                <div className="flex flex-wrap justify-center gap-3">
+                  <BrandButton asChild size="sm">
+                    <Link to="/p/gigs">Explore freelance services</Link>
+                  </BrandButton>
+                  <BrandButton asChild size="sm" variant="outline">
+                    <Link to="/signup">Create your free account</Link>
+                  </BrandButton>
+                </div>
+              </CardContent>
+            </Card>
           )}
 
           <section className="mt-12 border-t border-border pt-8">
-            <h2 className="text-xl font-semibold mb-3">Discover professional talent for your project</h2>
+            <h2 className="text-xl font-semibold mb-3">How to find the right freelance expert</h2>
             <p className="text-muted-foreground mb-4">
-              NaijaLancers helps clients discover independent professionals and helps freelancers
-              present their skills to potential customers. Use the category filters to narrow the
-              directory, then open a profile to review the information shared by that professional.
-              Before hiring, discuss the project scope, expected deliverables, timing and budget so
-              both sides understand the work.
+              NaijaLancers is a Nigerian freelance marketplace where clients can discover independent
+              professionals and freelancers can present their skills to potential customers. Public
+              expert profiles may include a professional title, skills, work experience, location,
+              portfolio information and customer ratings when those details have been shared by the
+              profile owner. Use the category filters when public profiles are available, then review
+              each person's experience and portfolio before starting a conversation.
+              <br />
+              <br />
+              Before you hire, describe the work clearly, agree on the deliverables, timeline and
+              budget, and keep important project decisions in writing. Do not share passwords or
+              sensitive account credentials with a prospective freelancer. You can also browse
+              published freelance services if you prefer to choose a defined service rather than
+              contact a professional directly.
             </p>
             <div className="flex flex-wrap gap-4 text-sm">
               <Link to="/p/gigs" className="text-primary hover:underline">Browse freelance services</Link>
               <Link to="/p/jobs" className="text-primary hover:underline">Explore freelance jobs</Link>
               <Link to="/blog/how-to-hire-trusted-freelancers-in-nigeria" className="text-primary hover:underline">Read the hiring guide</Link>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 mt-8">
+              <div>
+                <h3 className="font-semibold mb-2">Professional categories</h3>
+                <p className="text-sm text-muted-foreground">
+                  NaijaLancers supports professionals offering services such as graphic design,
+                  software and website development, writing, digital marketing, business support,
+                  and other specialist skills. Actual public profiles appear here only when their
+                  owners enable public visibility.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-semibold mb-2">For freelancers and experts</h3>
+                <p className="text-sm text-muted-foreground">
+                  Create an account, complete your professional profile, add accurate skills and
+                  experience, and choose whether to make your profile visible in the public expert
+                  directory. A complete and honest profile helps potential clients understand
+                  what you can deliver.
+                </p>
+              </div>
             </div>
           </section>
         </main>
