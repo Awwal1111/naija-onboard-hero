@@ -178,7 +178,7 @@ const TestimonialCard: React.FC<{ testimonial: GigTestimonial }> = ({ testimonia
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
-              <span className="font-medium text-sm">{testimonial.user?.full_name || 'Client'}</span>
+              <span className="font-medium text-sm">{testimonial.user?.full_name?.trim() || testimonial.user?.username?.trim() || 'NaijaLancers Member'}</span>
               {testimonial.user?.profession && (
                 <span className="text-xs text-muted-foreground ml-2">{testimonial.user.profession}</span>
               )}
