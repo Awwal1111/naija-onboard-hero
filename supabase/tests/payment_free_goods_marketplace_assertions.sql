@@ -8,7 +8,9 @@ BEGIN
  IF to_regprocedure('public.create_goods_order(uuid,integer,text,text,text)') IS NULL
     OR to_regprocedure('public.goods_order_action(uuid,text,text,text)') IS NULL
     OR to_regprocedure('public.open_goods_dispute(uuid,text,text)') IS NULL
-    OR to_regprocedure('public.moderate_goods_listing(uuid,text,text)') IS NULL THEN
+    OR to_regprocedure('public.moderate_goods_listing(uuid,text,text)') IS NULL
+    OR to_regprocedure('public.get_goods_dispute_queue()') IS NULL
+    OR to_regprocedure('public.admin_update_goods_dispute(uuid,text,text)') IS NULL THEN
   RAISE EXCEPTION 'Payment-free marketplace RPCs missing';
  END IF;
  IF EXISTS (SELECT 1 FROM information_schema.columns
