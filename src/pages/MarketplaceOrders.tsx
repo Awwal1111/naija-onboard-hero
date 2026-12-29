@@ -53,6 +53,8 @@ export default function MarketplaceOrders() {
       client.invalidateQueries({ queryKey: ["public-goods-listings"] });
       setDispatchOrder(null);
       setDisputeOrder(null);
+      setFundingOrder(null);
+      setFundingPin("");
       setDetails("");
     },
     onError: (error: any) => toast({ title: "Order action failed", description: error.message, variant: "destructive" }),
