@@ -273,9 +273,9 @@ export default function PublicGig() {
   const deliveryDays = gig.delivery_days || 7;
   const responseTime = gig.response_time || 'Within 1 hour';
 
-  const sellerName = seller?.full_name || 'NaijaLancers Freelancer';
+  const sellerName = seller?.full_name?.trim() || seller?.username || 'NaijaLancers Member';
   const sellerProfession = seller?.profession || 'Freelancer';
-  const sellerSlug = seller?.username || gig.user_id;
+  const sellerSlug = seller?.username || 'freelancer';
   const sellerUrl = `https://naijalancers.name.ng/p/expert/${sellerSlug}`;
   const canonicalUrl = `https://naijalancers.name.ng/p/gig/${gig.id}/${toSeoSlug(gig.title)}-${toSeoSlug(seller?.username || 'freelancer')}`;
   const metaTitle = `${gig.title.trim().slice(0, 42).trim()} | NaijaLancers`;
@@ -428,7 +428,7 @@ export default function PublicGig() {
                 </Avatar>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-semibold">{seller?.full_name || 'Seller'}</span>
+                    <span className="font-semibold">{sellerName}</span>
                     {isVerifiedExpert && (
                       <Badge variant="secondary" className="text-[10px] h-5 bg-green-500/10 text-green-600">
                         <Shield className="h-3 w-3 mr-0.5" />
