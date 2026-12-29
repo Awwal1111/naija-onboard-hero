@@ -294,7 +294,7 @@ export default function AIHire() {
       // Pull a broader candidate pool with the fields we actually score on.
       const { data: freelancers, error } = await supabase
         .from('profiles')
-        .select('user_id, full_name, profession, bio, profile_picture_url, is_expert, is_premium, state_name, average_rating, rating_count, completed_jobs_count, avg_response_time_seconds, updated_at')
+        .select('user_id, full_name, username, profession, bio, profile_picture_url, is_expert, is_premium, state_name, average_rating, rating_count, completed_jobs_count, avg_response_time_seconds, updated_at')
         .or('profession.not.is.null,bio.not.is.null')
         .order('updated_at', { ascending: false })
         .range(0, 999)
@@ -379,7 +379,7 @@ export default function AIHire() {
 
         return {
           id: f.user_id,
-          full_name: f.full_name || 'Freelancer',
+          full_name: f.full_name?.trim() || f.username?.trim() || 'NaijaLancers Member',
           profession: f.profession || 'Professional',
           avatar_url: f.profile_picture_url,
           rating: rating || 4.5,
@@ -432,11 +432,11 @@ export default function AIHire() {
       if (sellerIds.length > 0) {
         const { data: sellers } = await supabase
           .from('profiles')
-          .select('user_id, full_name, profile_picture_url, is_expert')
+          .select('user_id, full_name, username, profile_picture_url, is_expert')
           .in('user_id', sellerIds)
         sellers?.forEach(s => {
           sellersMap[s.user_id] = {
-            name: s.full_name || 'Seller',
+            name: s.full_name?.trim() || s.username?.trim() || 'NaijaLancers Member',
             picture: s.profile_picture_url,
             is_expert: !!s.is_expert,
           }
@@ -493,7 +493,7 @@ export default function AIHire() {
           description: g.description,
           price,
           delivery_days: delivery,
-          seller_name: sellersMap[g.user_id]?.name || 'Seller',
+          seller_name: sellersMap[g.user_id]?.name || 'NaijaLancers Member',
           seller_picture: sellersMap[g.user_id]?.picture || null,
           average_rating: rating,
           photo_url: g.photo_urls?.[0] || null,
