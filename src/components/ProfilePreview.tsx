@@ -17,6 +17,7 @@ interface ProfileInfo {
   id: string
   user_id: string
   full_name: string
+  username?: string | null
   profession?: string
   bio?: string
   profile_picture_url?: string
@@ -69,7 +70,7 @@ const ProfilePreview: React.FC<ProfilePreviewProps> = ({
       // Fetch basic profile info (available to all authenticated users)
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
-        .select('id, user_id, full_name, profession, bio, profile_picture_url, connections_count, is_expert, expert_verified_at, state_name, lga_name, email_verified, phone_verified, face_verified, average_rating, rating_count, created_at, avg_response_time_seconds')
+        .select('id, user_id, full_name, username, profession, bio, profile_picture_url, connections_count, is_expert, expert_verified_at, state_name, lga_name, email_verified, phone_verified, face_verified, average_rating, rating_count, created_at, avg_response_time_seconds')
         .eq('user_id', profileId)
         .maybeSingle()
 
@@ -117,7 +118,7 @@ const ProfilePreview: React.FC<ProfilePreviewProps> = ({
 
       toast({
         title: "Connection request sent!",
-        description: `Your request has been sent to ${profile.full_name}`,
+        description: `Your request has been sent to ${profile.full_name?.trim() || profile.username?.trim() || 'NaijaLancers Member'}`,
       })
 
       if (onConnect) {
@@ -162,14 +163,14 @@ const ProfilePreview: React.FC<ProfilePreviewProps> = ({
                 <Avatar className="w-16 h-16">
                   <AvatarImage src={profile.profile_picture_url} />
                   <AvatarFallback className="bg-primary text-white text-lg font-bold">
-                    {profile.full_name?.charAt(0) || 'U'}
+                    {(profile.full_name?.trim() || profile.username?.trim() || 'N').charAt(0)}
                   </AvatarFallback>
                 </Avatar>
                 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <DialogTitle className="text-lg font-bold text-text-primary truncate">
-                      {profile.full_name}
+                      {profile.full_name?.trim() || profile.username?.trim() || 'NaijaLancers Member'}
                     </DialogTitle>
                     {profile.is_expert && (
                       <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-xs">
