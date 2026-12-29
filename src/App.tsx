@@ -156,6 +156,7 @@ const PublicDigitalProducts = lazy(lazyWithRetry(() => import("./pages/PublicDig
 const Marketplace = lazy(lazyWithRetry(() => import("./pages/Marketplace")));
 const MarketplaceManage = lazy(lazyWithRetry(() => import("./pages/MarketplaceManage")));
 const MarketplaceOrders = lazy(lazyWithRetry(() => import("./pages/MarketplaceOrders")));
+const MarketplaceAdmin = lazy(lazyWithRetry(() => import("./pages/MarketplaceAdmin")));
 const ProductDetail = lazy(lazyWithRetry(() => import("./pages/ProductDetail")));
 const Courses = lazy(lazyWithRetry(() => import("./pages/Courses")));
 const CoursesLanding = lazy(lazyWithRetry(() => import("./pages/CoursesLanding")));
@@ -379,6 +380,7 @@ const App = () => (
                 <Route path="/marketplace" element={<Marketplace />} />
                 <Route path="/marketplace/manage" element={<ProtectedRoute><MarketplaceManage /></ProtectedRoute>} />
                 <Route path="/marketplace/orders" element={<ProtectedRoute><MarketplaceOrders /></ProtectedRoute>} />
+                <Route path="/admin/marketplace" element={<ProtectedRoute><MarketplaceAdmin /></ProtectedRoute>} />
                 <Route path="/courses" element={<CoursesLanding />} />
                 <Route path="/courses/manage" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
                 <Route path="/courses/:id" element={<ProtectedRoute><CourseDetail /></ProtectedRoute>} />

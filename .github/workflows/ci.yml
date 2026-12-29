@@ -74,3 +74,12 @@ jobs:
           -f supabase/tests/goods_marketplace_authorization_idempotency_assertions.sql \
           -f supabase/migrations/20261229120000_goods_images_storage.sql \
           -f supabase/tests/goods_images_storage_assertions.sql
+
+    - name: Test payment-free goods marketplace in disposable PostgreSQL
+      run: |
+        PGPASSWORD=postgres createdb -h localhost -U postgres payment_free_goods_test
+        PAYMENT_FREE_GOODS_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/payment_free_goods_test
+        psql "$PAYMENT_FREE_GOODS_DATABASE_URL" -v ON_ERROR_STOP=1 \
+          -f supabase/tests/goods_marketplace_setup.sql \
+          -f supabase/migrations/20261229170000_payment_free_goods_marketplace.sql \
+          -f supabase/tests/payment_free_goods_marketplace_assertions.sql
