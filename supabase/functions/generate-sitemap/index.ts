@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
   const baseUrl = "https://naijalancers.name.ng";
   const toSeoSlug = (value: string) => value
     .normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
