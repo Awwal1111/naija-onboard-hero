@@ -141,7 +141,7 @@ export default function JobDetail() {
       if (ids.length) {
         const { data: profs } = await supabase
           .from("profiles")
-          .select("user_id, full_name, profile_picture_url, profession")
+          .select("user_id, full_name, username, profile_picture_url, profession")
           .in("user_id", ids);
         (profs || []).forEach((p: any) => { profileMap[p.user_id] = p; });
       }
@@ -398,7 +398,7 @@ export default function JobDetail() {
                           <div className="flex items-start gap-3 mb-3">
                             <Avatar className="h-10 w-10">
                               <AvatarImage src={app.applicant_profile?.profile_picture_url} />
-                              <AvatarFallback>{app.applicant_profile?.full_name?.[0] || "?"}</AvatarFallback>
+                              <AvatarFallback>{(app.applicant_profile?.full_name?.trim() || app.applicant_profile?.username?.trim() || "N")[0]}</AvatarFallback>
                             </Avatar>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -406,7 +406,7 @@ export default function JobDetail() {
                                   onClick={() => navigate(`/expert/${app.applicant_id}`)}
                                   className="font-semibold hover:text-primary text-left"
                                 >
-                                  {app.applicant_profile?.full_name || "Applicant"}
+                                  {app.applicant_profile?.full_name?.trim() || applicant_profile?.username?.trim() || "NaijaLancers Member"}
                                 </button>
                                 <Badge variant={app.status === "accepted" ? "default" : app.status === "rejected" ? "destructive" : "secondary"}>
                                   {app.status}
@@ -562,7 +562,7 @@ export default function JobDetail() {
           open={!!hireApplicant}
           onOpenChange={(open) => { if (!open) setHireApplicant(null); }}
           expertId={hireApplicant.applicant_id}
-          expertName={hireApplicant.applicant_profile?.full_name || "Applicant"}
+          expertName={hireApplicant.applicant_profile?.full_name?.trim() || applicant_profile?.username?.trim() || "NaijaLancers Member"}
           jobPostId={job.id}
           jobApplicationId={hireApplicant.id}
           initialTitle={job.title}
