@@ -106,7 +106,7 @@ const Orders = () => {
                   <AvatarFallback>{otherParty?.full_name?.[0] || '?'}</AvatarFallback>
                 </Avatar>
                 <span className="text-xs text-muted-foreground">
-                  {role}: {otherParty?.full_name || 'Unknown'}
+                  {role}: {otherParty?.full_name?.trim() || otherParty?.username?.trim() || 'NaijaLancers Member'}
                 </span>
               </div>
 
