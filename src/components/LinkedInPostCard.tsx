@@ -313,7 +313,7 @@ const LinkedInPostCard: React.FC<LinkedInPostCardProps> = ({
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="font-semibold text-foreground">
-                  {post.profiles?.full_name || 'User'}
+                  {post.profiles?.full_name?.trim() || post.profiles?.username?.trim() || 'NaijaLancers Member'}
                 </span>
                 <UserBadges 
                   badges={{
