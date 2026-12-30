@@ -14,12 +14,11 @@ interface PremiumFeatureGateProps {
 }
 
 const premiumBenefits = [
-  "Professional contact buttons (WhatsApp, Call, Email)",
-  "Video introduction on your profile",
-  "Portfolio video showcase (up to 5 videos)",
-  "Crown badge for visibility",
-  "Priority ranking in search results",
-  "Direct SMS & Email notifications",
+  "AI Copilot — up to 30 AI requests per 24 hours",
+  "Professional contact access where details are provided",
+  "Profile introduction video up to 60 seconds",
+  "Portfolio showcase with up to 5 videos",
+  "Premium Crown badge (not expert verification)",
 ];
 
 export const PremiumFeatureGate = ({
@@ -100,7 +99,7 @@ export const PremiumFeatureGate = ({
                 className="flex-1 bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white"
                 onClick={() => {
                   setShowDialog(false);
-                  navigate("/profile?upgrade=true");
+                  navigate("/premium");
                 }}
               >
                 <Crown className="h-4 w-4 mr-2" />
