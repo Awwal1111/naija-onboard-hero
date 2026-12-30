@@ -117,7 +117,7 @@ const MiniAppsMarketplace = () => {
   const MINI_APP_COLS = 'id, app_name, app_description, app_icon_url, app_url, category, rating, review_count, sdk_app_id, developer_id, status, is_featured, support_email, support_phone, admin_notes'
 
   // Approved external apps — cached aggressively (rarely changes)
-  const { data: externalAppsData, error: externalAppsError } = useQuery({
+  const { data: externalAppsData, error: externalAppsError, refetch: refetchExternalApps } = useQuery({
     queryKey: ['mini-apps', 'approved'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -396,11 +396,15 @@ const MiniAppsMarketplace = () => {
           </div>
 
           {/* Unified Apps Grid */}
-          {externalAppsError ? (
-            <div role="alert" className="text-center py-8 text-sm text-destructive">
-              Mini Apps could not be loaded. Please refresh and try again.
+          {externalAppsError && (
+            <div role="status" className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              <span>Community mini apps are temporarily unavailable. Platform apps are still available below.</span>
+              <Button size="sm" variant="outline" className="shrink-0" onClick={() => refetchExternalApps()}>
+                <RefreshCw className="mr-1 h-3 w-3" /> Retry
+              </Button>
             </div>
-          ) : filteredApps.length > 0 ? (
+          )}
+          {filteredApps.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {filteredApps.map((app, i) => (
                 <motion.button
