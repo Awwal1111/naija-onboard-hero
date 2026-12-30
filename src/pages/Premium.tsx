@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { useNavigate } from "react-router-dom";
-import { Crown, Check, MessageSquare, Phone, Mail, Video, Sparkles, Zap, TrendingUp, Star } from "lucide-react";
+import { Crown, Check, MessageSquare, Video, Sparkles, UserRound, Clapperboard } from "lucide-react";
 import { BrandButton } from "@/components/ui/brand-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -44,21 +44,18 @@ export default function Premium() {
   const premiumHeadline = mode === "client" ? "Hire with confidence." : mode === "both" ? "Grow your work. Hire with confidence." : "Earn more. Get hired faster.";
 
   const features = [
-    { icon: Sparkles, title: "Premium Crown Badge", desc: "Stand out with a gold Premium Crown badge. This is not the same as expert verification." },
-    { icon: TrendingUp, title: "Priority Search Ranking", desc: "Your gigs, profile and experts appear above non-premium results — more visibility, more orders." },
-    { icon: MessageSquare, title: "WhatsApp Direct Button", desc: "Show a WhatsApp shortcut on your profile so clients can reach you instantly." },
-    { icon: Video, title: "Google Meet Link", desc: "Display a Google Meet link for instant video consultations from your profile." },
-    { icon: Phone, title: "SMS Job Alerts", desc: "Get instant SMS when a client messages you or posts a matching job (10 NC/SMS — premium-only)." },
-    { icon: Mail, title: "Email Notifications", desc: "Daily digest + instant emails for messages, orders, and job invites." },
-    { icon: Zap, title: "Portfolio Videos", desc: "Upload videos to your portfolio (non-premium accounts are images only)." },
-    { icon: Star, title: "Trust Score Support", desc: "Premium contributes to your Trust Score; expert verification remains a separate process." },
+    { icon: Sparkles, title: "AI Copilot", desc: "Get help with planning, writing, proposals, profile improvements and problem-solving. Premium includes up to 30 AI requests per 24 hours." },
+    { icon: UserRound, title: "Professional contact access", desc: "Make available contact options easier for clients to reach you, including WhatsApp, phone, email and Meet where provided." },
+    { icon: Video, title: "Profile video introduction", desc: "Add a short video introduction of up to 60 seconds to present yourself to clients." },
+    { icon: Clapperboard, title: "Portfolio video showcase", desc: "Showcase up to five videos of your work alongside your portfolio." },
+    { icon: MessageSquare, title: "Premium Crown badge", desc: "Display a Premium badge on your profile. It does not replace expert verification." },
   ];
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background via-background to-yellow-500/5">
       <Helmet>
         <title>Premium — Unlock Pro Tools on NaijaLancers</title>
-        <meta name="description" content="Upgrade to NaijaLancers Premium for ₦2,000/month. Priority search ranking, WhatsApp & Meet links, SMS alerts, video portfolio, and the gold Crown badge." />
+        <meta name="description" content="Upgrade to NaijaLancers Premium for AI Copilot, professional contact access, profile video and portfolio showcases, and a Premium badge." />
         <link rel="canonical" href="https://naijalancers.name.ng/premium" />
       </Helmet>
 
@@ -72,7 +69,7 @@ export default function Premium() {
             {premiumHeadline}
           </h1>
           <p className="text-muted-foreground max-w-xl mx-auto">
-            One subscription works across freelancer and client accounts. Your current account mode is set to {accountModeLabel}. The current benefits mainly serve freelancer profiles and visibility; client accounts can subscribe, but there is no separate set of client-only Premium benefits yet.
+            One subscription gives freelancers and clients practical AI support and professional profile tools. Your current account mode is set to {accountModeLabel}.
           </p>
 
           {isPremium && expiresAt && (
@@ -152,7 +149,7 @@ export default function Premium() {
           </details>
           <details className="border rounded-lg p-3">
             <summary className="font-medium text-sm cursor-pointer">Do I still pay platform fees on orders?</summary>
-            <p className="text-sm text-muted-foreground mt-2">The standard 5% platform fee on digital products and courses still applies. Premium boosts visibility and communication — it does not waive fees.</p>
+            <p className="text-sm text-muted-foreground mt-2">The standard platform fees still apply. Premium does not waive marketplace, course or service fees.</p>
           </details>
         </section>
 
