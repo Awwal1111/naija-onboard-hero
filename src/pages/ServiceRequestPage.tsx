@@ -115,7 +115,7 @@ export default function ServiceRequestPage() {
               <CardHeader>
                 <CheckCircle2 className="h-8 w-8 text-primary" />
                 <CardTitle>Request received</CardTitle>
-                <CardDescription>Keep this reference safe. You can use it with your email to check progress.</CardDescription>
+                <CardDescription>Keep this private reference safe. Guests need it together with their submission email to check progress. It is your private access credential.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="rounded-lg bg-muted p-4 text-center">
@@ -167,11 +167,11 @@ export default function ServiceRequestPage() {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Search className="h-5 w-5" /> Track a guest request</CardTitle><CardDescription>Use the email address and reference given after submission.</CardDescription></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Search className="h-5 w-5" /> {user ? 'Track your request' : 'Track a guest request'}</CardTitle><CardDescription>{user ? 'Enter the private reference you received after submission.' : 'Use the submission email and private reference given after submission. Keep the reference confidential.'}</CardDescription></CardHeader>
             <CardContent>
               <form onSubmit={track} className="space-y-3">
-                <div className="space-y-1"><Label htmlFor="track-email">Email address</Label><Input id="track-email" type="email" required value={trackEmail} onChange={e => setTrackEmail(e.target.value)} /></div>
-                <div className="space-y-1"><Label htmlFor="track-ref">Request reference</Label><Input id="track-ref" required value={trackRef} onChange={e => setTrackRef(e.target.value.toUpperCase())} placeholder="NL-XXXXXXXXXXXX" /></div>
+                {!user && <div className="space-y-1"><Label htmlFor="track-email">Email address</Label><Input id="track-email" type="email" required value={trackEmail} onChange={e => setTrackEmail(e.target.value)} /></div>}
+                <div className="space-y-1"><Label htmlFor="track-ref">Request reference</Label><Input id="track-ref" required maxLength={67} value={trackRef} onChange={e => setTrackRef(e.target.value.toUpperCase())} placeholder="NL-… private reference" /></div>
                 <BrandButton type="submit" variant="outline" className="w-full" disabled={tracking}>{tracking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />} Track request</BrandButton>
               </form>
               {tracked && <div className="mt-4 rounded-lg border p-3 text-sm space-y-2"><p className="font-semibold">{tracked.subject}</p><p className="text-muted-foreground">{tracked.category}</p><p>Status: <strong>{statusLabels[tracked.status] || tracked.status}</strong></p>{tracked.quote_amount != null && <p>Quotation: <strong>{tracked.quote_currency} {Number(tracked.quote_amount).toLocaleString()}</strong></p>}{tracked.quote_details && <p className="whitespace-pre-wrap text-muted-foreground">{tracked.quote_details}</p>}{tracked.status === 'proposal_sent' && <BrandButton className="w-full" onClick={async () => { try { const { data, error } = await (supabase as any).rpc('accept_service_request_proposal', { p_reference_code: tracked.reference_code, p_email: user ? null : trackEmail }); if (error) throw error; if (!data) throw new Error('This proposal could not be accepted. Please contact our team.'); setTracked({ ...tracked, status: 'accepted' }); toast.success('Proposal accepted. Our team will contact you about the next steps.'); } catch (e:any) { toast.error(e?.message || 'Could not accept proposal.'); } }}>Accept proposal</BrandButton>}</div>}
