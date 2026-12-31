@@ -120,6 +120,9 @@ const Index = () => {
                 <BrandButton variant="outline" asChild size="lg" className="w-full sm:w-auto">
                   <Link to="/p/experts"><Users className="mr-2 h-5 w-5" /> Find Talent</Link>
                 </BrandButton>
+                <BrandButton variant="outline" asChild size="lg" className="w-full sm:w-auto border-primary/40 text-primary">
+                  <Link to="/request-a-service"><MessageSquare className="mr-2 h-5 w-5" /> Tell Us What You Need</Link>
+                </BrandButton>
               </div>
               <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-sm text-muted-foreground">
                 <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" /> Find work</span>

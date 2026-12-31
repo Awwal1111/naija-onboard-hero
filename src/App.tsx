@@ -212,6 +212,7 @@ const InstallApp = lazy(lazyWithRetry(() => import("./pages/InstallApp")));
 // Static pages
 const FAQ = lazy(lazyWithRetry(() => import("./pages/FAQ")));
 const HelpCenter = lazy(lazyWithRetry(() => import("./pages/HelpCenter")));
+const ServiceRequestPage = lazy(lazyWithRetry(() => import("./pages/ServiceRequestPage")));
 const TermsConditions = lazy(lazyWithRetry(() => import("./pages/TermsConditions")));
 const PrivacyPolicy = lazy(lazyWithRetry(() => import("./pages/PrivacyPolicy")));
 const AccountDeletion = lazy(lazyWithRetry(() => import("./pages/AccountDeletion")));
@@ -321,6 +322,7 @@ const App = () => (
                 <Route path="/mcp-test" element={<McpTest />} />
                 <Route path="/faq" element={<FAQ />} />
                 <Route path="/help" element={<HelpCenter />} />
+                <Route path="/request-a-service" element={<ServiceRequestPage />} />
                 <Route path="/terms-conditions" element={<TermsConditions />} />
                 <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                 <Route path="/account-deletion" element={<AccountDeletion />} />
