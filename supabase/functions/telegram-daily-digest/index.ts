@@ -29,6 +29,36 @@ const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
+async function countMessagesForUser(userId: string, since: string, receivedOnly: boolean): Promise<number> {
+  const chatIds: string[] = [];
+  for (let from = 0; ; from += 500) {
+    const { data, error } = await supabase
+      .from("chats")
+      .select("id")
+      .or(`user1_id.eq.${userId},user2_id.eq.${userId}`)
+      .range(from, from + 499);
+    if (error) throw error;
+    const batch = (data ?? []).map((chat: { id: string }) => chat.id);
+    chatIds.push(...batch);
+    if (batch.length < 500) break;
+  }
+
+  let total = 0;
+  for (let i = 0; i < chatIds.length; i += 500) {
+    let query = supabase
+      .from("messages")
+      .select("id", { count: "exact", head: true })
+      .in("chat_id", chatIds.slice(i, i + 500))
+      .gte("created_at", since);
+    if (receivedOnly) query = query.neq("sender_id", userId);
+    const { count, error } = await query;
+    if (error) throw error;
+    total += count ?? 0;
+  }
+  return total;
+}
+
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-internal-function-token',
@@ -73,11 +103,7 @@ serve(async (req) => {
         // Get user's activity from yesterday
         
         // 1. New messages received
-        const { count: newMessages } = await supabase
-          .from("messages")
-          .select("*", { count: "exact", head: true })
-          .eq("recipient_id", user.user_id)
-          .gte("created_at", yesterdayStr);
+        const newMessages = await countMessagesForUser(user.user_id, yesterdayStr, true);
 
         // 2. New connection requests
         const { count: newConnections } = await supabase
