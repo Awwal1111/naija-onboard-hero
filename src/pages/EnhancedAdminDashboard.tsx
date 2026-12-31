@@ -39,6 +39,7 @@ import AdminAPISalesSection from '@/components/AdminAPISalesSection'
 import { CommunicationAnalyticsCard } from '@/components/admin/CommunicationAnalyticsCard'
 import { AdminAPIUsageSection } from '@/components/admin/AdminAPIUsageSection'
 import { AdminSupportTicketsSection } from '@/components/admin/AdminSupportTicketsSection'
+import { AdminServiceRequestsSection } from '@/components/admin/AdminServiceRequestsSection'
 import { AdminMiniAppsSection } from '@/components/admin/AdminMiniAppsSection'
 import { UserModeStatsCard } from '@/components/admin/UserModeStatsCard'
 import { IncompleteProfilesCard } from '@/components/admin/IncompleteProfilesCard'
@@ -1541,17 +1542,38 @@ const EnhancedAdminDashboard = () => {
 
           {/* Support Tickets Tab */}
           <TabsContent value="support" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Ticket className="h-5 w-5 text-orange-500" />
-                  Customer Support Tickets
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="pt-6">
-                <AdminSupportTicketsSection />
-              </CardContent>
-            </Card>
+            <Tabs defaultValue="service-requests" className="w-full">
+              <TabsList className="mb-4">
+                <TabsTrigger value="service-requests">Service Requests</TabsTrigger>
+                <TabsTrigger value="support-tickets">Support Tickets</TabsTrigger>
+              </TabsList>
+              <TabsContent value="service-requests">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <BriefcaseIcon className="h-5 w-5 text-primary" />
+                      Tell Us What You Need — Project Requests
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-6">
+                    <AdminServiceRequestsSection />
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              <TabsContent value="support-tickets">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Ticket className="h-5 w-5 text-orange-500" />
+                      Customer Support Tickets
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-6">
+                    <AdminSupportTicketsSection />
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
           </TabsContent>
 
           {/* Mini Apps Management Tab */}
