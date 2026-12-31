@@ -85,7 +85,7 @@ begin
     raise exception 'Use the email address connected to your NaijaLancers account.';
   end if;
 
-  v_reference := 'NL-' || upper(substr(encode(gen_random_bytes(6), 'hex'), 1, 12));
+  v_reference := 'NL-' || upper(encode(gen_random_bytes(32), 'hex'));
   insert into public.service_requests (
     reference_code, user_id, requester_name, requester_email, requester_phone,
     category, subject, description, budget, timeline
@@ -101,7 +101,8 @@ $$;
 revoke all on function public.submit_service_request(text,text,text,text,text,text,text,text) from public;
 grant execute on function public.submit_service_request(text,text,text,text,text,text,text,text) to anon, authenticated;
 
--- A random reference code plus the matching email allows a guest to check minimal progress.
+-- Guest tracking uses a 256-bit random bearer reference plus the submitted email as a second matching value.
+-- The reference is the guest's secret credential; never expose it in admin notifications or public URLs.
 create or replace function public.track_guest_service_request(p_email text, p_reference_code text)
 returns table(reference_code text, subject text, category text, status text, created_at timestamptz, quote_amount numeric, quote_currency text, quote_details text)
 language sql
@@ -203,3 +204,62 @@ end;
 $$;
 revoke all on function public.accept_service_request_proposal(text,text) from public;
 grant execute on function public.accept_service_request_proposal(text,text) to anon, authenticated;
+
+
+-- Notify only Admin/Super Admin accounts when a request arrives.
+-- Candidate experts are not recipients and are never contacted by this workflow.
+create or replace function public.notify_service_request_parties()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_status_label text;
+begin
+  if tg_op = 'INSERT' then
+    insert into public.notifications (user_id, type, title, message, metadata)
+    select distinct ur.user_id,
+      'service_request_admin',
+      'New service request received',
+      'A new service request needs review: ' || new.subject || ' (' || new.reference_code || ').',
+      jsonb_build_object('request_id', new.id, 'reference_code', new.reference_code, 'actionUrl', '/admin')
+    from public.user_roles ur
+    where ur.role in ('admin', 'super_admin');
+
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE'
+     and (old.status is distinct from new.status
+       or old.quoted_amount is distinct from new.quoted_amount
+       or old.quote_details is distinct from new.quote_details) then
+    v_status_label := replace(initcap(replace(new.status, '_', ' ')), ' ', ' ');
+    if new.user_id is not null then
+      insert into public.notifications (user_id, type, title, message, metadata)
+      values (
+        new.user_id,
+        'service_request_update',
+        'Your service request has been updated',
+        'The status of "' || new.subject || '" is now ' || v_status_label || '. Check your request for the latest details.',
+        jsonb_build_object('request_id', new.id, 'reference_code', new.reference_code, 'actionUrl', '/request-a-service')
+      );
+    end if;
+    return new;
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function public.notify_service_request_parties() from public, anon, authenticated;
+
+drop trigger if exists service_request_admin_notification on public.service_requests;
+create trigger service_request_admin_notification
+after insert on public.service_requests
+for each row execute function public.notify_service_request_parties();
+
+drop trigger if exists service_request_customer_update_notification on public.service_requests;
+create trigger service_request_customer_update_notification
+after update of status, quoted_amount, quote_details on public.service_requests
+for each row execute function public.notify_service_request_parties();
