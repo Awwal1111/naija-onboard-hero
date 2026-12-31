@@ -159,3 +159,47 @@ drop trigger if exists service_requests_updated_at on public.service_requests;
 create trigger service_requests_updated_at
 before update on public.service_requests
 for each row execute function public.set_service_requests_updated_at();
+
+
+-- Signed-in customers can track requests attached to their account.
+create or replace function public.track_my_service_request(p_reference_code text)
+returns table(reference_code text, subject text, category text, status text, created_at timestamptz, quote_amount numeric, quote_currency text, quote_details text)
+language sql
+security definer
+set search_path = public
+as $$
+  select sr.reference_code, sr.subject, sr.category, sr.status, sr.created_at,
+         sr.quoted_amount, sr.quote_currency, sr.quote_details
+  from public.service_requests sr
+  where auth.uid() is not null
+    and sr.user_id = auth.uid()
+    and upper(sr.reference_code) = upper(trim(p_reference_code))
+  limit 1;
+$$;
+revoke all on function public.track_my_service_request(text) from public, anon;
+grant execute on function public.track_my_service_request(text) to authenticated;
+
+-- Customer acceptance is explicit; it never charges a wallet or initiates payment.
+create or replace function public.accept_service_request_proposal(p_reference_code text, p_email text default null)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_updated integer;
+begin
+  update public.service_requests
+     set status = 'accepted', updated_at = now()
+   where upper(reference_code) = upper(trim(p_reference_code))
+     and status = 'proposal_sent'
+     and (
+       (auth.uid() is not null and user_id = auth.uid())
+       or (user_id is null and lower(requester_email) = lower(trim(coalesce(p_email,''))))
+     );
+  get diagnostics v_updated = row_count;
+  return v_updated = 1;
+end;
+$$;
+revoke all on function public.accept_service_request_proposal(text,text) from public;
+grant execute on function public.accept_service_request_proposal(text,text) to anon, authenticated;
