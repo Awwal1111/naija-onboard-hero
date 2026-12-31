@@ -34,6 +34,9 @@ create policy "Customers view own service requests"
   on public.service_requests for select to authenticated
   using (auth.uid() = user_id);
 
+-- Customers use narrowly scoped tracking RPCs; direct table reads would expose internal admin_notes.
+drop policy if exists "Customers view own service requests" on public.service_requests;
+
 drop policy if exists "Admins manage service requests" on public.service_requests;
 create policy "Admins manage service requests"
   on public.service_requests for all to authenticated
