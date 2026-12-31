@@ -79,7 +79,9 @@ export default function ServiceRequestPage() {
     setTracking(true)
     setTracked(null)
     try {
-      const { data, error } = await (supabase as any).rpc('track_guest_service_request', {
+      const { data, error } = await (supabase as any).rpc(user ? 'track_my_service_request' : 'track_guest_service_request', user ? {
+        p_reference_code: trackRef
+      } : {
         p_email: trackEmail,
         p_reference_code: trackRef
       })
@@ -172,7 +174,7 @@ export default function ServiceRequestPage() {
                 <div className="space-y-1"><Label htmlFor="track-ref">Request reference</Label><Input id="track-ref" required value={trackRef} onChange={e => setTrackRef(e.target.value.toUpperCase())} placeholder="NL-XXXXXXXXXXXX" /></div>
                 <BrandButton type="submit" variant="outline" className="w-full" disabled={tracking}>{tracking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />} Track request</BrandButton>
               </form>
-              {tracked && <div className="mt-4 rounded-lg border p-3 text-sm space-y-2"><p className="font-semibold">{tracked.subject}</p><p className="text-muted-foreground">{tracked.category}</p><p>Status: <strong>{statusLabels[tracked.status] || tracked.status}</strong></p>{tracked.quote_amount != null && <p>Quotation: <strong>{tracked.quote_currency} {Number(tracked.quote_amount).toLocaleString()}</strong></p>}{tracked.quote_details && <p className="whitespace-pre-wrap text-muted-foreground">{tracked.quote_details}</p>}</div>}
+              {tracked && <div className="mt-4 rounded-lg border p-3 text-sm space-y-2"><p className="font-semibold">{tracked.subject}</p><p className="text-muted-foreground">{tracked.category}</p><p>Status: <strong>{statusLabels[tracked.status] || tracked.status}</strong></p>{tracked.quote_amount != null && <p>Quotation: <strong>{tracked.quote_currency} {Number(tracked.quote_amount).toLocaleString()}</strong></p>}{tracked.quote_details && <p className="whitespace-pre-wrap text-muted-foreground">{tracked.quote_details}</p>}{tracked.status === 'proposal_sent' && <BrandButton className="w-full" onClick={async () => { try { const { data, error } = await (supabase as any).rpc('accept_service_request_proposal', { p_reference_code: tracked.reference_code, p_email: user ? null : trackEmail }); if (error) throw error; if (!data) throw new Error('This proposal could not be accepted. Please contact our team.'); setTracked({ ...tracked, status: 'accepted' }); toast.success('Proposal accepted. Our team will contact you about the next steps.'); } catch (e:any) { toast.error(e?.message || 'Could not accept proposal.'); } }}>Accept proposal</BrandButton>}</div>}
             </CardContent>
           </Card>
         </aside>
