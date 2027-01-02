@@ -7,17 +7,21 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import PostBoostDialog from "@/components/PostBoostDialog";
+import { ExternalJobBoostDialog } from "@/components/ExternalJobBoostDialog";
 
 type Gig = { id:string; title:string; boost_amount:number|null; boosted_at:string|null; status:string };
 type Post = { id:string; title:string|null; content:string; media_urls:string[]|null; boost_amount:number|null; boosted_at:string|null; status:string };
 type JobPost = { id:string; title:string; status:string; moderation_status:string; boost_amount:number|null; boosted_at:string|null; boost_expires_at:string|null };
 type Draft = { id:string; campaign_name:string; platform:string; status:string; created_at:string; landing_url:string|null };
+type ExternalJob = { id:string; title:string; company_name:string; status:string; expires_at:string|null; boost_amount:number|null; boosted_at:string|null; boost_expires_at:string|null };
 
 const MyPromotions = () => {
   const { user } = useAuth();
   const [gigs,setGigs] = useState<Gig[]>([]);
   const [posts,setPosts] = useState<Post[]>([]);
   const [jobs,setJobs] = useState<JobPost[]>([]);
+  const [externalJobs,setExternalJobs] = useState<ExternalJob[]>([]);
+  const [selectedExternalJob,setSelectedExternalJob] = useState<ExternalJob|null>(null);
   const [drafts,setDrafts] = useState<Draft[]>([]);
   const [expert,setExpert] = useState<{is_boosted:boolean;boost_expires_at:string|null;is_expert:boolean;verification_status:string}|null>(null);
   const [loading,setLoading] = useState(true);
@@ -27,7 +31,7 @@ const MyPromotions = () => {
   const load = async () => {
     if (!user) return;
     setLoading(true);
-    const [g,po,d,p,j] = await Promise.all([
+    const [g,po,d,p,j,ej] = await Promise.all([
       supabase.from("jobs_services").select("id,title,boost_amount,boosted_at,status").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50),
       supabase.from("posts").select("id,title,content,media_urls,boost_amount,boosted_at,status").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50),
       supabase.from("ads_campaign_drafts").select("id,campaign_name,platform,status,created_at,landing_url").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50),
@@ -40,6 +44,7 @@ const MyPromotions = () => {
     if (d.error) errs.push("Campaign drafts: "+d.error.message); else setDrafts((d.data||[]) as Draft[]);
     if (p.error) errs.push("Expert profile: "+p.error.message); else setExpert(p.data as any);
     if (j.error) errs.push("Job promotions: "+j.error.message); else setJobs((j.data||[]) as JobPost[]);
+    if (ej.error) errs.push("External job promotions: "+ej.error.message); else setExternalJobs((ej.data||[]) as ExternalJob[]);
     setErrors(errs);
     setLoading(false);
   };
@@ -55,6 +60,7 @@ const MyPromotions = () => {
   const activeGigCount = gigs.filter(g=>Number(g.boost_amount||0)>0).length;
   const activePostCount = posts.filter(p=>Number(p.boost_amount||0)>0).length;
   const activeJobCount = jobs.filter(j=>!!j.boost_expires_at && new Date(j.boost_expires_at)>new Date()).length;
+  const activeExternalJobCount = externalJobs.filter(j=>!!j.boost_expires_at && new Date(j.boost_expires_at)>new Date()).length;
   const expertActive = !!expert?.is_boosted && !!expert.boost_expires_at && new Date(expert.boost_expires_at)>new Date();
 
   return <main className="min-h-screen bg-background pb-24">
@@ -67,7 +73,7 @@ const MyPromotions = () => {
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Gig boosts</p><p className="mt-1 text-2xl font-bold">{loading?"—":activeGigCount}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Post boosts</p><p className="mt-1 text-2xl font-bold">{loading?"—":activePostCount}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Job boosts</p><p className="mt-1 text-2xl font-bold">{loading?"—":activeJobCount}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Expert profile</p><p className="mt-1 text-2xl font-bold">{loading?"—":expertActive?"Boosted":"Not boosted"}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">External job boosts</p><p className="mt-1 text-2xl font-bold">{loading?"—":activeExternalJobCount}</p></CardContent></Card>\n        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Expert profile</p><p className="mt-1 text-2xl font-bold">{loading?"—":expertActive?"Boosted":"Not boosted"}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Google ad drafts</p><p className="mt-1 text-2xl font-bold">{loading?"—":drafts.length}</p></CardContent></Card>
       </div>
       {loading ? <div className="flex justify-center py-12"><Loader2 className="h-7 w-7 animate-spin"/></div> : <>
@@ -79,7 +85,7 @@ const MyPromotions = () => {
         <section className="space-y-3"><div className="flex items-center justify-between"><h2 className="font-semibold">Job promotions</h2><Button size="sm" variant="outline" asChild><Link to="/jobs">Browse jobs</Link></Button></div>
           {jobs.length===0 ? <Card><CardContent className="p-5 text-sm text-muted-foreground">You have no job posts to promote yet.</CardContent></Card> : jobs.map(job=>{const active=!!job.boost_expires_at && new Date(job.boost_expires_at)>new Date();return <Card key={job.id}><CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><p className="font-medium">{job.title}</p><p className="text-xs text-muted-foreground">Job · {job.status} · {job.moderation_status} moderation</p>{active&&<p className="text-xs text-muted-foreground">Priority until {new Date(job.boost_expires_at!).toLocaleDateString()}</p>}</div><Badge variant={active?"default":"secondary"}>{active?"Promoted":Number(job.boost_amount||0)>0?"Boost expired":"Not boosted"}</Badge><Button size="sm" variant="outline" asChild><Link to={`/jobs/${job.id}`}>Open job</Link></Button></CardContent></Card>;})}
         </section>
-        <section className="space-y-3"><div className="flex items-center justify-between"><h2 className="font-semibold">Your feed posts</h2><Button size="sm" variant="outline" asChild><Link to="/home">Open feed</Link></Button></div>
+        <section className="space-y-3"><div className="flex items-center justify-between"><h2 className="font-semibold">External job promotions</h2><Button size="sm" variant="outline" asChild><Link to="/daily-jobs">Browse Local Daily Jobs</Link></Button></div>\n          {externalJobs.length===0 ? <Card><CardContent className="p-5 text-sm text-muted-foreground">No published external vacancies are available to promote.</CardContent></Card> : externalJobs.map(job=>{const active=!!job.boost_expires_at && new Date(job.boost_expires_at)>new Date();return <Card key={job.id}><CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><p className="font-medium">{job.title}</p><p className="text-xs text-muted-foreground">External job · {job.company_name} · Published</p>{active&&<p className="text-xs text-muted-foreground">Priority until {new Date(job.boost_expires_at!).toLocaleDateString()}</p>}</div><Badge variant={active?"default":"secondary"}>{active?"Promoted":Number(job.boost_amount||0)>0?"Boost expired":"Not boosted"}</Badge><Button size="sm" variant="outline" onClick={()=>setSelectedExternalJob(job)}>Promote</Button></CardContent></Card>;})}\n        </section>\n        <section className="space-y-3"><div className="flex items-center justify-between"><h2 className="font-semibold">Your feed posts</h2><Button size="sm" variant="outline" asChild><Link to="/home">Open feed</Link></Button></div>
           {posts.length===0 ? <Card><CardContent className="p-5 text-sm text-muted-foreground">You have no posts to promote yet.</CardContent></Card> : posts.map(post=><Card key={post.id}><CardContent className="flex items-center gap-3 p-4">
             {post.media_urls?.[0] ? <img src={post.media_urls[0]} alt="" className="h-14 w-14 rounded-md object-cover"/> : <div className="flex h-14 w-14 items-center justify-center rounded-md bg-muted"><ImageIcon className="h-5 w-5 text-muted-foreground"/></div>}
             <div className="min-w-0 flex-1"><p className="font-medium line-clamp-1">{post.title||post.content}</p><p className="text-xs text-muted-foreground">Post · {post.status} · Boost ₦{Number(post.boost_amount||0).toLocaleString()}</p></div>
@@ -98,6 +104,7 @@ const MyPromotions = () => {
       <p className="text-center text-xs text-muted-foreground">Boosts use the existing NaijaLancers payment functions. External campaign drafts are not published and do not spend money. We show recorded status only, never estimated reach.</p>
     </div>
     {selectedPost && <PostBoostDialog open={!!selectedPost} onOpenChange={open=>{if(!open){setSelectedPost(null);void load();}}} postId={selectedPost.id} postTitle={selectedPost.title||selectedPost.content.slice(0,100)} currentBoost={Number(selectedPost.boost_amount||0)} onSuccess={()=>void load()}/>}
+    {selectedExternalJob && <ExternalJobBoostDialog open={!!selectedExternalJob} onOpenChange={open=>{if(!open){setSelectedExternalJob(null);void load();}}} jobId={selectedExternalJob.id} jobTitle={selectedExternalJob.title} currentBoost={Number(selectedExternalJob.boost_amount||0)} onSuccess={()=>void load()}/>}
   </main>;
 };
 export default MyPromotions;
