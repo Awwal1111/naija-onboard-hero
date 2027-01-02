@@ -112,7 +112,29 @@ const PromoteServices = () => {
     }
   };
 
-  const loadGoogleAccounts = async () => {\n    setLoadingAccounts(true);\n    const { data, error } = await supabase.functions.invoke("google-ads", { body: { action: "accounts" } });\n    setLoadingAccounts(false);\n    if (error || data?.error) { toast({ title: "Could not load Google Ads accounts", description: data?.error || error?.message || "Try again.", variant: "destructive" }); return; }\n    const rows = data?.accounts || []; setGoogleAccounts(rows);\n    if (rows.length) setSelectedCustomer((current) => current || rows.find((a: any) => !a.manager)?.customer_id || "");\n    if (!rows.length) toast({ title: "No client accounts found", description: "This Google login has no accessible non-manager Ads account." });\n  };\n\n  const publishDraft = async (draft: any) => {\n    if (!selectedCustomer) { toast({ title: "Choose a Google Ads account", description: "Load and select an account before continuing.", variant: "destructive" }); return; }\n    const confirmed = window.confirm("Create this campaign in your selected Google Ads account as PAUSED? Google billing is controlled by Google Ads, not your NaijaLancers wallet.");\n    if (!confirmed) return;\n    setPublishingDraft(true);\n    const { data, error } = await supabase.functions.invoke("google-ads", { body: { action: "create", draftId: draft.id, customerId: selectedCustomer, dailyBudget: Number(dailyBudget) } });\n    setPublishingDraft(false);\n    if (error || data?.error) { toast({ title: "Google campaign was not created", description: data?.error || error?.message || "Try again.", variant: "destructive" }); return; }\n    toast({ title: "Campaign created as paused", description: "Google has created the campaign. Review its ads and billing in Google Ads before enabling it." });\n    await loadData();\n  };\n\n  const saveDraft = async () => {
+  const loadGoogleAccounts = async () => {
+    setLoadingAccounts(true);
+    const { data, error } = await supabase.functions.invoke("google-ads", { body: { action: "accounts" } });
+    setLoadingAccounts(false);
+    if (error || data?.error) { toast({ title: "Could not load Google Ads accounts", description: data?.error || error?.message || "Try again.", variant: "destructive" }); return; }
+    const rows = data?.accounts || []; setGoogleAccounts(rows);
+    if (rows.length) setSelectedCustomer((current) => current || rows.find((a: any) => !a.manager)?.customer_id || "");
+    if (!rows.length) toast({ title: "No client accounts found", description: "This Google login has no accessible non-manager Ads account." });
+  };
+
+  const publishDraft = async (draft: any) => {
+    if (!selectedCustomer) { toast({ title: "Choose a Google Ads account", description: "Load and select an account before continuing.", variant: "destructive" }); return; }
+    const confirmed = window.confirm("Create this campaign in your selected Google Ads account as PAUSED? Google billing is controlled by Google Ads, not your NaijaLancers wallet.");
+    if (!confirmed) return;
+    setPublishingDraft(true);
+    const { data, error } = await supabase.functions.invoke("google-ads", { body: { action: "create", draftId: draft.id, customerId: selectedCustomer, dailyBudget: Number(dailyBudget) } });
+    setPublishingDraft(false);
+    if (error || data?.error) { toast({ title: "Google campaign was not created", description: data?.error || error?.message || "Try again.", variant: "destructive" }); return; }
+    toast({ title: "Campaign created as paused", description: "Google has created the campaign. Review its ads and billing in Google Ads before enabling it." });
+    await loadData();
+  };
+
+  const saveDraft = async () => {
     if (!user || !gig || !campaignName.trim() || !adText.trim()) {
       toast({ title: "Complete your campaign", description: "Choose a gig and add a campaign name and advert text.", variant: "destructive" });
       return;
