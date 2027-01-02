@@ -22,7 +22,8 @@ const MyPromotions = () => {
   const [expert,setExpert] = useState<{is_boosted:boolean;boost_expires_at:string|null;is_expert:boolean;verification_status:string}|null>(null);
   const [loading,setLoading] = useState(true);
   const [errors,setErrors] = useState<string[]>([]);
-  const [selectedPost,setSelectedPost] = useState<Post|null>(null);\n  const [syncingAds,setSyncingAds] = useState(false);
+  const [selectedPost,setSelectedPost] = useState<Post|null>(null);
+  const [syncingAds,setSyncingAds] = useState(false);
 
   const load = async () => {
     if (!user) return;
@@ -52,7 +53,28 @@ const MyPromotions = () => {
     return () => { alive=false; };
   },[user]);
 
-  const syncGoogleMetrics = async () => {\n    const customerIds = [...new Set(drafts.map(d => d.google_customer_id).filter(Boolean))] as string[];\n    if (!customerIds.length) return;\n    setSyncingAds(true);\n    for (const customerId of customerIds) {\n      const { data, error } = await supabase.functions.invoke("google-ads", { body: { action: "syncMetrics", customerId } });\n      if (error || data?.error) { setErrors(current => [...current, "Google Ads metrics: " + (data?.error || error?.message || "Could not refresh")]); break; }\n    }\n    await load();\n    setSyncingAds(false);\n  };\n\n  const setGoogleCampaignStatus = async (draft: Draft, status: "active" | "paused") => {\n    if (!draft.google_campaign_id) return;\n    const confirmed = window.confirm(status === "active" ? "Enable this campaign in Google Ads? Google may begin charging your connected Ads account." : "Pause this campaign in Google Ads?");\n    if (!confirmed) return;\n    const { data, error } = await supabase.functions.invoke("google-ads", { body: { action: "setStatus", campaignId: draft.google_campaign_id, status } });\n    if (error || data?.error) { setErrors(current => [...current, "Google Ads campaign: " + (data?.error || error?.message || "Action failed")]); return; }\n    await load();\n  };\n\n  const activeGigCount = gigs.filter(g=>Number(g.boost_amount||0)>0).length;
+  const syncGoogleMetrics = async () => {
+    const customerIds = [...new Set(drafts.map(d => d.google_customer_id).filter(Boolean))] as string[];
+    if (!customerIds.length) return;
+    setSyncingAds(true);
+    for (const customerId of customerIds) {
+      const { data, error } = await supabase.functions.invoke("google-ads", { body: { action: "syncMetrics", customerId } });
+      if (error || data?.error) { setErrors(current => [...current, "Google Ads metrics: " + (data?.error || error?.message || "Could not refresh")]); break; }
+    }
+    await load();
+    setSyncingAds(false);
+  };
+
+  const setGoogleCampaignStatus = async (draft: Draft, status: "active" | "paused") => {
+    if (!draft.google_campaign_id) return;
+    const confirmed = window.confirm(status === "active" ? "Enable this campaign in Google Ads? Google may begin charging your connected Ads account." : "Pause this campaign in Google Ads?");
+    if (!confirmed) return;
+    const { data, error } = await supabase.functions.invoke("google-ads", { body: { action: "setStatus", campaignId: draft.google_campaign_id, status } });
+    if (error || data?.error) { setErrors(current => [...current, "Google Ads campaign: " + (data?.error || error?.message || "Action failed")]); return; }
+    await load();
+  };
+
+  const activeGigCount = gigs.filter(g=>Number(g.boost_amount||0)>0).length;
   const activePostCount = posts.filter(p=>Number(p.boost_amount||0)>0).length;
   const activeJobCount = jobs.filter(j=>!!j.boost_expires_at && new Date(j.boost_expires_at)>new Date()).length;
   const expertActive = !!expert?.is_boosted && !!expert.boost_expires_at && new Date(expert.boost_expires_at)>new Date();
