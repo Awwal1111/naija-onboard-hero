@@ -11,7 +11,7 @@ import PostBoostDialog from "@/components/PostBoostDialog";
 type Gig = { id:string; title:string; boost_amount:number|null; boosted_at:string|null; status:string };
 type Post = { id:string; title:string|null; content:string; media_urls:string[]|null; boost_amount:number|null; boosted_at:string|null; status:string };
 type JobPost = { id:string; title:string; status:string; moderation_status:string; boost_amount:number|null; boosted_at:string|null; boost_expires_at:string|null };
-type Draft = { id:string; campaign_name:string; platform:string; status:string; created_at:string; landing_url:string|null };
+type Draft = { id:string; campaign_name:string; platform:string; status:string; created_at:string; landing_url:string|null; google_customer_id:string|null; google_campaign_id:string|null; currency_code:string|null; impressions:number; clicks:number; cost_micros:number; last_metrics_sync_at:string|null };
 
 const MyPromotions = () => {
   const { user } = useAuth();
@@ -23,6 +23,7 @@ const MyPromotions = () => {
   const [loading,setLoading] = useState(true);
   const [errors,setErrors] = useState<string[]>([]);
   const [selectedPost,setSelectedPost] = useState<Post|null>(null);
+  const [syncingAds,setSyncingAds] = useState(false);
 
   const load = async () => {
     if (!user) return;
@@ -30,7 +31,7 @@ const MyPromotions = () => {
     const [g,po,d,p,j] = await Promise.all([
       supabase.from("jobs_services").select("id,title,boost_amount,boosted_at,status").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50),
       supabase.from("posts").select("id,title,content,media_urls,boost_amount,boosted_at,status").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50),
-      supabase.from("ads_campaign_drafts").select("id,campaign_name,platform,status,created_at,landing_url").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50),
+      supabase.from("ads_campaign_drafts").select("id,campaign_name,platform,status,created_at,landing_url,google_customer_id,google_campaign_id,currency_code,impressions,clicks,cost_micros,last_metrics_sync_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50),
       supabase.from("profiles").select("is_boosted,boost_expires_at,is_expert,verification_status").eq("user_id",user.id).maybeSingle(),
       (supabase as any).from("job_posts").select("id,title,status,moderation_status,boost_amount,boosted_at,boost_expires_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50)
     ]);
@@ -52,6 +53,27 @@ const MyPromotions = () => {
     return () => { alive=false; };
   },[user]);
 
+  const syncGoogleMetrics = async () => {
+    const customerIds = [...new Set(drafts.map(d => d.google_customer_id).filter(Boolean))] as string[];
+    if (!customerIds.length) return;
+    setSyncingAds(true);
+    for (const customerId of customerIds) {
+      const { data, error } = await supabase.functions.invoke("google-ads", { body: { action: "syncMetrics", customerId } });
+      if (error || data?.error) { setErrors(current => [...current, "Google Ads metrics: " + (data?.error || error?.message || "Could not refresh")]); break; }
+    }
+    await load();
+    setSyncingAds(false);
+  };
+
+  const setGoogleCampaignStatus = async (draft: Draft, status: "active" | "paused") => {
+    if (!draft.google_campaign_id) return;
+    const confirmed = window.confirm(status === "active" ? "Enable this campaign in Google Ads? Google may begin charging your connected Ads account." : "Pause this campaign in Google Ads?");
+    if (!confirmed) return;
+    const { data, error } = await supabase.functions.invoke("google-ads", { body: { action: "setStatus", campaignId: draft.google_campaign_id, status } });
+    if (error || data?.error) { setErrors(current => [...current, "Google Ads campaign: " + (data?.error || error?.message || "Action failed")]); return; }
+    await load();
+  };
+
   const activeGigCount = gigs.filter(g=>Number(g.boost_amount||0)>0).length;
   const activePostCount = posts.filter(p=>Number(p.boost_amount||0)>0).length;
   const activeJobCount = jobs.filter(j=>!!j.boost_expires_at && new Date(j.boost_expires_at)>new Date()).length;
@@ -68,7 +90,7 @@ const MyPromotions = () => {
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Post boosts</p><p className="mt-1 text-2xl font-bold">{loading?"—":activePostCount}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Job boosts</p><p className="mt-1 text-2xl font-bold">{loading?"—":activeJobCount}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Expert profile</p><p className="mt-1 text-2xl font-bold">{loading?"—":expertActive?"Boosted":"Not boosted"}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Google ad drafts</p><p className="mt-1 text-2xl font-bold">{loading?"—":drafts.length}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Google campaigns</p><p className="mt-1 text-2xl font-bold">{loading?"—":drafts.filter(d=>!!d.google_campaign_id).length}</p></CardContent></Card>
       </div>
       {loading ? <div className="flex justify-center py-12"><Loader2 className="h-7 w-7 animate-spin"/></div> : <>
         {errors.length>0 && <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-muted-foreground"><div className="mb-1 flex items-center gap-2 font-medium text-foreground"><AlertCircle className="h-4 w-4"/>Some promotion data could not be loaded</div>{errors.map(e=><p key={e}>{e}</p>)}</div>}
@@ -87,15 +109,15 @@ const MyPromotions = () => {
             <Button size="sm" variant="outline" onClick={()=>setSelectedPost(post)}>Boost</Button>
           </CardContent></Card>)}
         </section>
-        <section className="space-y-3"><h2 className="font-semibold">External advertising drafts</h2>
-          {drafts.length===0 ? <Card><CardContent className="p-5 text-sm text-muted-foreground">No external campaign drafts yet. Saving a draft does not publish an advert or spend money.</CardContent></Card> : drafts.map(d=><Card key={d.id}><CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><p className="font-medium">{d.campaign_name}</p><p className="text-xs text-muted-foreground">{d.platform.toUpperCase()} · Saved {new Date(d.created_at).toLocaleDateString()}</p></div><Badge variant="secondary">{d.status}</Badge>{d.landing_url&&<a className="text-sm text-primary underline" href={d.landing_url} target="_blank" rel="noreferrer">Open preview <ExternalLink className="inline h-3 w-3"/></a>}</CardContent></Card>)}
+        <section className="space-y-3"><div className="flex items-center justify-between"><h2 className="font-semibold">Google Ads campaigns</h2><Button size="sm" variant="outline" onClick={syncGoogleMetrics} disabled={syncingAds || !drafts.some(d=>!!d.google_campaign_id)}>{syncingAds ? "Refreshing..." : "Refresh results"}</Button></div>
+          {drafts.length===0 ? <Card><CardContent className="p-5 text-sm text-muted-foreground">No Google Ads campaigns or drafts yet. Start from Promote Gig to prepare your first campaign.</CardContent></Card> : drafts.map(d=><Card key={d.id}><CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><p className="font-medium">{d.campaign_name}</p><p className="text-xs text-muted-foreground">{d.platform.toUpperCase()} · Saved {new Date(d.created_at).toLocaleDateString()}</p></div><div className="text-xs text-muted-foreground">{d.google_campaign_id ? `${Number(d.impressions||0).toLocaleString()} impressions · ${Number(d.clicks||0).toLocaleString()} clicks · ${(Number(d.cost_micros||0)/1000000).toLocaleString()} ${d.currency_code||""} spend` : "Not sent to Google yet"}</div><Badge variant={d.google_campaign_id ? "default" : "secondary"}>{d.google_campaign_id ? d.status : "Draft"}</Badge>{d.google_campaign_id && <Button size="sm" variant="outline" onClick={()=>setGoogleCampaignStatus(d,d.status==="active"?"paused":"active")}>{d.status==="active"?"Pause":"Enable"}</Button>}{d.landing_url&&<a className="text-sm text-primary underline" href={d.landing_url} target="_blank" rel="noreferrer">Open preview <ExternalLink className="inline h-3 w-3"/></a>}</CardContent></Card>)}
         </section>
       </>}
       <section className="space-y-3"><h2 className="font-semibold">Promotion types coming later</h2><div className="grid gap-3 sm:grid-cols-2">
         <Card><CardContent className="p-4"><p className="font-medium">Business promotions</p><p className="mt-1 text-xs text-muted-foreground">A business listing and ownership model has not yet been verified in the connected project. This will stay off until the correct listing and permissions are confirmed.</p><Badge className="mt-3" variant="outline">Needs schema verification</Badge></CardContent></Card>
         <Card><CardContent className="p-4"><p className="font-medium">Facebook & Instagram Ads</p><p className="mt-1 text-xs text-muted-foreground">Meta account connection, campaign creation and publishing are not available yet.</p><Badge className="mt-3" variant="outline">Coming soon</Badge></CardContent></Card>
       </div></section>
-      <p className="text-center text-xs text-muted-foreground">Boosts use the existing NaijaLancers payment functions. External campaign drafts are not published and do not spend money. We show recorded status only, never estimated reach.</p>
+      <p className="text-center text-xs text-muted-foreground">Marketplace boosts use the existing NaijaLancers wallet. Google Ads spend is billed directly by Google to the user’s connected Ads account.</p>
     </div>
     {selectedPost && <PostBoostDialog open={!!selectedPost} onOpenChange={open=>{if(!open){setSelectedPost(null);void load();}}} postId={selectedPost.id} postTitle={selectedPost.title||selectedPost.content.slice(0,100)} currentBoost={Number(selectedPost.boost_amount||0)} onSuccess={()=>void load()}/>}
   </main>;
