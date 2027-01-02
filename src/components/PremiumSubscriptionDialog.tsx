@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Crown, MessageSquare, Phone, Mail, Video, CheckCircle, Sparkles } from "lucide-react";
+import { Crown, MessageSquare, Video, CheckCircle, Sparkles, UserRound, Clapperboard } from "lucide-react";
 import { useCurrency } from "@/hooks/useCurrency";
 
 interface PremiumSubscriptionDialogProps {
@@ -21,11 +21,11 @@ interface PremiumSubscriptionDialogProps {
 const MONTHLY_COST = 2000;
 
 const premiumFeatures = [
-  { icon: Phone, label: "SMS notifications when you receive messages" },
-  { icon: Mail, label: "Email notifications for new messages" },
-  { icon: MessageSquare, label: "WhatsApp button on your profile" },
-  { icon: Video, label: "Google Meet link on your profile" },
-  { icon: Sparkles, label: "Premium badge on your profile" },
+  { icon: Sparkles, label: "AI Copilot — up to 30 AI requests per 24 hours" },
+  { icon: UserRound, label: "Professional contact access where details are provided" },
+  { icon: Video, label: "Profile introduction video up to 60 seconds" },
+  { icon: Clapperboard, label: "Portfolio showcase with up to 5 videos" },
+  { icon: MessageSquare, label: "Premium Crown badge (not expert verification)" },
 ];
 
 export const PremiumSubscriptionDialog = ({
