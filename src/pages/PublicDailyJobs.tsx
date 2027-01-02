@@ -36,6 +36,8 @@ interface ExternalJob {
   deadline_at: string | null
   last_verified_at: string | null
   expires_at: string | null
+  boost_amount: number | null
+  boost_expires_at: string | null
 }
 
 type Filter = 'all' | 'nigeria' | 'remote'
