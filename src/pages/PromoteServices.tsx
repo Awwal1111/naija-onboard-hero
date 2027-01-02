@@ -127,7 +127,7 @@ const PromoteServices = () => {
     const confirmed = window.confirm("Create this campaign in your selected Google Ads account as PAUSED? Google billing is controlled by Google Ads, not your NaijaLancers wallet.");
     if (!confirmed) return;
     setPublishingDraft(true);
-    const { data, error } = await supabase.functions.invoke("google-ads", { body: { action: "create", draftId: draft.id, customerId: selectedCustomer, dailyBudget: Number(dailyBudget) } });
+    const { data, error } = await supabase.functions.invoke("google-ads", { body: { action: "create", draftId: draft.id, customerId: selectedCustomer, dailyBudget: Number(draft.daily_budget_ngn || 0) / 100 } });
     setPublishingDraft(false);
     if (error || data?.error) { toast({ title: "Google campaign was not created", description: data?.error || error?.message || "Try again.", variant: "destructive" }); return; }
     toast({ title: "Campaign created as paused", description: "Google has created the campaign. Review its ads and billing in Google Ads before enabling it." });
