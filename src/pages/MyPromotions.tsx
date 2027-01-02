@@ -36,7 +36,8 @@ const MyPromotions = () => {
       supabase.from("posts").select("id,title,content,media_urls,boost_amount,boosted_at,status").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50),
       supabase.from("ads_campaign_drafts").select("id,campaign_name,platform,status,created_at,landing_url").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50),
       supabase.from("profiles").select("is_boosted,boost_expires_at,is_expert,verification_status").eq("user_id",user.id).maybeSingle(),
-      (supabase as any).from("job_posts").select("id,title,status,moderation_status,boost_amount,boosted_at,boost_expires_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50)
+      (supabase as any).from("job_posts").select("id,title,status,moderation_status,boost_amount,boosted_at,boost_expires_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50),
+      (supabase as any).from("external_job_listings").select("id,title,company_name,status,expires_at,boost_amount,boosted_at,boost_expires_at").eq("status","published").order("posted_at",{ascending:false,nullsFirst:false}).limit(100)
     ]);
     const errs:string[]=[];
     if (g.error) errs.push("Gig promotions: "+g.error.message); else setGigs((g.data||[]) as Gig[]);
@@ -69,7 +70,7 @@ const MyPromotions = () => {
       <div><h1 className="text-lg font-bold">My Promotions</h1><p className="text-xs text-muted-foreground">Manage marketplace boosts and external campaign drafts</p></div>
     </div></header>
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6">
-      <div className="grid gap-3 sm:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Gig boosts</p><p className="mt-1 text-2xl font-bold">{loading?"—":activeGigCount}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Post boosts</p><p className="mt-1 text-2xl font-bold">{loading?"—":activePostCount}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Job boosts</p><p className="mt-1 text-2xl font-bold">{loading?"—":activeJobCount}</p></CardContent></Card>
