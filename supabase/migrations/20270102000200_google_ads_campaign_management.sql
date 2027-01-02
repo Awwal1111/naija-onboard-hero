@@ -19,7 +19,28 @@ create index if not exists ads_campaign_drafts_google_customer_idx
 create table if not exists public.ads_google_customers (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  customer_id text not null,
+  customer_id text not null check (customer_id ~ '^[0-9]{10}
+  descriptive_name text,
+  currency_code text not null,
+  manager boolean not null default false,
+  updated_at timestamptz not null default now(),
+  unique(user_id, customer_id)
+);
+alter table public.ads_google_customers enable row level security;
+drop policy if exists "Users can read their Google Ads customers" on public.ads_google_customers;
+create policy "Users can read their Google Ads customers"
+  on public.ads_google_customers for select to authenticated
+  using ((select auth.uid()) = user_id);
+revoke all on public.ads_google_customers from anon, authenticated;
+grant select on public.ads_google_customers to authenticated;
+
+-- Keep live campaign state separate from draft state.
+alter table public.ads_campaign_drafts
+  drop constraint if exists ads_campaign_drafts_status_check;
+alter table public.ads_campaign_drafts
+  add constraint ads_campaign_drafts_status_check
+  check (status in ('draft','pending_review','active','paused','rejected','failed','removed'));
+),
   descriptive_name text,
   currency_code text not null,
   manager boolean not null default false,
