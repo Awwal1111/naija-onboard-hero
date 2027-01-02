@@ -139,16 +139,29 @@ const PostGig = () => {
     const uploadedUrls: string[] = []
 
     try {
-      // EGRESS PROTECTION: Upload job images to Catbox (free unlimited bandwidth)
-      const { uploadToCatbox } = await import('@/lib/catbox')
+      // Store gig images in the existing public Supabase Storage bucket.
+      // Storage RLS restricts each authenticated user to their own user-id folder.
       for (const file of selectedImages) {
-        const result = await uploadToCatbox(file)
-        if (result.error || !result.url) throw new Error(result.error || 'Upload failed')
-        uploadedUrls.push(result.url)
+        const extension = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() : undefined
+        const safeExtension = extension && /^[a-z0-9]{1,8}$/.test(extension) ? extension : 'jpg'
+        const objectPath = user.id + '/' + crypto.randomUUID() + '.' + safeExtension
+        const { error } = await supabase.storage
+          .from('gig-images')
+          .upload(objectPath, file, {
+            cacheControl: '3600',
+            contentType: file.type,
+            upsert: false,
+          })
+
+        if (error) throw error
+
+        const { data } = supabase.storage.from('gig-images').getPublicUrl(objectPath)
+        if (!data.publicUrl) throw new Error('Could not create public image URL')
+        uploadedUrls.push(data.publicUrl)
       }
       return uploadedUrls
     } catch (error) {
-      console.error('Error uploading images:', error)
+      console.error('Error uploading gig images to Supabase Storage:', error)
       throw new Error('GIG_IMAGE_UPLOAD_FAILED')
     } finally {
       setUploadingImages(false)
