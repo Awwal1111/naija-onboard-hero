@@ -34,7 +34,7 @@ BEGIN
   IF p_amount IS NULL OR p_amount < 200 OR p_amount > 1000000 OR p_amount <> round(p_amount, 2) THEN
     RETURN jsonb_build_object('success', false, 'error', 'Boost amount must be between ₦200 and ₦1,000,000');
   END IF;
-  IF p_duration_days NOT IN (1, 7, 30) THEN
+  IF p_duration_days IS NULL OR p_duration_days NOT IN (1, 7, 30) THEN
     RETURN jsonb_build_object('success', false, 'error', 'Duration must be 1, 7, or 30 days');
   END IF;
 
