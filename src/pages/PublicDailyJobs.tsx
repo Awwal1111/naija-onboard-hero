@@ -53,6 +53,7 @@ const ExternalJobCard: React.FC<{ job: ExternalJob }> = ({ job }) => (
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="mb-2 flex flex-wrap items-center gap-2">
+            {job.boost_expires_at && new Date(job.boost_expires_at) > new Date() && <Badge>Promoted</Badge>}
             <Badge variant="secondary">External opportunity</Badge>
             <Badge variant={job.eligibility === 'unknown' ? 'outline' : 'default'}>
               {eligibilityLabel[job.eligibility]}
@@ -114,6 +115,8 @@ const PublicDailyJobs: React.FC = () => {
         .from('external_job_listings')
         .select('*')
         .eq('status', 'published')
+        .order('boost_expires_at', { ascending: false, nullsFirst: false })
+        .order('boost_amount', { ascending: false })
         .order('posted_at', { ascending: false, nullsFirst: false })
         .order('created_at', { ascending: false })
         .limit(100)
