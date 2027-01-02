@@ -152,7 +152,7 @@ Deno.serve(async (req) => {
         { campaignOperation: { create: { resourceName: `${customer}/campaigns/-2`, name: draft.campaign_name.slice(0, 128), advertisingChannelType: "SEARCH", status: "PAUSED", campaignBudget: `${customer}/campaignBudgets/-1`, manualCpc: { enhancedCpcEnabled: false }, networkSettings: { targetGoogleSearch: true, targetSearchNetwork: false, targetContentNetwork: false, targetPartnerSearchNetwork: false }, containsEuPoliticalAdvertising: "DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING" } } },
         { adGroupOperation: { create: { resourceName: `${customer}/adGroups/-3`, name: `${draft.campaign_name.slice(0, 90)} group`, campaign: `${customer}/campaigns/-2`, status: "ENABLED", type: "SEARCH_STANDARD", cpcBidMicros: "1000000" } } },
         ...keywords.map((keyword: string) => ({ adGroupCriterionOperation: { create: { adGroup: `${customer}/adGroups/-3`, status: "ENABLED", keyword: { text: keyword, matchType: "PHRASE" } } } })),
-        { adGroupAdOperation: { create: { adGroup: `${customer}/adGroups/-3`, status: "PAUSED", ad: { finalUrls: [draft.landing_url], responsiveSearchAd: { headlines: headlines.map((text: string) => ({ text })), descriptions: descriptions.map((text: string) => ({ text })) } } } } },
+        { adGroupAdOperation: { create: { adGroup: `${customer}/adGroups/-3`, status: "ENABLED", ad: { finalUrls: [draft.landing_url], responsiveSearchAd: { headlines: headlines.map((text: string) => ({ text })), descriptions: descriptions.map((text: string) => ({ text })) } } } } },
       ];
       const result = await googleRequest(`customers/${customerId}/googleAds:mutate`, token, { mutateOperations, partialFailure: false, validateOnly: false });
       const responses = result.mutateOperationResponses || [];
